@@ -1,0 +1,17 @@
+{
+  "repository": "https://github.com/storytold/photocraft.git",
+  "tag": "v0.23.1",
+  "commit": "45066c48292e92229ada3459a83453439514c83d",
+  "module_version": "0.12.0",
+  "integration_patch": "photocraft-v0.23.1.patch",
+  "core_protocol": 1,
+  "official": {
+    "tag": "v0.23.1",
+    "platform": "windows-x64",
+    "folder": "photocraft-0.23.1-windows-x64-portable",
+    "download": "https://github.com/storytold/photocraft/releases/download/v0.23.1/photocraft-0.23.1-windows-x64-portable.zip",
+    "zip_sha256": "6317e764ecfa804227c38079311bea489283ab383ef040c81ef2fd6d86bd60b1",
+    "gui_sha256": "c118ea726ab34a9e5c068e82bebf1a637b7125afc42589b56fbe7a24ef289165",
+    "cli_sha256": "2ff5dc087cf51155b11ae4ed698ba369dfa12212461fa52b1759fc5bb7e792d3"
+  }
+}

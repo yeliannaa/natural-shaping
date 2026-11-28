@@ -1,0 +1,88 @@
+{
+  "request": {
+    "op": "workflow_preset_favorite_save",
+    "id": "synthetic",
+    "label": "合成起点",
+    "subject_kind": "portrait",
+    "recipe": {
+      "mode": "natural",
+      "scope": "local",
+      "prompt": "自然提亮",
+      "protect": [
+        "眼妆"
+      ],
+      "risks": [
+        {
+          "id": "preset-risk-1",
+          "label": "边缘"
+        }
+      ],
+      "feather": 3.0,
+      "opacity": 0.8,
+      "alignment": {
+        "dx": 0,
+        "dy": 0,
+        "scale": 1
+      },
+      "tone": {
+        "enabled": false,
+        "strength": 0.5,
+        "max_shift": 16.0
+      }
+    },
+    "parameters": {
+      "exposure": 0.4,
+      "shadows": 0.0,
+      "highlights": 0.0,
+      "contrast": 0.0,
+      "warmth": 0.0,
+      "tint": 0.0,
+      "saturation": 0.0
+    }
+  },
+  "response": {
+    "result": {
+      "preset": {
+        "id": "synthetic",
+        "label": "合成起点",
+        "subject_kind": "portrait",
+        "recipe": {
+          "mode": "natural",
+          "scope": "local",
+          "prompt": "自然提亮",
+          "protect": [
+            "眼妆"
+          ],
+          "risks": [
+            {
+              "id": "preset-risk-1",
+              "label": "边缘"
+            }
+          ],
+          "feather": 3.0,
+          "opacity": 0.8,
+          "alignment": {
+            "dx": 0,
+            "dy": 0,
+            "scale": 1
+          },
+          "tone": {
+            "enabled": false,
+            "strength": 0.5,
+            "max_shift": 16.0
+          }
+        },
+        "parameters": {
+          "exposure": 0.4,
+          "shadows": 0.0,
+          "highlights": 0.0,
+          "contrast": 0.0,
+          "warmth": 0.0,
+          "tint": 0.0,
+          "saturation": 0.0
+        },
+        "created_at": "2026-11-02T05:26:28.155+00:00"
+      }
+    }
+  }
+}
