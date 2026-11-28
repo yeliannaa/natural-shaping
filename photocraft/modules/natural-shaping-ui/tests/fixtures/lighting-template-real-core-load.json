@@ -1,0 +1,39 @@
+{
+  "result": {
+    "preset": {
+      "id": "face",
+      "label": "test light",
+      "subject_kind": "portrait",
+      "template": {
+        "global_parameters": {
+          "exposure": 0.0,
+          "shadows": 0.0,
+          "highlights": 0.0,
+          "contrast": 0.0,
+          "warmth": 0.0,
+          "tint": 0.0,
+          "saturation": 0.0
+        },
+        "zones": [
+          {
+            "id": "face",
+            "role": "face",
+            "parameters": {
+              "exposure": 0.0,
+              "shadows": 0.2,
+              "highlights": 0.0,
+              "contrast": 0.0,
+              "warmth": 0.0,
+              "tint": 0.0,
+              "saturation": 0.0
+            },
+            "feather": 48.0,
+            "shape": "ellipse",
+            "color_preservation": 0.9
+          }
+        ]
+      },
+      "created_at": "2026-11-02T04:11:33.978+00:00"
+    }
+  }
+}

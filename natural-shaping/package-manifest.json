@@ -1,6 +1,6 @@
 {
   "package": "natural-shaping",
-  "version": "2026-10-17-portable-r14-verified-delivery",
+  "version": "2026-11-28-one-click",
   "path_base": "skill-root",
   "scope": "Self-contained guidance, scripts, selected examples and historical evidence; external software, connectors, model weights and credentials are not bundled.",
   "history": "Existing evidence measurements and historical hashes are preserved as source facts. This manifest supplies current packaged byte counts and SHA256 values. Packaging does not re-certify photo aesthetics.",
@@ -1737,8 +1737,8 @@
     },
     {
       "file": "references/cos-retouch-engines.md",
-      "bytes": 27130,
-      "sha256": "117b102174d84a6ecaf7b8025d7b467b2289d8fa1dba73d89aa8148165467ddd"
+      "bytes": 27478,
+      "sha256": "10451b19690bd7c548117047f413cb419ee19d7c8c3f605f2a671c7a46b0ea46"
     },
     {
       "file": "references/delivery-contract.md",
@@ -1786,6 +1786,11 @@
       "sha256": "75b987deab54340aae4f06787911569cbcc0fc09bf25170e46cf076d23b3ce24"
     },
     {
+      "file": "references/photocraft.md",
+      "bytes": 1635,
+      "sha256": "2dc815e69844e32751a2041fb854f1606c861cc56c27ebb06dcde03b201c0e8a"
+    },
+    {
       "file": "references/pixcake-cos-cases.md",
       "bytes": 10271,
       "sha256": "e80c591916f616ca32f1368fc63add5bc20f14f306a35f22093da5601c6abac1"
@@ -1807,8 +1812,8 @@
     },
     {
       "file": "references/portability.md",
-      "bytes": 9195,
-      "sha256": "27734709720e3653d058edf58090f727950ba7486ffbf99ad696b847560c3fe6"
+      "bytes": 9342,
+      "sha256": "254dbdb3ac60ef1c4bacfad20f21475df930368876baa12dfdfe854173557e6f"
     },
     {
       "file": "references/portrait-beauty.md",
@@ -1866,6 +1871,11 @@
       "sha256": "eed8c995670cc2db89965ca1e3c57393e785a0d05db770f38d0756c466cd2640"
     },
     {
+      "file": "scripts/Find-PhotoCraft.ps1",
+      "bytes": 7422,
+      "sha256": "098a9c5df8f692370bed934df83b1d591333d5ecf841b9b6f9eecf0423e78363"
+    },
+    {
       "file": "scripts/mask-requirements-lock.txt",
       "bytes": 556,
       "sha256": "80ce2eef1a722d5ad971fd704102f04dfad9b37b3c9c4db109e34bea786bfe4b"
@@ -1912,8 +1922,8 @@
     },
     {
       "file": "SKILL.md",
-      "bytes": 23767,
-      "sha256": "54a3cbae5c5d4cfc9ce62e4df296321c4140c34689da81085c442cbdf8039c5c"
+      "bytes": 24394,
+      "sha256": "1a71bde33c3d3af6476535b6349b75b44cf6ccd6e1aa5aeca478774c88b3620d"
     }
   ],
   "historical_runtime_validation": {
@@ -2010,5 +2020,6 @@
     "helper": "scripts/build_body_reference.py",
     "sha256": "e68c7db9192394f28048c70c684fccd21f0b4e6e7e0e489d674e680dc842cb5c",
     "review_status": "needs_visual_review"
-  }
+  },
+  "previous_public_manifest_blob": "10297ab09cf8054c641f14094cf7a96c2ca019ab"
 }

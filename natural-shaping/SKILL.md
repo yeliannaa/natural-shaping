@@ -19,6 +19,12 @@ description: "Retouch or analyze portrait and cosplay photos in 自然美型, wi
 - 用户最新明确要求优先。照明、背景或材质收尾不自动授权新美型；改变已确认的取景、姿态方向或关键元素保留／重建范围时，更新受影响草图并取得对应确认，未受影响的已授权工作可继续。
 - 用户明确撤回扩边／重建，或要求回到已经展示或保存的稳定取景时，直接缩减范围并更新记录，不为撤回本身再审批。执行者提出新的替代构图或新增范围时才更新相应草图与确认。
 
+## PhotoCraft 便捷包优先
+
+已确认方案进入执行时，如果用户没有指定别的后端，先按 [PhotoCraft 版本探测与选路](references/photocraft.md) 查找匹配的自然美型便捷包。确认本轮需要的操作可用后，优先用它准备任务、回贴、保护及导出。构图确认、原片保护和目视验收继续适用。
+
+用户明确要求对当前照片「一键试修」并授权使用 Codex 时，可直接执行已匹配便捷包的一键预览。先交付首版及可切换对照，等用户认可再另存。详细范围见 [PhotoCraft 选路](references/photocraft.md)。
+
 ## 私人偏好与案例（可选）
 
 修图或审美分析时，若当前用户已配置 `~/.codex/natural-shaping.local.json` 的 `personal_store`，先读短偏好档案，再用随包 [personal_data.py](scripts/personal_data.py) 的 `query --summary`；按本轮加 `--style natural` 或 `--style highp`，以 `--tags` 筛问题、`--limit` 取 1–3 条。未注明的风格不猜；摘要按标签、风格与有效认可检索元数据，不自动看图。选中实际资产及最新反馈后才作审美判断；原 `query` 保留兼容的全案例输出，方法见 [共用私人档案](references/personal-data.md)。选参考时联看光线、机位、姿态、材质和修改范围；取相关真实比较与返修原因，不把未选版本当负例。只沿用适用条件，不把历史认可或案例要求当本轮授权；当前明确要求优先。

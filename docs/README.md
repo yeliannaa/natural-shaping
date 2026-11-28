@@ -10,6 +10,7 @@
 |---|---|
 | `index.html` | 蕾姆、群像、宫本樱代表效果，瑶高P双例，以及狩司司双草图入口 |
 | `first-photo.html` | 安装、提供原片、草图确认、修图与实际文件交付 |
+| `photocraft.html` | Windows 一键试修入口、真实界面和真人及手办按钮对照 |
 | `rem.html` / [rem.md](rem.md) | 遮挡、坐姿、彩光、发缘、手腕袖口与相机连接 |
 | `group.html` / [group.md](group.md) | 三人构图、逐人气色、眼妆与脸颈、道具及画边补全 |
 | `sakura.html` / [sakura.md](sakura.md) | 腰腹、双侧双带、手指、衣缘与贴肤材质 |
@@ -27,4 +28,4 @@
 - `assets/shousisi-110-plan.png` 和 `shousisi-114-plan.png` 与技能包里的既有 v2 草图保持相同内容，补充教学说明写在网页中。
 - 当前展示版本与认可范围以技能包的 `assets/examples/index.json` 为准。在仓库根运行 `python -B tools/sync_example_status.py --write` 同步示例表、页面状态、审美参考版本及高P素材版本；不加 `--write` 时只检查是否过期。
 - 更新代表成片时，一起核对网页整图、局部特写与分析。局部坐标随新取景更新；生成状态标签不会替换图片，也不自动升级认可范围。随后更新包清单，并运行 `tools/check_site.py`、包校验及合成回归。
-- 页面文字可直接阅读，不依赖脚本才能显示。`site.js` 只负责图片放大和复制按钮；`sitemap.xml` 列出七个公开页面，新增页面时同步索引。
+- 页面文字可直接阅读，不依赖脚本才能显示。`site.js` 只负责图片放大和复制按钮；`sitemap.xml` 列出公开主页面，新增页面时同步索引。

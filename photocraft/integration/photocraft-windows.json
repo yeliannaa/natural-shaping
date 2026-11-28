@@ -1,0 +1,9 @@
+{
+  "tag": "v0.11.1",
+  "platform": "windows-x64",
+  "folder": "photocraft-0.11.1-windows-x64-portable",
+  "download": "https://github.com/storytold/photocraft/releases/download/v0.11.1/photocraft-0.11.1-windows-x64-portable.zip",
+  "zip_sha256": "00570cb1a2da18a5677b28296f6cefae46dfad3011f51b8369146dcc73a2777a",
+  "gui_sha256": "e623b5e331548d6b75b12481dc02b76326e3bef96251cd2a80844c5563f02006",
+  "cli_sha256": "92b678e22021827c41b4b04878d1a81939778bef2ae52c7cffa67834284934a2"
+}

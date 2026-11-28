@@ -1,0 +1,385 @@
+diff --git a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -4340,6 +4340,20 @@
+  "indexmap",
+  "rustc-hash 1.1.0",
+  "thiserror 2.0.21",
++]
++
++[[package]]
++name = "natural-shaping-ui"
++version = "0.12.0"
++dependencies = [
++ "base64 0.22.1",
++ "egui",
++ "image",
++ "moxcms",
++ "rfd",
++ "serde",
++ "serde_json",
++ "sha2",
+ ]
+ 
+ [[package]]
+@@ -5804,6 +5818,7 @@
+  "icu_casemap",
+  "icu_locale_core",
+  "log",
++ "natural-shaping-ui",
+  "photocraft-algo",
+  "photocraft-cms",
+  "photocraft-codecs",
+diff --git a/apps/photocraft/Cargo.toml b/apps/photocraft/Cargo.toml
+--- a/apps/photocraft/Cargo.toml
++++ b/apps/photocraft/Cargo.toml
+@@ -26,7 +26,7 @@
+ photocraft-io = { workspace = true }
+ photocraft-format = { workspace = true }
+ photocraft-automation = { workspace = true }
+-photocraft-ui-egui = { workspace = true }
++photocraft-ui-egui = { workspace = true, features = ["natural-shaping"] }
+ # Pen tablet pressure/tilt on macOS and X11 (the workspace's one isolated unsafe helper crate).
+ photocraft-tablet = { workspace = true }
+ eframe = { workspace = true, features = ["wgpu", "accesskit", "wayland", "x11", "persistence", "clipboard"] }
+diff --git a/crates/ui-egui/Cargo.toml b/crates/ui-egui/Cargo.toml
+--- a/crates/ui-egui/Cargo.toml
++++ b/crates/ui-egui/Cargo.toml
+@@ -6,6 +6,9 @@
+ 
+ [lints]
+ workspace = true
++
++[features]
++natural-shaping = ["dep:natural-shaping-ui"]
+ 
+ [dependencies]
+ chrono = { workspace = true }
+@@ -51,6 +54,7 @@
+ web-time = { workspace = true }
+ 
+ [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
++natural-shaping-ui = { path = "../../../../modules/natural-shaping-ui", optional = true }
+ # Floating panels open in their own OS windows on the desktop; the web keeps them in the page.
+ craft-ui = { workspace = true, features = ["native-windows"] }
+ craft-update = { workspace = true }
+diff --git a/crates/ui-egui/src/app.rs b/crates/ui-egui/src/app.rs
+--- a/crates/ui-egui/src/app.rs
++++ b/crates/ui-egui/src/app.rs
+@@ -247,6 +247,8 @@
+ 
+ impl eframe::App for PhotocraftApp {
+     fn on_exit(&mut self) {
++        #[cfg(all(feature = "natural-shaping", not(target_arch = "wasm32")))]
++        crate::natural_shaping::shutdown();
+         if let Err(err) = tool_memory::save_on_exit(self) {
+             log::warn!("Preferences: could not save the final tool state: {err}");
+         }
+diff --git a/crates/ui-egui/src/app/frame.rs b/crates/ui-egui/src/app/frame.rs
+--- a/crates/ui-egui/src/app/frame.rs
++++ b/crates/ui-egui/src/app/frame.rs
+@@ -362,6 +362,8 @@
+             timeline_ui::windows(self, &ctx);
+             workspace_ui::windows(self, &ctx);
+         }
++        #[cfg(all(feature = "natural-shaping", not(target_arch = "wasm32")))]
++        crate::natural_shaping::show(self, &ctx);
+         palette::show(self, &ctx);
+         dialogs::show(self, &ctx);
+         layers_panel_ui::show_dialog(self, &ctx);
+diff --git a/crates/ui-egui/src/lib.rs b/crates/ui-egui/src/lib.rs
+--- a/crates/ui-egui/src/lib.rs
++++ b/crates/ui-egui/src/lib.rs
+@@ -46,6 +46,8 @@
+ pub mod memory_warning;
+ pub mod menu_catalog;
+ pub mod menus;
++#[cfg(all(feature = "natural-shaping", not(target_arch = "wasm32")))]
++mod natural_shaping;
+ pub mod monitor_status;
+ pub mod notices;
+ pub mod os_window;
+diff --git a/crates/ui-egui/src/menus.rs b/crates/ui-egui/src/menus.rs
+--- a/crates/ui-egui/src/menus.rs
++++ b/crates/ui-egui/src/menus.rs
+@@ -51,7 +51,10 @@
+ }
+ 
+ /// Top-level menus in Photoshop order.
++#[cfg(not(all(feature = "natural-shaping", not(target_arch = "wasm32"))))]
+ pub const TOP_MENUS: [&str; 10] = ["File", "Edit", "Image", "Layer", "Type", "Select", "Filter", "View", "Window", "Help"];
++#[cfg(all(feature = "natural-shaping", not(target_arch = "wasm32")))]
++pub const TOP_MENUS: [&str; 11] = ["File", "Edit", "Image", "Layer", "Type", "Select", "Filter", "View", "Window", "自然美型", "Help"];
+ 
+ /// UI-level commands (handled by the shell rather than the engine): id, label, menu, shortcut.
+ /// The table is the engine's ([`photocraft_engine::shell_commands::SHELL_COMMANDS`]), so the
+diff --git a/crates/ui-egui/src/menus/invoke.rs b/crates/ui-egui/src/menus/invoke.rs
+--- a/crates/ui-egui/src/menus/invoke.rs
++++ b/crates/ui-egui/src/menus/invoke.rs
+@@ -392,6 +392,10 @@
+ 
+ /// Dispatch UI actions and dialogs, falling back to the engine for other commands.
+ pub(crate) fn invoke_unguarded(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {
++    #[cfg(all(feature = "natural-shaping", not(target_arch = "wasm32")))]
++    if crate::natural_shaping::handles(id) {
++        return crate::natural_shaping::invoke(app, ctx, id, params);
++    }
+     if let Some(result) = crate::smart_svg_ui::intercept(app, id, &params) {
+         return result;
+     }
+diff --git a/crates/ui-egui/src/menus/items.rs b/crates/ui-egui/src/menus/items.rs
+--- a/crates/ui-egui/src/menus/items.rs
++++ b/crates/ui-egui/src/menus/items.rs
+@@ -19,6 +19,10 @@
+ /// Is `id` implemented by the engine or the shell (a live menu item)? Shared by the menus and
+ /// the parity report ([`crate::parity`]).
+ pub fn is_live(id: &str) -> bool {
++    #[cfg(all(feature = "natural-shaping", not(target_arch = "wasm32")))]
++    if crate::natural_shaping::handles(id) {
++        return true;
++    }
+     static UI_IDS: std::sync::OnceLock<std::collections::HashSet<&'static str>> = std::sync::OnceLock::new();
+     photocraft_engine::commands::find(id).is_some()
+         || crate::tool_shortcuts::tool(id).is_some()
+@@ -101,6 +105,8 @@
+         }
+     }
+     crate::plugin_ui::insert_menu_items(app, &mut items);
++    #[cfg(all(feature = "natural-shaping", not(target_arch = "wasm32")))]
++    items.extend(crate::natural_shaping::menu_items());
+     if let Some(mask) = app.session.active().and_then(|s| s.active_layer.and_then(|id| s.doc.layer(id))).and_then(|l| l.mask.as_ref())
+         && let Some(item) = items.iter_mut().find(|i| i.id == "layer.layerMask.enabled")
+     {
+diff --git a/crates/ui-egui/src/menus/state.rs b/crates/ui-egui/src/menus/state.rs
+--- a/crates/ui-egui/src/menus/state.rs
++++ b/crates/ui-egui/src/menus/state.rs
+@@ -3,6 +3,10 @@
+ use super::{DOCUMENT_ITEM, PhotocraftApp, Value};
+ 
+ pub fn is_enabled(app: &PhotocraftApp, id: &str) -> bool {
++    #[cfg(all(feature = "natural-shaping", not(target_arch = "wasm32")))]
++    if crate::natural_shaping::handles(id) {
++        return true;
++    }
+     if id == "layer.selectUnderCursor" {
+         return app.session.active().is_some() && app.drag.is_none() && app.brush_resize.is_none();
+     }
+diff --git a/crates/ui-egui/src/natural_shaping.rs b/crates/ui-egui/src/natural_shaping.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/ui-egui/src/natural_shaping.rs
+@@ -0,0 +1,214 @@
++//! Narrow PhotoCraft adapter. Project rules, forms and subprocess work live in the
++//! independent natural-shaping-ui crate; this file only snapshots/opens host documents.
++use crate::PhotocraftApp;
++use natural_shaping_ui::{HostAction, HostDocument, Workbench};
++use serde_json::Value;
++use std::sync::{Arc, Mutex, OnceLock, Weak, mpsc};
++
++#[derive(Default)]
++struct State {
++    workbench: Workbench,
++    snapshot: Option<mpsc::Receiver<Result<Value, String>>>,
++}
++
++static LIVE_STATES: OnceLock<Mutex<Vec<Weak<Mutex<State>>>>> = OnceLock::new();
++
++pub fn shutdown() {
++    if let Some(states) = LIVE_STATES.get() {
++        let entries = states.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
++        for entry in entries.iter().filter_map(Weak::upgrade) {
++            entry.lock().unwrap_or_else(std::sync::PoisonError::into_inner).workbench.shutdown();
++        }
++    }
++}
++
++fn state(ctx: &egui::Context) -> Arc<Mutex<State>> {
++    let id = egui::Id::new("natural-shaping-independent-runtime");
++    ctx.data_mut(|data| {
++        if let Some(existing) = data.get_temp::<Arc<Mutex<State>>>(id) {
++            return existing;
++        }
++        let created = Arc::new(Mutex::new(State::default()));
++        LIVE_STATES.get_or_init(|| Mutex::new(Vec::new())).lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(Arc::downgrade(&created));
++        data.insert_temp(id, created.clone());
++        created
++    })
++}
++
++pub fn handles(id: &str) -> bool {
++    natural_shaping_ui::handles(id)
++}
++
++pub fn menu_items() -> Vec<crate::menus::MenuItem> {
++    natural_shaping_ui::MENU_ITEMS
++        .iter()
++        .map(|(id, label, tab)| crate::menus::MenuItem {
++            id: (*id).into(),
++            label: (*label).into(),
++            path: natural_shaping_ui::menu_path(tab),
++            shortcut: None,
++            enabled: true,
++            checked: None,
++            color: None,
++        })
++        .collect()
++}
++
++pub fn invoke(_app: &PhotocraftApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {
++    let stored = state(ctx);
++    let mut current = stored.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
++    current.workbench.tick(ctx);
++    // Control-channel menu dispatch does not always set automation_input. Guard the
++    // bridge itself; ordinary window menu ids pass, and native forms call the workbench directly.
++    let args: Vec<_> = std::env::args_os().collect();
++    let flag = |key: &str| {
++        args.windows(2).filter(|pair| pair.first().is_some_and(|arg| arg == key)).filter_map(|pair| pair.get(1)).next_back().map(std::path::PathBuf::from)
++    };
++    let read = flag("--automation-read-root");
++    let write = flag("--automation-write-root");
++    current.workbench.authorize_automation(id, &params, read.as_deref(), write.as_deref())?;
++    current.workbench.invoke(id, params, ctx)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::control::{ControlRequest, Outcome};
++    use serde_json::json;
++
++    fn menu_call(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str, params: Value) -> Value {
++        let (request, _reply) = ControlRequest::new("ui.menu.invoke", json!({"id": id, "params": params}));
++        match crate::control::handle(app, ctx, &request) {
++            Outcome::Done(value) => value,
++            _ => panic!("Natural Shaping menu dispatch must return immediately"),
++        }
++    }
++
++    #[test]
++    fn control_menu_cannot_reconfigure_without_automation_input() {
++        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
++        app.automation_input = false;
++        let ctx = egui::Context::default();
++        let stored = state(&ctx);
++        let original_executable = {
++            let mut current = stored.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
++            // No real executable can launch if this regression accidentally reaches invoke.
++            current.workbench.settings.core_executable =
++                std::env::temp_dir().join("natural-shaping-guard-test-missing-core.exe").to_string_lossy().into_owned();
++            current.workbench.settings.core_executable.clone()
++        };
++        for (id, params, reason) in [
++            ("naturalShaping.configure", json!({"core_executable": 0}), "自动化不能更改自然美型"),
++            ("naturalShaping.execute", json!({"op": "model_config_save", "config": {}}), "自动化不能更改模型配置"),
++            ("naturalShaping.execute", json!({"request": {"op": "model_config_save", "config": {}}}), "自动化不能更改模型配置"),
++        ] {
++            let response = menu_call(&mut app, &ctx, id, params);
++            assert_eq!(response["ok"], false, "{response}");
++            assert!(response["error"].as_str().is_some_and(|error| error.contains(reason)), "{response}");
++        }
++        assert_eq!(stored.lock().unwrap_or_else(std::sync::PoisonError::into_inner).workbench.settings.core_executable, original_executable);
++    }
++
++    #[test]
++    fn control_menu_still_opens_windows_but_rejects_unguarded_paths() {
++        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
++        app.automation_input = false;
++        let ctx = egui::Context::default();
++        for (id, _, _) in natural_shaping_ui::MENU_ITEMS {
++            let response = menu_call(&mut app, &ctx, id, json!({}));
++            assert_eq!(response["ok"], true, "{id}: {response}");
++        }
++        let response = menu_call(&mut app, &ctx, "naturalShaping.execute", json!({"op": "status", "project": "../outside-natural-shaping-projects"}));
++        assert_eq!(response["ok"], false, "{response}");
++        let response = menu_call(&mut app, &ctx, "naturalShaping.execute", json!({"op": "capabilities", "_cancel_file": "outside-owned-runtime"}));
++        assert_eq!(response["ok"], false, "{response}");
++        assert!(response["error"].as_str().is_some_and(|error| error.contains("取消文件")), "{response}");
++    }
++
++    #[test]
++    fn explicit_scope_accepts_trusted_paths_and_rejects_cli_or_directory_escape() {
++        let root = std::env::temp_dir();
++        let mut workbench = Workbench::default();
++        workbench.settings.project_root = root.to_string_lossy().into_owned();
++        workbench.settings.photocraft_cli = root.join("trusted-photocraft-cli.exe").to_string_lossy().into_owned();
++        let project = root.join("natural-shaping-guard-fixture");
++        let request = json!({"op": "export_psd", "project": project, "destination": project.join("delivery"), "cli": workbench.settings.photocraft_cli});
++        assert!(workbench.authorize_automation("naturalShaping.execute", &request, Some(&root), Some(&root)).is_ok());
++        let mut foreign_cli = request.clone();
++        foreign_cli["cli"] = json!(root.join("untrusted-cli.exe"));
++        assert!(workbench.authorize_automation("naturalShaping.execute", &foreign_cli, Some(&root), Some(&root)).is_err());
++        let mut escape = request;
++        escape["destination"] = json!(root.join("..").join("outside-root"));
++        assert!(workbench.authorize_automation("naturalShaping.execute", &escape, Some(&root), Some(&root)).is_err());
++    }
++}
++
++pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
++    let stored = state(ctx);
++    let mut current = stored.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
++    let completed = current.snapshot.as_ref().and_then(|receiver| match receiver.try_recv() {
++        Ok(result) => Some(result),
++        Err(mpsc::TryRecvError::Disconnected) => Some(Err("画布快照进程意外结束".into())),
++        Err(mpsc::TryRecvError::Empty) => None,
++    });
++    if let Some(result) = completed {
++        current.snapshot = None;
++        current.workbench.host_finished(result, ctx);
++    }
++    let snapshot = app.session.active().map(|st| HostDocument {
++        name: st.doc.name.clone(),
++        path: st.path.clone(),
++        width: st.doc.size.width,
++        height: st.doc.size.height,
++        dirty: st.is_dirty(),
++    });
++    current.workbench.show(ctx, snapshot);
++    let actions = current.workbench.take_actions();
++    for action in actions {
++        match action {
++            HostAction::OpenImage { path } => {
++                if let Err(e) = app.open_path(&path) {
++                    app.ui.status = e;
++                    app.ui.status_error = true;
++                }
++            }
++            HostAction::OpenComparison { path } => {
++                let result = match (app.services.open_url.as_ref(), path.to_str()) {
++                    (Some(open), Some(path)) => open(path),
++                    _ => Err("无法打开对照文件".into()),
++                };
++                if let Err(e) = result {
++                    app.ui.status = e;
++                    app.ui.status_error = true;
++                }
++            }
++            HostAction::Checkpoint { destination, request } => {
++                let Some(st) = app.session.active() else {
++                    current.workbench.host_finished(Err("没有打开的画布".into()), ctx);
++                    continue;
++                };
++                let doc = Arc::clone(&st.doc);
++                let options = photocraft_io::ExportOptions { document_path: st.path.as_ref().map(std::path::PathBuf::from), ..Default::default() };
++                let (tx, rx) = mpsc::channel();
++                let repaint = ctx.clone();
++                std::thread::spawn(move || {
++                    let result = (|| {
++                        let parent = destination.parent().ok_or("快照目录无效")?;
++                        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
++                        let exported = photocraft_io::export(&doc, "png", &options).map_err(|e| e.to_string())?;
++                        let temp = destination.with_extension("png.tmp");
++                        std::fs::write(&temp, exported.bytes).map_err(|e| e.to_string())?;
++                        std::fs::rename(&temp, &destination).map_err(|e| e.to_string())?;
++                        Ok(request)
++                    })();
++                    let _ = tx.send(result);
++                    repaint.request_repaint();
++                });
++                current.snapshot = Some(rx);
++            }
++        }
++    }
++    if current.snapshot.is_some() {
++        ctx.request_repaint_after(std::time::Duration::from_millis(80));
++    }
++}

@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "natural-shaping-studio"
+version = "0.12.0"
+description = "Independent portrait retouching workspace with model adapters, generation queues and verified delivery"
+requires-python = ">=3.11"
+dependencies = ["Pillow>=11,<13"]
+
+[project.optional-dependencies]
+edge-workflow = ["opencv-python>=4.10,<6", "numpy>=2,<3"]
+
+[project.scripts]
+natural-shaping-core = "natural_shaping.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["natural_shaping*", "adapters*"]
