@@ -1761,9 +1761,14 @@
       "sha256": "c1745af2d665cda10385b1d06c2733bf60bd22c944678088d73efed6bda62312"
     },
     {
+      "file": "references/highp-image-prompts.md",
+      "bytes": 13585,
+      "sha256": "f4eceec8d7ca899f00d10cc102dcfaf13861445ada8cf8e479cd3b60d2203358"
+    },
+    {
       "file": "references/highp-retouch.md",
-      "bytes": 6282,
-      "sha256": "18e23960b6be299b480692c5715ddef96a16afb95653f47f7902508b0cc4ba65"
+      "bytes": 6507,
+      "sha256": "9fec54c7db5bc529ddebef23d3d928158d728ce89ea17a38bff84cb0a706aa9a"
     },
     {
       "file": "references/mask-tools.md",

@@ -4,6 +4,8 @@
 
 按需继续阅读[详细控制项、提示词模板与实测设置](highp-controls.md)。其中分开记录设计力度、后端能力、PS单项数值和尺寸链。公开成片可看[竖幅](../assets/examples/yao-highp-portrait-final.jpg)与[横幅](../assets/examples/yao-highp-wide-final.jpg)，原片、局部对照及事后标注复盘见[高P展示页](https://yeliannaa.github.io/natural-shaping/highp.html)。
 
+用内置 Image 做高P时，按本图问题查[实测提示词与首轮、返修判断](highp-image-prompts.md)。其中保留夕、阿米娅、迷迭香的原词和适用场景，按用户确认的草图调整后使用。
+
 包内可离线查看[竖幅编号分析图](../assets/evidence/highp/yao-highp-portrait-analysis-map.png)和[横幅编号分析图](../assets/evidence/highp/yao-highp-wide-analysis-map.png)。两图是成片教学复盘，展示“构图／美型／光色／保护”的关系与标注结构。
 
 ## 整体设计要回答什么
