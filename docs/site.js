@@ -29,7 +29,7 @@
       const open = (event) => {
         if (event.type === "keydown" && event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
-        const image = trigger.tagName === "IMG" ? trigger : trigger.querySelector("img");
+        const image = trigger.tagName === "IMG" ? trigger : trigger.querySelector("img:not([hidden])");
         const url = trigger.getAttribute("data-lightbox-src") || trigger.getAttribute("href") || (image && image.src);
         if (!url) return;
         returnFocus = trigger;

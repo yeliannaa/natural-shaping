@@ -2,7 +2,7 @@
 
 **人像精修与 Cosplay 修图 Skill for Codex · Portrait & cosplay photo retouching**
 
-[**安装 Codex Skill**](https://github.com/yeliannaa/natural-shaping/releases/tag/skill-2026.11.28) · [**下载 Windows 便捷包（公开预览）**](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.12.0-pc0.23.1) · [**看菜单和按钮对照**](https://yeliannaa.github.io/natural-shaping/photocraft.html)
+[**安装最新版 Codex Skill**](#安装与使用) · [**下载 Windows 便捷包（公开预览）**](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.12.0-pc0.23.1) · [**看菜单和按钮对照**](https://yeliannaa.github.io/natural-shaping/photocraft.html)
 
 - **用 Codex 修自己的照片。** 下载并安装完整 Skill 目录，然后附一张图，在对话里输入 `$natural-shaping 请先给这张 Cos 照做构图和光色方案。`
 - **点一次先看效果。** 下载[官方 PhotoCraft v0.23.1 ZIP](https://github.com/storytold/photocraft/releases/download/v0.23.1/photocraft-0.23.1-windows-x64-portable.zip)，解压自然美型便捷包，双击 `开始试修.cmd` 并选择官方 ZIP。已登录 Codex 后，在「自然美型 → 一键试修」选照片生成预览。
@@ -12,6 +12,14 @@
 A reusable **photo retouching agent skill** for Codex, focused on **portrait retouching** and **cosplay photo editing**. The workflow is defined in [`natural-shaping/SKILL.md`](natural-shaping/SKILL.md): source-based composition sketches, identity-preserving refinement and visual quality checks, with **Photoshop ExtendScript (JSX)** helpers. Codex chooses among the tools available in your environment: built-in image generation/editing can run the editing route without Qwen; Qwen is an optional backend, and Photoshop enables precise local work and layered delivery when available.
 
 [实战教程与效果拆解](https://yeliannaa.github.io/natural-shaping/) · [安装与使用](#安装与使用) · [两种修图档位](#两种修图档位) · [公开审美参考库](#公开审美参考库) · [调用链与分工](#调用链与分工) · [缺少工具时如何继续](#缺少工具时如何继续) · [常见修图问题](#常见修图问题faq) · [按问题看案例](#按问题看案例) · [构图草图](#构图草图composition-sketches) · [12 张示例与版本状态](natural-shaping/assets/examples/README.md) · [完整流程](natural-shaping/SKILL.md)
+
+## 明日方舟 · 高 P 代表作
+
+[![新约能天使、迷迭香、女仆装阿米娅两张与夕的高 P 成片](docs/assets/arknights/cover.jpg)](https://yeliannaa.github.io/natural-shaping/arknights.html)
+
+[**切换五张修前与成片，查看原始草图和教学复盘**](https://yeliannaa.github.io/natural-shaping/arknights.html) · [GitHub 选片与署名](docs/arknights.md)
+
+看[新约能天使](https://yeliannaa.github.io/natural-shaping/arknights.html#exusiai)怎样留住露齿笑，[迷迭香](https://yeliannaa.github.io/natural-shaping/arknights.html#rosmontis)怎样用 PhotoCraft 单独调整红牌，[阿米娅的站姿](https://yeliannaa.github.io/natural-shaping/arknights.html#amiya-01)与[坐姿](https://yeliannaa.github.io/natural-shaping/arknights.html#amiya-02)怎样检查承重和画边，以及[夕](https://yeliannaa.github.io/natural-shaping/arknights.html#dusk)怎样在刘海遮挡下保留眼神。
 
 ## 代表效果与细节拆解
 
@@ -86,7 +94,11 @@ Qwen 是可选后端；内置图像编辑可独立承担生成路线。精确 PS
 
 ## 安装与使用
 
-下载或克隆本仓库，将整个 [`natural-shaping/`](natural-shaping/) 文件夹放入目标应用支持的技能目录，保持内部目录结构；不要只复制 `SKILL.md`。不需要另外安装原作者的其他修图 skill。首次使用先阅读[移植说明](natural-shaping/references/portability.md)，确认应用已识别技能并检查实际工具入口；选择 PS／随包脚本路线时再用合成小图测试会用到的功能。
+[下载当前仓库 ZIP](https://github.com/yeliannaa/natural-shaping/archive/refs/heads/main.zip) 或用下方命令安装最新版。解压仓库后，技能入口是内层的 `natural-shaping/SKILL.md`。只需安装这一层目录及其全部内容。教程站和桌面源码可留在仓库中。
+
+12 月更新涵盖[五角度审图与补拍](natural-shaping/references/cos-design.md)、[同图提示词](natural-shaping/references/cos-highp-trials.md)、[神态保留](natural-shaping/references/cos-portrait-decisions.md)及[同组验收](natural-shaping/references/cos-series-review.md)。[11 月独立 ZIP](https://github.com/yeliannaa/natural-shaping/releases/tag/skill-2026.11.28) 保留供旧版用户使用。
+
+首次使用先阅读[移植说明](natural-shaping/references/portability.md)，确认应用已识别技能并检查可用工具。选择 PS 或随包脚本时，先用合成小图测试所需功能。
 
 也可以通过 [Vercel Skills CLI](https://github.com/vercel-labs/skills) 安装。以下固定版本命令需要 Node.js 22.20.0 或更高版本；先列举仓库中的技能：
 
