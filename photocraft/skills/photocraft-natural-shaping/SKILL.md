@@ -5,6 +5,8 @@ description: Use the Natural Shaping add-on in PhotoCraft for retouching, outpai
 
 # PhotoCraft 自然美型
 
+用户选定草图和整图高 P 时，先探测 `highp_prepare`、`highp_preview` 和 `highp_export`。三项齐全再按[整图高 P 与局部复核](references/workflows.md#整图高-p-与局部复核)交接。若当前核心缺少这些命令，保留用户选定的真实裁框、强度和工具要求，明确指出版本差异。不要静默改用一键试修或替换安装版。
+
 用户明确选择「一键试修」并为本照片启动预览时，按 [一键试修](references/one-click-preview.md) 的范围使用 `one_click_preview`。生成候选后展示全图和局部对照。另存由用户在预览后决定。
 
 在已确认的修图范围内，优先用匹配的 PhotoCraft 便捷包处理固定步骤。用户指定的后端、修图范围和确认要求优先。方案确认前只做只读诊断和草图。

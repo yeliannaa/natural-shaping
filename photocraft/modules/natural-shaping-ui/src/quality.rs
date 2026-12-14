@@ -5,6 +5,27 @@ use egui::{Color32, Pos2, Rect, Sense, Stroke, TextureHandle, Vec2, pos2, vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+// These only populate editable controls. They never change a mask or render a version.
+#[derive(Clone, Copy)]
+struct PatchStart {
+    label: &'static str,
+    kind: &'static str,
+    feather: f32,
+    opacity: f32,
+    needs_source: bool,
+}
+
+const PATCH_STARTS: &[PatchStart] = &[
+    PatchStart { label: "平底去点", kind: "strand", feather: 1., opacity: 1., needs_source: false },
+    PatchStart { label: "淡化交叉亮丝", kind: "fine_light", feather: 1., opacity: 1., needs_source: false },
+    PatchStart { label: "压刺绣碎亮点", kind: "fine_light", feather: 1., opacity: 0.5, needs_source: false },
+    PatchStart { label: "保织纹调光", kind: "relight", feather: 2., opacity: 1., needs_source: true },
+    PatchStart { label: "薄纱保纹提亮", kind: "sheer", feather: 5., opacity: 1., needs_source: true },
+    PatchStart { label: "织物补光（试验）", kind: "fabric_light", feather: 5., opacity: 1., needs_source: true },
+    PatchStart { label: "原位恢复署名", kind: "lettering", feather: 1., opacity: 1., needs_source: true },
+    PatchStart { label: "反光微调色", kind: "chroma", feather: 2., opacity: 0.5, needs_source: true },
+];
+
 const DRAFT_PREVIEW_WARNING: &str = "草稿叠图显示自画标记及可能的默认责任区，可能未显示任务强制保护或可编辑范围限制；另存为新蒙版后，请在该已保存蒙版原尺寸检查。";
 
 fn draft_canvas_height(height: u32, pixels_per_point: f32, remaining: f32, editing_protection: bool) -> f32 {
@@ -221,7 +242,127 @@ struct PersonalPresetDraft {
     recipe: Value,
 }
 
+struct PatchProbe {
+    request: Value,
+    structure: Vec<Value>,
+    hash: String,
+    areas: Vec<Value>,
+    images: [TextureHandle; 2],
+    crop: [u32; 4],
+    whole: bool,
+}
+
+impl PatchProbe {
+    fn read(q:Value, r:&Value, panel:&QualityPanel, ctx:&egui::Context)->Option<Self> {
+        use base64::Engine;
+        let n=super::patch_binding::normalized(&q)?;
+        let p=&r["parameters"];
+        if q.get("review_goal") != r.get("review_goal") {return None;}
+        if q.get("review_tracks")!=r.get("review_tracks")
+            || q.get("registered_review")!=r.get("registered_review") {return None;}
+        let structure = if let Some(tracks) = q.get("review_tracks") {
+            let reports = r["structure"]["tracks"].as_array()?;
+            if reports.len()!=tracks.as_array()?.len()
+                || r["structure"]["compared_reference"]!=q["registered_review"]
+                || reports.iter().any(|a| !a["warnings"].is_array()) {return None;}
+            reports.clone()
+        } else {Vec::new()};
+        if panel.source_sha256.is_empty() || s(r,"base_sha256")!=panel.source_sha256
+            || s(r,"base_version")!=panel.base || s(r,"job_id")!=panel.job_id
+            || r["mask_id"]!=q["mask_id"] || r.get("candidate_id")!=q.get("candidate_id")
+            || r["staged"]!=false || r["outside_mask_rgba_exact"]!=true
+            || r["review_required"]!=true {return None;}
+        for key in ["alignment","tone","adaptive","feather","opacity","mask_id","repair_kind","sample_offset","detail_mode","repair_cores"] {
+            if n.get(key)!=p.get(key) {return None;}
+        }
+        let crop:[u32;4]=serde_json::from_value(r["crop"].clone()).ok()?;
+        let [x,y,w,h]=crop;
+        if !(1..=224).contains(&w) || !(1..=224).contains(&h)
+            || x.checked_add(w)?>panel.dimensions[0] || y.checked_add(h)?>panel.dimensions[1] {return None;}
+        let areas=r["areas"].as_array()?;
+        if areas.is_empty() || areas.len()>33 {return None;}
+        let load=|key:&str|->Option<TextureHandle>{
+            let data=r[key].as_str()?;
+            if data.len()>270000{return None;}
+            let rgba=base64::engine::general_purpose::STANDARD.decode(data).ok()?;
+            if rgba.len()!=(4*w*h) as usize{return None;}
+            let im=egui::ColorImage::from_rgba_unmultiplied([w as usize,h as usize],&rgba);
+            Some(ctx.load_texture(format!("probe-{key}"),im,egui::TextureOptions::NEAREST))
+        };
+        Some(Self{request:q,hash:panel.source_sha256.clone(),areas:areas.clone(),structure,
+            images:[load("before")?,load("after")?],crop,whole:r["all_in_crop"].as_bool()?})
+    }
+    fn show(&self,ui:&mut egui::Ui)->Option<&'static str>{
+        let [x,y,w,h]=self.crop;
+        ui.small(format!("左侧为底图，右侧为试算。原图坐标 ({x}, {y})，{w} × {h} 像素。"));
+        let scale=((ui.available_width()-ui.spacing().item_spacing.x).max(2.)/(2.*w as f32)).min(2.);
+        ui.horizontal(|ui|{
+            for tx in &self.images {ui.image((tx.id(),vec2(w as f32*scale,h as f32*scale)));}
+        });
+        let incomplete = !self.whole || self.areas.iter().any(|a| {
+            a["warnings"].as_array().is_none_or(|warnings| {
+                warnings.iter().any(|w| s(w, "code") == "unmeasured")
+            })
+        });
+        if incomplete {
+            ui.label("自动检查未覆盖全部区域。请分块复查其余位置和两端。");
+        }
+        let mut notes=0;
+        let mut suggestion=None;
+        for track in &self.structure {
+            for warning in track["warnings"].as_array().into_iter().flatten() {
+                notes+=1;
+                if notes<=5 {ui.label(s(warning,"note"));}
+            }
+        }
+        if !self.structure.is_empty() && self.request["registered_review"]!=true {
+            ui.small("已核对标记的覆盖情况。未做同位参考比较，仍需目视检查亮带和纹样。");
+        }
+        for a in &self.areas {
+            for warning in a["warnings"].as_array().into_iter().flatten(){
+                notes+=1;
+                if notes<=5 {
+                    if let Some(xy)=a["inspect_xy"].as_array().or_else(||a["rect"].as_array()) && xy.len()>=2 {ui.label(format!("({}, {}) {}",xy[0],xy[1],s(warning,"note")));}
+                }
+            }
+            if self.areas.len()==1 {
+                suggestion=match (s(&self.request,"repair_kind"),s(a,"suggested_kind")) {
+                    ("strand","fine_light")=>Some(("fine_light","改为淡化交叉亮丝")),
+                    ("gloss","relight")=>Some(("relight","改为保纹理调光")),
+                    _=>None,
+                };
+            }
+        }
+        if notes>5 {ui.label(format!("另有 {} 条提示，建议分块复查。",notes-5));}
+        if notes == 0 && !incomplete {
+            ui.small("本次局部检查未发现异常。请目视复核原有细节和连接后再采用。");
+        }
+        if notes > 0 && self.request["opacity"].as_f64().is_some_and(|v| v > 0.5)
+            && self.areas.iter().any(|a| a["warnings"].as_array().is_some_and(|items|
+                items.iter().any(|item| matches!(s(item, "code"), "chroma_spike" | "highlight_drop" | "flat_detail" | "tint_reversal")))) {
+            ui.small("先核对指示位置。确有色块或发乌时，保留选区，将强度降至 50% 再试算。");
+        }
+        match s(&self.request, "repair_kind") {
+            "chroma" => { ui.small("核对最亮处和暗部的交界。出现孤立蓝斑或色块时减小强度。"); }
+            "gloss" | "relight" => { ui.small("沿反光横向看一遍。网孔、皮纹需连续，亮带两端不能突然断开。"); }
+            "sheer" => { ui.small("对照亮带起止点和下方织纹。检查高光是否覆盖褶面，纱孔与接缝有无变化。"); }
+            "fabric_light" => { ui.small("检查亮带两端和透明叠层。若接缝发白，降低强度或退回薄纱模式。"); }
+            "lettering" => { ui.small("逐字核对来源、字心和边界。无提示仍需检查字符。"); }
+            "fine_light" => { ui.small("对照相邻未选中的亮线。小段明显发乌时先降低强度。"); }
+            _ => {}
+        }
+        suggestion.and_then(|(kind,label)| ui.button(label).clicked().then_some(kind))
+    }
+}
+
 pub struct QualityPanel {
+    review_goal: &'static str,
+    review_tracks: Vec<(&'static str,Vec<[u32;2]>)>,
+    registered_candidate: Option<String>,
+    coverage: Option<(Value, Option<Vec<String>>)>,
+    selection_pending: Option<(Value,Value)>,
+    probe_pending: Option<Value>,
+    probe: Option<PatchProbe>,
     project: String,
     base: String,
     dimensions: [u32; 2],
@@ -274,6 +415,12 @@ pub struct QualityPanel {
     feather: f32,
     opacity: f32,
     tone_enabled: bool,
+    adaptive_patch: bool,
+    detail_mode: bool,
+    repair_kind: &'static str,
+    sample_offset: [i32; 2],
+    repair_cores: String,
+    keep_patch_color: bool,
     tone_strength: f32,
     tone_max_shift: f32,
     pipeline: String,
@@ -366,6 +513,19 @@ impl Default for QualityPanel {
             feather: 6.0,
             opacity: 1.0,
             tone_enabled: false,
+            adaptive_patch: false,
+            detail_mode: false,
+            review_goal: "",
+            review_tracks: Vec::new(),
+            registered_candidate: None,
+            coverage: None,
+            selection_pending: None,
+            probe_pending: None,
+            probe: None,
+            repair_kind: "",
+            sample_offset: [0; 2],
+            repair_cores: String::new(),
+            keep_patch_color: false,
             tone_strength: 0.5,
             tone_max_shift: 16.0,
             pipeline: String::new(),
@@ -419,6 +579,9 @@ impl QualityPanel {
         self.clear_review();
     }
     pub(crate) fn clear_review(&mut self) {
+        self.coverage = None;
+        self.probe_pending = None;
+        self.probe = None;
         self.report_id.clear();
         self.report_version.clear();
         self.report_reference.clear();
@@ -530,6 +693,10 @@ impl QualityPanel {
         json!({"project":self.project,"base_version":self.base,"dimensions":self.dimensions,"job_id":self.job_id,"mask_id":self.mask_id,"mask_dirty":self.mask_dirty,"pending_protection_example":self.pending_protection_example,"regions":self.regions,"strokes":self.strokes,"draft_polygon":self.polygon,"zoom":self.zoom,"pan":[self.pan.x,self.pan.y],"canvas_rect":self.canvas_rect,"state":public_state,"response":response,"preview_version":self.preview_version,"report_id":self.report_id,"selected_candidate":self.selected_candidate,"alignment":{"dx":self.alignment[0],"dy":self.alignment[1],"scale":self.alignment[2]},"assets":self.assets.iter().map(|(role,path,_)|json!({"role":role,"path":path})).collect::<Vec<_>>(),"message":self.message,"error":self.error,"controls":self.controls,"mask_inspect":self.mask_inspect.inspect(),"mask_refine":self.mask_refine.inspect()})
     }
     pub fn aborted(&mut self, message: &str) {
+        self.selection_pending=None;
+        self.coverage = None;
+        self.probe_pending = None;
+        self.probe = None;
         self.mask_inspect.aborted(message);
         if self.mask_refine.inspect()["inflight"] == true { self.mask_refine.failed(message); }
         self.clear_plan();
@@ -538,6 +705,158 @@ impl QualityPanel {
         self.message = message.into();
         self.error = true;
     }
+    fn reset_detail(&mut self) {
+        self.registered_candidate=None;
+        self.review_goal = "";
+        self.repair_kind = "";
+        self.sample_offset = [0; 2];
+        self.detail_mode = false;
+        self.repair_cores.clear();
+    }
+    fn apply_patch_start(&mut self, start: PatchStart) {
+        if !self.adaptive_patch || self.keep_patch_color ||
+            (start.needs_source && self.selected_candidate.is_empty()) {
+            return;
+        }
+        self.reset_detail();
+        self.repair_kind = start.kind;
+        self.feather = start.feather;
+        self.opacity = start.opacity;
+        self.clear_review();
+        self.preview_version.clear();
+    }
+    fn record_track(&mut self, kind: &'static str) {
+        let points:Vec<[u32;2]>=self.polygon.iter().map(|p| std::array::from_fn(|i| {
+            (p[i].round() as u32).min(self.dimensions[i].saturating_sub(1))
+        })).collect();
+        let minimum=match kind {"points"=>1,"band"=>2,"loop"=>3,_=>return};
+        if self.review_tracks.len()>=24 || points.len()>256
+            || points.iter().collect::<std::collections::HashSet<_>>().len()<minimum {return;}
+        self.review_tracks.push((kind,points));
+        self.polygon.clear();
+        self.probe_pending=None;
+        self.probe=None;
+    }
+    fn track_json(&self) -> Value {
+        Value::Array(self.review_tracks.iter().map(|(kind,pts)|
+            json!({"kind":kind,"points":pts})).collect())
+    }
+    fn selection_request(&self) -> Option<Value> {
+        if self.saved_snapshot || self.source_sha256.is_empty() || self.review_tracks.is_empty()
+            || !self.polygon.is_empty() || !(1.0..=96.0).contains(&self.brush_radius)
+            || !self.plan_authority.as_ref()?["plan_id"].is_string()
+            || self.regions.iter().any(|r| r.mode==Mode::Target)
+            || self.strokes.iter().any(|r| r.mode==Mode::Target) { return None; }
+        Some(json!({"op":"quality_selection_draft","project":self.project,
+            "expected_version":self.base,"review_tracks":self.track_json(),
+            "radius":self.brush_radius,"protect_regions":self.regions,"protect_strokes":self.strokes}))
+    }
+    fn accept_selection(&mut self, r:&Value) -> Option<String> {
+        let (scope,q)=self.selection_pending.take()?;
+        let authority=self.plan_authority.as_ref()?;
+        if self.plan_scope()!=scope || self.selection_request().as_ref()!=Some(&q)
+            || r["plan_id"]!=authority["plan_id"] || r["treatment_id"]!=authority["treatment_id"]
+            || r["base_version"]!=q["expected_version"] || s(r,"base_sha256")!=self.source_sha256
+            || r["staged"]!=false || r["review_required"]!=true
+            || r["review_tracks"]!=q["review_tracks"] || r["radius"].as_f64()!=q["radius"].as_f64()
+            || r["coverage"]["screening"]["status"]!="no_flag" {return None;}
+        let marks:Vec<Brush>=serde_json::from_value(r["add_strokes"].clone()).ok()?;
+        let expected:usize=self.review_tracks.iter().map(|(k,p)|if *k=="points"{p.len()}else{1}).sum();
+        if marks.len()!=expected || expected+self.strokes.len()+self.regions.len()>2048
+            || marks.iter().any(|b|b.mode!=Mode::Target || b.radius!=self.brush_radius
+                || b.points.is_empty() || b.points.len()>10000 || b.points.iter().any(|p|
+                    p.iter().enumerate().any(|(i,&v)| !(0.0..self.dimensions[i] as f32).contains(&v)))) {
+            return None;
+        }
+        let trace=r["trace"].as_array()?;
+        if trace.len()!=self.review_tracks.len() || !r["intersects_protection"].is_boolean()
+            || !matches!(s(r,"route"),"quick"|"preflight"){return None;}
+        for b in marks {self.strokes.push(b);self.mark_history.push(true);}
+        self.mask_dirty=true;
+        self.clear_plan();
+        self.clear_review();
+        self.preview_version.clear();
+        let note=if r["intersects_protection"]==true {"有保护区相交，核对边缘和遮挡。"}
+            else if trace.iter().any(|t| t!="pins" && t!="traced") {"部分路径沿用标记，请检查低对比区域。"}
+            else if r["route"]=="quick" {"单个小点可直接试算并目视确认。"}
+            else {"保存后建议先预查选区遗漏。"};
+        Some(format!("已加 {} 笔草稿，尚未保存。{}",expected,note))
+    }
+    fn coverage_request(&self) -> Option<Value> {
+        if self.mask_dirty || self.mask_id.is_empty() || self.job_id.is_empty()
+            || self.source_sha256.is_empty() || self.review_tracks.is_empty()
+            || !self.polygon.is_empty() { return None; }
+        Some(json!({"op":"quality_coverage_check","project":self.project,
+            "expected_version":self.base,"job_id":self.job_id,
+            "mask_id":self.mask_id,"review_tracks":self.track_json()}))
+    }
+    fn coverage_notes(&self, q:&Value, r:&Value) -> Option<Vec<String>> {
+        if self.coverage_request().as_ref()!=Some(q)
+            || r["base_version"]!=q["expected_version"] || s(r,"base_sha256")!=self.source_sha256
+            || r["job_id"]!=q["job_id"] || r["mask_id"]!=q["mask_id"]
+            || r["staged"]!=false || r["review_required"]!=true
+            || r["final_effective_mask"]!=false || r["review_tracks"]!=q["review_tracks"]
+            || r["tracks"].as_array()?.len()!=self.review_tracks.len() {return None;}
+        let mut notes=Vec::new();
+        for track in r["tracks"].as_array()? {
+            for w in track["warnings"].as_array()? {
+                let note=w["note"].as_str()?;
+                if note.is_empty(){return None;}
+                notes.push(note.to_owned());
+            }
+        }
+        let status=if notes.is_empty() {"no_flag"} else {"inspect"};
+        if r["screening"]["status"]!=status {return None;}
+        Some(notes)
+    }
+    fn probe_binding(&self) -> Value {
+        let mut q = self.patch_request();
+        if self.adaptive_patch && !self.review_tracks.is_empty() {
+            q["review_tracks"]=self.track_json();
+            q["registered_review"]=json!(q["candidate_id"].is_string()
+                && self.registered_candidate.as_ref()==Some(&self.selected_candidate));
+        }
+        if self.adaptive_patch && self.repair_kind.is_empty() && !self.review_goal.is_empty() {
+            q["review_goal"] = json!(self.review_goal);
+        }
+        q
+    }
+    fn patch_request(&self) -> Value {
+        let mut q = self.request("patch_preview");
+        q["candidate_id"] = json!(self.selected_candidate);
+        if !self.mask_id.is_empty() {
+            q["mask_id"] = json!(self.mask_id);
+        }
+        q["alignment"] = json!({"dx":self.alignment[0],"dy":self.alignment[1],"scale":self.alignment[2]});
+        if self.adaptive_patch {
+            q["adaptive"] = json!(true);
+            if self.keep_patch_color {
+                q["tone"] = json!({"enabled":false});
+            } else if !self.repair_kind.is_empty() {
+                q["repair_kind"] = json!(self.repair_kind);
+                if matches!(self.repair_kind, "strand" | "sample" | "fine_light" | "soft_print") {
+                    q["candidate_id"] = Value::Null;
+                    q["alignment"] = json!({"dx":0,"dy":0,"scale":1});
+                    if self.repair_kind == "sample" {
+                        q["sample_offset"] = json!(self.sample_offset);
+                    }
+                }
+            } else if self.detail_mode {
+                q["detail_mode"] = json!(true);
+                if !self.repair_cores.trim().is_empty() {
+                    // Fail closed: a malformed focus must not silently become a broad patch.
+                    let boxes = serde_json::from_str::<Vec<[u32;4]>>(&self.repair_cores);
+                    q["repair_cores"] = json!(boxes.unwrap_or_default());
+                }
+            }
+        } else {
+            q["tone"] = json!({"enabled":self.tone_enabled,"strength":self.tone_strength,"max_shift":self.tone_max_shift});
+        }
+        q["feather"] = json!(self.feather);
+        q["opacity"] = json!(self.opacity);
+        q
+    }
+
     fn request(&self, op: &str) -> Value {
         let mut q = json!({"op":op,"project":self.project});
         if matches!(
@@ -546,6 +865,7 @@ impl QualityPanel {
                 | "region_mask"
                 | "plan_preview"
                 | "quality_source_preview"
+                | "quality_patch_probe"
                 | "quality_mask_inspect"
                 | "quality_mask_refine"
                 | "quality_mask_refine_guarded"
@@ -610,6 +930,31 @@ impl QualityPanel {
         ctx: &egui::Context,
         inspection_core: Option<&super::GuardedCoreIdentity>,
     ) {
+        if op=="quality_selection_draft" {
+            let note=self.accept_selection(&response["result"]);
+            self.error=note.is_none();
+            self.message=note.unwrap_or_else(||"未加入笔画，请检查当前草稿、保护区和标记位置。".into());
+            return;
+        }
+        if op == "quality_coverage_check" {
+            self.coverage=self.coverage.take().and_then(|(q,past)|{
+                if past.is_some() {return None;}
+                self.coverage_notes(&q,&response["result"]).map(|notes| (q,Some(notes)))
+            });
+            self.error=self.coverage.is_none();
+            self.message=if self.error {"覆盖结果与当前选区或标记不一致，请重新检查。"}
+                else {"覆盖预查完成，未改动选区。"} .into();
+            return;
+        }
+        if op == "quality_patch_probe" {
+            self.probe = self.probe_pending.take()
+                .filter(|q| *q==self.probe_binding() && !self.mask_dirty)
+                .and_then(|q| PatchProbe::read(q, &response["result"], self, ctx));
+            self.error = self.probe.is_none();
+            self.message = if self.error {"试算结果与当前选区、参数或底图不一致，请重试。"}
+                else {"试算完成，尚未生成版本。"} .into();
+            return;
+        }
         if op == "quality_mask_inspect" {
             self.mask_inspect.complete(response, assets, ctx);
             self.mask_refine.verified(self.mask_inspect.refinement_snapshot(), inspection_core);
@@ -728,12 +1073,22 @@ impl QualityPanel {
                 self.mask_inspect.invalidate_binding();
                 self.mask_id.clear();
                 self.selected_candidate.clear();
+                self.adaptive_patch = false;
+                self.reset_detail();
+                self.keep_patch_color = false;
                 self.alignment = [0.0, 0.0, 1.0];
+            }
+            if !self.job_id.is_empty() && self.job_id!=job_id {
+                if self.pipeline!="save" || op!="prepare_patch" {
+                    self.review_tracks.clear();
+                }
+                self.registered_candidate=None;
             }
             self.job_id = job_id.into();
         }
         if let Some(mask) = r.get("mask") {
             if self.mask_id != s(mask, "id") {
+                self.reset_detail();
                 self.clear_plan();
                 self.mask_inspect.invalidate_binding();
             }
@@ -811,6 +1166,36 @@ impl QualityPanel {
         records.push(item.clone());
         self.state[key] = json!(records);
     }
+    fn accept_margin_hint(&mut self, index: usize) -> bool {
+        if self.saved_snapshot || self.plan_authority.is_none()
+            || self.plan_binding.as_ref() != Some(&self.plan_scope())
+            || self.regions.len() + self.strokes.len() >= 2048
+            || !self.mask_id.is_empty() || !self.polygon.is_empty()
+        {
+            return false;
+        }
+        let hint = &self.response["result"]["margin_hints"][index];
+        let Some(parent) = hint["region_index"].as_u64().and_then(|i| self.regions.get(i as usize)) else {return false};
+        let Some(side) = hint["side_index"].as_u64().and_then(|i| usize::try_from(i).ok()) else {return false};
+        if parent.shape != "polygon" || parent.mode != Mode::Target || side >= parent.points.len() {return false}
+        let Ok(region) = serde_json::from_value::<Region>(hint["region"].clone()) else {return false};
+        if region.shape != "polygon" || region.mode != Mode::Target || region.rect.is_some() || region.points.len() != 4 {
+            return false;
+        }
+        for (i, xy) in region.points.iter().enumerate() {
+            let anchor = parent.points[(side + usize::from(i == 1 || i == 2)) % parent.points.len()];
+            if xy.iter().enumerate().any(|(axis, pos)| !pos.is_finite() || *pos < 0.0
+                || *pos >= self.dimensions[axis] as f32 || (*pos - anchor[axis]).abs() > 56.0) {return false}
+        }
+        self.regions.push(region);
+        self.mark_history.push(false);
+        self.mask_dirty = true;
+        self.clear_plan();
+        self.clear_review();
+        self.preview_version.clear();
+        true
+    }
+
     fn mask_request(&self) -> Value {
         let mut q = self.request("region_mask");
         q["job_id"] = json!(self.job_id);
@@ -836,6 +1221,10 @@ impl QualityPanel {
         self.example_protection_indices.clear(); self.confirmed_example_draft=None;
         self.protection_undo.clear();
         self.protection_redo.clear();
+        if !self.job_id.is_empty() && self.job_id!=s(mask,"job_id") {
+            self.review_tracks.clear();
+            self.registered_candidate=None;
+        }
         self.job_id = s(mask, "job_id").into();
         self.regions =
             serde_json::from_value(mask.get("regions").cloned().unwrap_or_else(|| json!([])))
@@ -854,6 +1243,9 @@ impl QualityPanel {
         self.gesture = None;
         self.mask_dirty = false;
         self.selected_candidate.clear();
+        self.adaptive_patch = false;
+        self.reset_detail();
+        self.keep_patch_color = false;
         self.alignment = [0.0, 0.0, 1.0];
     }
     /// Starting over is explicit: saved pixels stay in the project; no part
@@ -866,6 +1258,8 @@ impl QualityPanel {
         self.pending_protection_example = None;
         self.example_protection_indices.clear(); self.confirmed_example_draft=None;
         self.job_id.clear();
+        self.review_tracks.clear();
+        self.registered_candidate=None;
         self.regions.clear();
         self.strokes.clear();
         self.mark_history.clear();
@@ -879,6 +1273,9 @@ impl QualityPanel {
         self.drawing_end = None;
         self.mask_dirty = false;
         self.selected_candidate.clear();
+        self.adaptive_patch = false;
+        self.reset_detail();
+        self.keep_patch_color = false;
         self.alignment = [0.0, 0.0, 1.0];
     }
     /// An explicit starting mark, never a claimed facial/semantic selection.
@@ -1072,6 +1469,9 @@ impl QualityPanel {
         bounds.map(|b| bounded_rect([b[0], b[1]], [b[2], b[3]], self.dimensions))
     }
     fn apply_recipe(&mut self, r: &Value) {
+        self.adaptive_patch = false;
+        self.reset_detail();
+        self.keep_patch_color = false;
         self.preset_mode = s(r, "mode").into();
         self.preset_scope = s(r, "scope").into();
         self.preset_prompt = s(r, "prompt").into();
@@ -1225,11 +1625,64 @@ impl QualityPanel {
 if ui.button("撤销一个标记").clicked(){if !self.polygon.is_empty(){self.polygon.pop();}else if let Some(stroke)=self.mark_history.pop(){if stroke{self.strokes.pop();}else{self.regions.pop();}}self.refresh_example_confirmation();self.protection_undo.clear();self.protection_redo.clear();self.mask_dirty=true;}
 if ui.button("清空标记").clicked(){self.regions.clear();self.strokes.clear();self.mark_history.clear();self.protection_undo.clear();self.protection_redo.clear();self.pending_protection_example=None;self.example_protection_indices.clear();self.confirmed_example_draft=None;self.polygon.clear();self.mask_dirty=true;}
 if ui.button("适合窗口").clicked(){self.zoom=1.0;self.pan=Vec2::ZERO;}ui.add(egui::Slider::new(&mut self.zoom,0.5..=12.0).logarithmic(true).text("缩放"));});
+            if !self.polygon.is_empty() || !self.review_tracks.is_empty() {
+                ui.horizontal_wrapped(|ui|{
+                    ui.label(format!("独立验收标记 {} 组",self.review_tracks.len()));
+                    for (kind,label,min) in [("points","存为必修点",1),("band","存为亮带",2),("loop","存为闭环",3)] {
+                        let ready=(min..=256).contains(&self.polygon.len()) && self.review_tracks.len()<24;
+                        if ui.add_enabled(ready,egui::Button::new(label)).clicked(){self.record_track(kind);}
+                    }
+                    if !self.review_tracks.is_empty() && ui.button("撤回一组验收标记").clicked() {
+                        self.review_tracks.pop();
+                        self.probe=None;
+                        self.probe_pending=None;
+                        self.registered_candidate=None;
+                    }
+                });
+                ui.small("用多边形工具点选目标后另存为验收标记。仅本次会话使用，标记不写入蒙版。");
+                let suggestion=self.selection_request();
+                if ui.add_enabled(suggestion.is_some(),egui::Button::new("由标记生成选区草稿")).clicked()
+                    && let Some(q)=suggestion {
+                    self.selection_pending=Some((self.plan_scope(),q.clone()));
+                    request=Some(q);
+                }
+                ui.small("先确认方案，保留保护区，使用 1–96 像素笔刷半径。已有修改笔画时请先撤回。");
+            }
             self.protection_rect_editor(ui,source_bound);
             });
             ui.small("左键绘制；中键或“平移”工具拖动。滚轮围绕鼠标缩放。坐标始终为母版像素，橙色保护区优先于所有蓝色修改区。");
             let examples_safe=self.example_protection_indices.is_empty() || (source_bound && self.example_ready());
             if !self.saved_snapshot {ui.colored_label(Color32::YELLOW,DRAFT_PREVIEW_WARNING);}
+            if !self.saved_snapshot && self.mask_id.is_empty() && self.polygon.is_empty()
+                && self.regions.iter().any(|r| r.shape == "polygon" && r.mode == Mode::Target)
+            {
+                if ui.add_enabled(examples_safe && self.plan_authority.is_some(), egui::Button::new("检查多边形漏边")).clicked() {
+                    let mut q = self.request("plan_preview");
+                    q["regions"] = json!(self.regions);
+                    q["strokes"] = json!(self.strokes);
+                    q["inspect_margins"] = json!(true);
+                    self.begin_plan();
+                    request = Some(q);
+                }
+                if self.plan_binding.as_ref() == Some(&self.plan_scope())
+                    && let Some(rows) = self.response.pointer("/result/margin_hints").and_then(Value::as_array)
+                {
+                    let mut selected = None;
+                    if rows.is_empty() {
+                        ui.small("附近未检出连续的高反差长边。仍需检查短笔画与遮挡。");
+                    } else {
+                        ui.small("粉线标出可能漏选的窄边。加入草稿后请核对范围，再保存蒙版。");
+                        for (i, hint) in rows.iter().enumerate() {
+                            let pixels = hint["extra_pixels"].as_u64().unwrap_or(0);
+                            let region = hint["region_index"].as_u64().unwrap_or(0).saturating_add(1);
+                            if ui.add_enabled(examples_safe, egui::Button::new(format!("把第 {region} 区的建议窄边加入草稿（{pixels} 像素）"))).clicked() {
+                                selected = Some(i);
+                            }
+                        }
+                    }
+                    if let Some(i) = selected { self.accept_margin_hint(i); }
+                }
+            }
             ui.horizontal_wrapped(|ui|{let preview=ui.add_enabled(!self.saved_snapshot&&examples_safe&&self.plan_authority.is_some()&&self.target_bounds().is_some(),egui::Button::new("生成责任区草图（确认前）"));self.controls["plan_preview"]=json!([preview.rect.min.x,preview.rect.min.y,preview.rect.max.x,preview.rect.max.y]);if preview.clicked(){let mut q=self.request("plan_preview");q["regions"]=json!(self.regions);q["strokes"]=json!(self.strokes);q["max_height"]=json!(720);self.begin_plan();request=Some(q);}let save=ui.add_enabled(!self.saved_snapshot&&examples_safe&&self.target_bounds().is_some(),egui::Button::new("保存区域并生成确认图"));self.controls["save_regions"]=json!([save.rect.min.x,save.rect.min.y,save.rect.max.x,save.rect.max.y]);if save.clicked()&& let Some(rect)=self.target_bounds(){let target=super::fit_target_size(rect,self.padding,self.long_edge);let mut q=self.request("prepare_patch");q["rect"]=json!(rect);q["padding"]=json!(self.padding);q["target_size"]=json!(target);self.pipeline="save".into();request=Some(q);}});
             let jobs=status.get("jobs").and_then(Value::as_array).cloned().unwrap_or_default();
             let job_base=self.base.clone();
@@ -1247,6 +1700,20 @@ if ui.selectable_label(self.mask_id==s(mask,"id"),s(mask,"id")).clicked(){self.r
             ui.add_enabled_ui(!self.saved_snapshot,|ui|self.canvas(ui,height));
             ui.horizontal_wrapped(|ui|{ui.label("上下文边距");for n in &mut self.padding{ui.add(egui::DragValue::new(n).range(0..=4096));}ui.add(egui::DragValue::new(&mut self.long_edge).range(128..=4096).prefix("输入长边 "));});
             if !self.mask_id.is_empty(){ui.label(format!("蒙版 {}{}",self.mask_id,if self.mask_dirty{"（标记已改，需重新保存）"}else{""}));}
+            let coverage=self.coverage_request();
+            if self.coverage.as_ref().is_some_and(|(q,_)|Some(q)!=coverage.as_ref()) {
+                self.coverage=None;
+            }
+            if let Some(q)=coverage {
+                if ui.button("预查选区遗漏（无需候选）").clicked() {
+                    self.coverage=Some((q.clone(),None));
+                    request=Some(q);
+                }
+                if let Some((_,Some(notes)))=&self.coverage {
+                    if notes.is_empty() {ui.small("已标位置均在选区内。仍需核对边缘和实际回贴效果。");}
+                    for note in notes {ui.colored_label(Color32::YELLOW,note);}
+                }
+            }
             ui.small("先生成草图、确认计划，再保存区域和准备生成输入。");
             let record_plan=ui.button("记录区域精修计划");
             #[cfg(test)] {self.controls["test_record_plan"]=json!([record_plan.rect.min.x,record_plan.rect.min.y,record_plan.rect.max.x,record_plan.rect.max.y]);}
@@ -1278,15 +1745,186 @@ if ui.selectable_label(self.mask_id==s(mask,"id"),s(mask,"id")).clicked(){self.r
             let candidates=status.get("candidates").and_then(Value::as_array).cloned().unwrap_or_default();
             let previous_candidate=self.selected_candidate.clone();
             egui::ComboBox::from_id_salt("ns-quality-candidate").selected_text(if self.selected_candidate.is_empty(){"选择本母版的候选"}else{&self.selected_candidate}).width(400.0).show_ui(ui,|ui|{for c in &candidates{let job=status.get("jobs").and_then(Value::as_array).and_then(|jobs|jobs.iter().find(|j|s(j,"id")==s(c,"job_id")));if job.is_some_and(|j|s(j,"base_version")==self.base)&&(self.mask_id.is_empty()||s(c,"job_id")==self.job_id){ui.selectable_value(&mut self.selected_candidate,s(c,"id").into(),format!("{} · {}",s(c,"id"),s(c,"note")));}}});
-            if previous_candidate!=self.selected_candidate{self.alignment=[0.0,0.0,1.0];self.clear_review();self.preview_version.clear();self.assets.retain(|(role,_,_)|role=="plan");}
+            if previous_candidate!=self.selected_candidate{self.reset_detail();self.alignment=[0.0,0.0,1.0];self.clear_review();self.preview_version.clear();self.assets.retain(|(role,_,_)|role=="plan");}
             ui.horizontal_wrapped(|ui|{ui.label("平移（母版 px）");ui.add(egui::DragValue::new(&mut self.alignment[0]).range(-256.0..=256.0).prefix("X "));ui.add(egui::DragValue::new(&mut self.alignment[1]).range(-256.0..=256.0).prefix("Y "));ui.add(egui::DragValue::new(&mut self.alignment[2]).range(0.8..=1.25).speed(0.001).prefix("缩放 "));if ui.button("重置对齐").clicked(){self.alignment=[0.0,0.0,1.0];}});
-            ui.horizontal_wrapped(|ui|{ui.add(egui::DragValue::new(&mut self.feather).range(0.0..=256.0).prefix("羽化 ").suffix(" px"));ui.add(egui::Slider::new(&mut self.opacity,0.0..=1.0).text("回贴强度"));ui.checkbox(&mut self.tone_enabled,"边缘亮度与颜色融合");});
-            if self.tone_enabled {ui.horizontal_wrapped(|ui|{ui.add(egui::Slider::new(&mut self.tone_strength,0.0..=1.0).text("融合强度"));ui.add(egui::DragValue::new(&mut self.tone_max_shift).range(0.0..=32.0).prefix("单通道最大偏移 "));});}
-            let preview=ui.add_enabled(!self.selected_candidate.is_empty()&&!self.mask_dirty,egui::Button::new("生成对齐融合版本并检查接缝"));self.controls["patch_preview"]=json!([preview.rect.min.x,preview.rect.min.y,preview.rect.max.x,preview.rect.max.y]);if preview.clicked(){let mut q=self.request("patch_preview");q["candidate_id"]=json!(self.selected_candidate);if !self.mask_id.is_empty(){q["mask_id"]=json!(self.mask_id);}q["alignment"]=json!({"dx":self.alignment[0],"dy":self.alignment[1],"scale":self.alignment[2]});q["tone"]=json!({"enabled":self.tone_enabled,"strength":self.tone_strength,"max_shift":self.tone_max_shift});q["feather"]=json!(self.feather);q["opacity"]=json!(self.opacity);self.clear_review();request=Some(q);}
-            ui.small("只生成待验收版本，不自动采用。选择与当前责任区同一局部任务的候选；对齐和融合均需看图验收。");
+            ui.horizontal_wrapped(|ui| {
+                ui.add(egui::DragValue::new(&mut self.feather).range(0.0..=256.0).prefix("羽化 ").suffix(" px"));
+                ui.add(egui::Slider::new(&mut self.opacity,0.0..=1.0).text("回贴强度"));
+                if ui.checkbox(&mut self.adaptive_patch, "自动对齐与局部融合").changed() {
+                    self.reset_detail();
+                    self.keep_patch_color = false;
+                    self.clear_review();
+                    self.preview_version.clear();
+                }
+            });
+            if self.adaptive_patch {
+                if ui.checkbox(&mut self.keep_patch_color, "保留素材颜色").changed() {
+                    self.reset_detail();
+                    self.clear_review();
+                    self.preview_version.clear();
+                }
+                if self.keep_patch_color {
+                    ui.small("跳过色调匹配，保留对齐和向内羽化。适合补回丢失的面料。请检查材质和亮边。");
+                } else {
+                    ui.small("分区匹配亮度和色调，沿选区内侧柔化。底图材质错误时可保留素材颜色。");
+                    let previous = (self.repair_kind, self.sample_offset);
+                    egui::CollapsingHeader::new("按问题选处理方式").show(ui,|ui|{
+                        ui.small("载入起始参数会替换方式、取样偏移、细节框、羽化和强度。保留选区与候选对齐。调光、调色请先选同图候选。");
+                        ui.horizontal_wrapped(|ui| {
+                            for &start in PATCH_STARTS {
+                                let label = format!("{} · {:.0}px · {:.0}%", start.label, start.feather, start.opacity * 100.);
+                                let ready = !start.needs_source || !self.selected_candidate.is_empty();
+                                if ui.add_enabled(ready, egui::Button::new(label)).clicked() {
+                                    self.apply_patch_start(start);
+                                }
+                            }
+                        });
+                        ui.small("孤立去点可直接预览。反光、交叉线或刺绣建议先试算，再看亮度和连接。");
+                        ui.small("平滑底上多出的笔画与孤立暗点可用去散发。发丝跨过衣边时，先试淡化交叉亮丝。");
+                        ui.small("双亮边选合并反光。只调明暗且要留住皮纹，选保纹理调光。");
+                        ui.small("刺绣缺线选线纹与字样，只选受损部分。白线还在但太锐时，选柔化白线。");
+                        ui.small("同图取样需要干净邻区。只改偏色可选仅匹配颜色。");
+                    });
+                    ui.horizontal_wrapped(|ui| {
+                        for (key, label) in [("", "常规"), ("strand", "去散发"), ("gloss", "合并反光"),
+                            ("pattern", "线纹与字样"), ("two_tone","双色纹样（试验）"), ("chroma", "仅匹配颜色"), ("sample", "同图取样"),
+                            ("fine_light", "淡化交叉亮丝"), ("relight", "保纹理调光"), ("soft_print", "柔化白线"),
+                            ("sheer", "薄纱保纹提亮"), ("fabric_light", "织物补光（试验）"),
+                            ("lettering", "原位恢复署名")] {
+                            ui.selectable_value(&mut self.repair_kind, key, label);
+                        }
+                    });
+                    if self.repair_kind == "two_tone" {
+                        ui.small("仅供深底浅纹且明暗分明的图案。沿用候选轮廓和母版配色，需对照原图检查粘连、细线与负形。请勿用于文字保真或署名恢复。");
+                    }
+                    if self.repair_kind == "sample" {
+                        ui.small("以当前母版为准，输入取样点减去目标点的像素差。忽略外部候选和平移缩放。");
+                        ui.horizontal(|ui| {
+                            ui.add(egui::DragValue::new(&mut self.sample_offset[0]).prefix("X "));
+                            ui.add(egui::DragValue::new(&mut self.sample_offset[1]).prefix("Y "));
+                        });
+                    } else if self.repair_kind == "strand" {
+                        ui.small("仅用于平滑背景上的细散发。沿发丝勾窄选区，从母版周围补底。");
+                    } else if self.repair_kind == "fine_light" {
+                        ui.small("只减弱细亮线，保留交叉关系。刺绣只选碎亮点，避开眼神光和金属轮廓。");
+                    } else if self.repair_kind == "soft_print" {
+                        ui.small("从母版略微加宽白色印线。检查窄间隙是否粘连。");
+                    } else if self.repair_kind == "relight" {
+                        ui.small("借候选的反光走势，保留母版皮纹。检查反光端点。");
+                    } else if self.repair_kind == "sheer" {
+                        ui.small("只提亮。织纹吻合时按局部亮度恢复，否则只借宽亮带。请复查反光位置、强度和细纱纹路。");
+                    } else if self.repair_kind == "fabric_light" {
+                        ui.small("仅在两段织纹同时吻合时扩大取样偏移。重画过的织纹只参考大范围亮度，补光偏强，检查折线和亮带末端。");
+                    } else if self.repair_kind == "lettering" {
+                        ui.small("用同图原署名，保留手动对齐，禁用自动平移和调色。紧贴细笔时外留一像素，从羽化 1 开始逐字核对。");
+                    }
+                    if previous != (self.repair_kind, self.sample_offset) {
+                        self.detail_mode = false;
+                        self.repair_cores.clear();
+                        self.clear_review();
+                        self.preview_version.clear();
+                    }
+                    if self.repair_kind.is_empty() && ui.checkbox(&mut self.detail_mode, "保护母版纹理与反光").changed() {
+                        self.repair_cores.clear();
+                        self.clear_review();
+                        self.preview_version.clear();
+                    }
+                    if self.detail_mode {
+                        ui.small("留空只融合细节。要修正明确的点或笔画，填入母版坐标，每个框依次为左、上、宽、高。");
+                        let edit = egui::TextEdit::singleline(&mut self.repair_cores)
+                            .hint_text("[[100,80,6,5],[128,80,6,5]]");
+                        if ui.add(edit).changed() {
+                            self.clear_review();
+                            self.preview_version.clear();
+                        }
+                        ui.small("小框必须位于可编辑区内部，四周留出过渡空间。预览后检查笔画和高光。");
+                    }
+                }
+                ui.small("手动平移或缩放时保留手动对齐。请复核字迹、遮挡和边界。");
+            } else {
+                ui.checkbox(&mut self.tone_enabled, "边缘亮度与颜色融合");
+                if self.tone_enabled {ui.horizontal_wrapped(|ui|{ui.add(egui::Slider::new(&mut self.tone_strength,0.0..=1.0).text("融合强度"));ui.add(egui::DragValue::new(&mut self.tone_max_shift).range(0.0..=32.0).prefix("单通道最大偏移 "));});}
+            }
+            let bad_focus = self.detail_mode && !self.repair_cores.trim().is_empty()
+                && serde_json::from_str::<Vec<[u32;4]>>(&self.repair_cores).map_or(true, |v|
+                    v.is_empty() || v.len() > 128 || v.iter().any(|r| !(1..=256).contains(&r[2]) || !(1..=256).contains(&r[3])));
+            if bad_focus { ui.label("请按示例填写小框，宽高应为 1 到 256 像素。"); }
+            let local = matches!(self.repair_kind, "strand" | "sample" | "fine_light" | "soft_print");
+            let ready = (local || !self.selected_candidate.is_empty())
+                && (self.repair_kind.is_empty() || !self.mask_id.is_empty())
+                && (self.repair_kind != "sample" || self.sample_offset != [0; 2]);
+            let can_probe = ready && self.adaptive_patch && !self.mask_id.is_empty()
+                && !self.mask_dirty && !bad_focus;
+            if self.adaptive_patch && self.repair_kind.is_empty() {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label("试算时核对");
+                    for (key, name) in [("", "常规"), ("clean", "去除残痕"), ("soften", "柔化硬边"),
+                                        ("light", "恢复受光"), ("detail", "恢复纹样")] {
+                        if ui.selectable_value(&mut self.review_goal, key, name).changed() {
+                            self.probe_pending = None;
+                            self.probe = None;
+                        }
+                    }
+                });
+            } else {
+                self.review_goal = "";
+            }
+            if can_probe && !local && !self.review_tracks.is_empty() {
+                let mut checked=self.registered_candidate.as_ref()==Some(&self.selected_candidate);
+                if ui.checkbox(&mut checked,"素材与底图已逐像素对齐，按原亮度核对细节").changed(){
+                    self.registered_candidate=checked.then(||self.selected_candidate.clone());
+                    self.probe_pending=None;
+                }
+            }
+            if self.probe.as_ref().is_some_and(|p| !can_probe || p.request!=self.probe_binding()
+                    || p.hash!=self.source_sha256) {
+                self.probe=None;
+            }
+            if self.adaptive_patch {
+                if ui.add_enabled(can_probe, egui::Button::new("试算局部（不建版本）")).clicked() {
+                    let mut q=self.probe_binding();
+                    if super::patch_binding::normalized(&q).is_some() {
+                        self.probe=None;
+                        self.probe_pending=Some(q.clone());
+                        q["op"]=json!("quality_patch_probe");
+                        request=Some(q);
+                    } else {
+                        self.aborted("请检查回贴模式、选区和取样参数。");
+                    }
+                }
+                if let Some(probe)=&self.probe && let Some(kind)=probe.show(ui) {
+                    self.clear_review();
+                    self.preview_version.clear();
+                    self.repair_kind=kind;
+                }
+            }
+            let preview = ui.add_enabled(ready && !self.mask_dirty && !bad_focus,
+                egui::Button::new("生成对齐融合版本并检查接缝"));
+            self.controls["patch_preview"] = json!([preview.rect.min.x,preview.rect.min.y,preview.rect.max.x,preview.rect.max.y]);
+            if preview.clicked() {
+                self.clear_review();
+                request = Some(self.patch_request());
+            }
+            if local {
+                ui.small("本图取材，无需外部候选。生成后需看图验收，不自动采用。");
+            } else {
+                ui.small("只生成待验收版本，不自动采用。选择与当前责任区同一局部任务的候选。对齐和融合均需看图验收。");
+            }
             if let Some(d)=self.response.pointer("/result/diagnostics"){
+                if let Some(total) = d.pointer("/effect/warnings").and_then(Value::as_u64) {
+                    if total > 0 {
+                        ui.label(format!("{total} 个区域变化很弱、未变化或无法测量。请检查目标是否仍在。"));
+                    } else {
+                        ui.small("选区有可见像素变化。请核对目标、纹理与接缝。");
+                    }
+                }
                 let before=d.get("seam_before").and_then(Value::as_f64).unwrap_or(0.0);
                 let after=d.get("seam_after").and_then(Value::as_f64).unwrap_or(0.0);
+                if let Some(local) = d.get("adaptive") {
+                    let count = local["components"].as_array().map_or(0, Vec::len);
+                    let moved = local["translated"].as_u64().unwrap_or(0);
+                    ui.label(format!("局部融合 {count} 区，其中 {moved} 区自动平移。其余沿用输入位置。"));
+                }
                 ui.label(format!("候选边界像素差异：{before:.2} → {after:.2}"));
                 ui.small("比较候选融合前后的责任区内缘；计算发生在羽化与回贴强度之前。");
                 if let Some(count)=self.response.pointer("/result/report/metrics/changed_pixels").and_then(Value::as_u64){ui.label(format!("本轮改变像素数：{count}"));}
@@ -1904,6 +2542,13 @@ if ui.selectable_label(self.mask_id==s(mask,"id"),s(mask,"id")).clicked(){self.r
                 ));
             }
         }
+        for (kind,pts) in &self.review_tracks {
+            let color=Color32::from_rgb(255,218,77);
+            let mut v:Vec<_>=pts.iter().map(|p|transform.screen([p[0] as f32,p[1] as f32])).collect();
+            for pos in &v {painter.circle_stroke(*pos,3.0,Stroke::new(1.5,color));}
+            if *kind=="loop" && !v.is_empty() {v.push(v[0]);}
+            if *kind!="points" && v.len()>1 {painter.add(egui::Shape::line(v,Stroke::new(1.,color)));}
+        }
         if self.polygon.len() > 1 {
             painter.add(egui::Shape::line(
                 self.polygon.iter().map(|p| transform.screen(*p)).collect(),
@@ -2157,6 +2802,9 @@ pub fn handles_response(op: &str) -> bool {
     matches!(
         op,
         "quality_state"
+            | "quality_selection_draft"
+            | "quality_coverage_check"
+            | "quality_patch_probe"
             | "quality_source_preview"
             | "quality_mask_inspect"
             | "quality_mask_refine"
@@ -2182,6 +2830,230 @@ pub fn handles_response(op: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn independent_track_is_probe_only() {
+        let mut p=QualityPanel{dimensions:[20,20],adaptive_patch:true,selected_candidate:"c".into(),..Default::default()};
+        p.polygon=vec![[1.,2.],[19.9,6.]];
+        p.record_track("band");
+        assert!(p.polygon.is_empty() && p.regions.is_empty());
+        assert_eq!(p.probe_binding()["review_tracks"][0]["points"],json!([[1,2],[19,6]]));
+        assert!(p.patch_request().get("review_tracks").is_none());
+        p.registered_candidate=Some("c".into());
+        assert_eq!(p.probe_binding()["registered_review"],true);
+        p.selected_candidate="d".into();
+        assert_eq!(p.probe_binding()["registered_review"],false);
+        p.sync("project","new",[20,20],None);
+        assert!(p.review_tracks.is_empty());
+    }
+    #[test]
+    fn goal_only_affects_general_probe_binding() {
+        let mut p = QualityPanel { adaptive_patch:true, review_goal:"light", ..Default::default() };
+        assert_eq!(p.probe_binding()["review_goal"], "light");
+        assert!(p.patch_request().get("review_goal").is_none());
+        p.repair_kind="sheer";
+        assert!(p.probe_binding().get("review_goal").is_none());
+        p.reset_detail();
+        assert!(p.probe_binding().get("review_goal").is_none());
+    }
+    #[test]
+    fn patch_starts_preserve_scope_and_drop_obsolete_review() {
+        for &start in PATCH_STARTS {
+            let mut p = QualityPanel {
+                adaptive_patch: true, mask_id: "mask".into(), mask_dirty: false,
+                job_id: "job".into(), base: "base".into(), project: "demo".into(),
+                alignment: [2., -1., 1.], opacity: 0.25, feather: 9.,
+                preview_version: "old".into(), report_id: "report".into(),
+                detail_mode: true, repair_cores: "[[1,2,3,4]]".into(),
+                sample_offset: [-2, 5], ..QualityPanel::default()
+            };
+            p.apply_patch_start(start);
+            if start.needs_source {
+                assert_eq!(p.preview_version, "old");
+                assert_eq!(p.opacity, 0.25);
+            }
+            p.selected_candidate = "source".into();
+            p.apply_patch_start(start);
+            let req = p.patch_request();
+            assert_eq!(req["candidate_id"], if start.needs_source { json!("source") } else { Value::Null });
+            assert_eq!(req["mask_id"], "mask");
+            assert_eq!(req["repair_kind"], start.kind);
+            assert_eq!(p.alignment, [2., -1., 1.]);
+            assert_eq!(p.opacity, start.opacity);
+            assert_eq!(p.feather, start.feather);
+            assert!(p.report_id.is_empty() && p.preview_version.is_empty());
+            assert!(p.repair_cores.is_empty() && !p.detail_mode && !p.mask_dirty);
+            assert_eq!(p.sample_offset, [0, 0]);
+            assert!(super::super::patch_binding::normalized(&req).is_some());
+        }
+    }
+    #[test]
+    fn hints_are_reviewed_once_for_the_unchanged_polygon_only() {
+        let mut panel = QualityPanel {dimensions:[300,500], plan_authority:Some(json!({})), ..Default::default()};
+        panel.regions.push(Region{shape:"polygon".into(),mode:Mode::Target,rect:None,points:vec![[0.,0.],[200.,0.],[120.,400.],[0.,400.]]});
+        panel.response = json!({"result":{"margin_hints":[{"region_index":0,"side_index":1,"region":{"mode":"target","shape":"polygon","points":[[198,0],[119,400],[125,400],[217,0]]}}]}});
+        assert!(!panel.accept_margin_hint(0));
+        panel.plan_binding = Some(panel.plan_scope());
+        panel.regions[0].points[0][0] = 4.0;
+        assert!(!panel.accept_margin_hint(0));
+        panel.regions[0].points[0][0] = 0.0;
+        assert!(panel.accept_margin_hint(0));
+        assert!(panel.plan_binding.is_none() && panel.mask_dirty);
+        assert!(!panel.accept_margin_hint(0));
+        assert_eq!(panel.regions.len(),2);
+    }
+    #[test]
+    fn sample_reads_master_without_candidate_and_resets() {
+        let mut p = QualityPanel::default();
+        p.adaptive_patch = true;
+        p.repair_kind = "sample";
+        p.sample_offset = [7,-3];
+        p.selected_candidate = "ignored".into();
+        let q = p.patch_request();
+        assert!(q["candidate_id"].is_null());
+        assert_eq!(q["sample_offset"], json!([7,-3]));
+        p.reset_detail();
+        assert!(p.patch_request().get("repair_kind").is_none());
+        assert_eq!(p.sample_offset, [0,0]);
+    }
+    #[test]
+    #[ignore = "requires NS_PROBE_PAIRS captured from the Python core"]
+    fn real_patch_probe_roundtrip() {
+        let file=std::env::var("NS_PROBE_PAIRS").unwrap();
+        let rows: Vec<Value>=serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap();
+        assert!(!rows.is_empty());
+        for row in rows {
+            let q=&row["request"];
+            let r=&row["response"]["result"];
+            let ctx=egui::Context::default();
+            let mut panel=QualityPanel {project:s(q,"project").into(),base:s(q,"expected_version").into(),
+                job_id:s(r,"job_id").into(),source_sha256:s(r,"base_sha256").into(),mask_id:s(q,"mask_id").into(),
+                dimensions:serde_json::from_value(row["size"].clone()).unwrap(),
+                selected_candidate:s(q,"candidate_id").into(),mask_dirty:false,adaptive_patch:true,
+                feather:q["feather"].as_f64().unwrap() as f32,opacity:q["opacity"].as_f64().unwrap() as f32,
+                ..QualityPanel::default()};
+            panel.repair_kind=match s(q,"repair_kind"){
+                "strand"=>"strand","gloss"=>"gloss","pattern"=>"pattern","relight"=>"relight",
+                "fine_light"=>"fine_light","soft_print"=>"soft_print","chroma"=>"chroma",_=>panic!("mode"),
+            };
+            let req=panel.patch_request();
+            panel.probe_pending=Some(req);
+            panel.completed("quality_patch_probe",&row["response"],vec![],&ctx);
+            assert!(panel.probe.is_some(),"{}",row["id"]);
+            panel.clear_review();
+            assert!(panel.probe.is_none());
+        }
+    }
+    #[test]
+    fn selection_requires_same_draft_and_keeps_protection() {
+        let mut p=QualityPanel {project:"p".into(),base:"v".into(),source_sha256:"abc".into(),
+            dimensions:[96,96],brush_radius:5.,plan_authority:Some(json!({"plan_id":"plan","treatment_id":null})),
+            ..QualityPanel::default()};
+        p.strokes.push(Brush{mode:Mode::Protect,points:vec![[0.,1.]],radius:2.});
+        p.polygon=vec![[20.,20.]];
+        p.record_track("points");
+        let q=p.selection_request().unwrap();
+        assert!(handles_response(s(&q,"op")));
+        let r=json!({"base_version":"v","base_sha256":"abc","plan_id":"plan","treatment_id":null,
+            "review_tracks":q["review_tracks"],"radius":q["radius"],"review_required":true,"staged":false,
+            "coverage":{"screening":{"status":"no_flag"}},"trace":["pins"],"route":"quick",
+            "intersects_protection":false,"add_strokes":[{"mode":"target","points":[[20,20]],"radius":5}]});
+        p.selection_pending=Some((p.plan_scope(),q.clone()));
+        p.brush_radius=4.;
+        assert!(p.accept_selection(&r).is_none());
+        p.brush_radius=5.;
+        p.selection_pending=Some((p.plan_scope(),q));
+        assert!(p.accept_selection(&r).is_some());
+        assert_eq!(p.strokes.len(),2);
+        assert_eq!(p.strokes[0].mode,Mode::Protect);
+        assert!(p.mask_dirty && p.selection_request().is_none());
+    }
+    #[test]
+    fn coverage_binds_to_marks_without_a_candidate() {
+        let mut p=QualityPanel {project:"p".into(),base:"v".into(),job_id:"j".into(),
+            source_sha256:"abc".into(),mask_id:"m".into(),dimensions:[96,96],mask_dirty:false,
+            ..QualityPanel::default()};
+        assert!(p.coverage_request().is_none());
+        p.polygon=vec![[20.,20.],[60.,30.]];
+        p.record_track("band");
+        let q=p.coverage_request().unwrap();
+        assert!(handles_response(s(&q,"op")));
+        assert!(q.get("candidate_id").is_none());
+        let r=json!({"base_sha256":"abc","base_version":"v","mask_id":"m","job_id":"j",
+            "staged":false,"review_required":true,"final_effective_mask":false,
+            "review_tracks":q["review_tracks"],"screening":{"status":"inspect"},
+            "tracks":[{"warnings":[{"note":"missing"}]}]});
+        assert_eq!(p.coverage_notes(&q,&r).unwrap(),vec!["missing"]);
+        p.mask_dirty=true;
+        assert!(p.coverage_notes(&q,&r).is_none());
+        p.mask_dirty=false;
+        p.review_tracks[0].1[0]=[30,30];
+        assert!(p.coverage_notes(&q,&r).is_none());
+        p.review_tracks[0].1[0]=[20,20];
+        p.mask_id="another".into();
+        assert!(p.coverage_notes(&q,&r).is_none());
+    }
+    #[test]
+    fn patch_probe_rejects_changed_scope_parameters_and_bad_crop() {
+        use base64::Engine;
+        let mut panel=QualityPanel {project:"p".into(),base:"v".into(),job_id:"j".into(),
+            source_sha256:"abc".into(),mask_id:"m".into(),dimensions:[96,96],mask_dirty:false,
+            adaptive_patch:true,repair_kind:"strand",..QualityPanel::default()};
+        let q=panel.patch_request();
+        let p=super::super::patch_binding::normalized(&q).unwrap();
+        let bytes=base64::engine::general_purpose::STANDARD.encode([255u8;64]);
+        let r=json!({"base_sha256":"abc","base_version":"v","mask_id":"m","job_id":"j",
+            "candidate_id":null,"staged":false,"outside_mask_rgba_exact":true,"review_required":true,
+            "areas":[{"warnings":[]}],"crop":[0,0,4,4],"all_in_crop":true,"parameters":p,
+            "before":bytes,"after":bytes});
+        let ctx=egui::Context::default();
+        panel.probe_pending=Some(q.clone());
+        panel.completed("quality_patch_probe",&json!({"result":r}),vec![],&ctx);
+        assert!(panel.probe.is_some());
+        panel.probe_pending=Some(q.clone());
+        panel.feather+=1.;
+        panel.completed("quality_patch_probe",&json!({"result":r}),vec![],&ctx);
+        assert!(panel.probe.is_none());
+        for (k,v) in [("crop",json!([95,0,4,4])),("base_sha256",json!("bad")),("staged",json!(true)),
+            ("after",json!("AAA=")),("mask_id",json!("other")),("candidate_id",json!("c"))] {
+            let mut bad=r.clone();bad[k]=v;
+            assert!(PatchProbe::read(q.clone(),&bad,&panel,&ctx).is_none(),"{k}");
+        }
+    }
+    #[test]
+    fn focused_detail_request_resets_and_rejects_bad_input() {
+        let mut panel = QualityPanel::default();
+        panel.adaptive_patch = true;
+        panel.detail_mode = true;
+        assert!(panel.patch_request().get("repair_cores").is_none());
+        panel.repair_cores = "[[33,12,5,6]]".into();
+        assert_eq!(panel.patch_request()["repair_cores"], json!([[33,12,5,6]]));
+        panel.repair_cores = "broken".into();
+        assert_eq!(panel.patch_request()["repair_cores"], json!([]));
+        panel.keep_patch_color = true;
+        assert!(panel.patch_request().get("detail_mode").is_none());
+        panel.apply_recipe(&json!({}));
+        assert!(!panel.detail_mode && panel.repair_cores.is_empty());
+    }
+    #[test]
+    fn adaptive_blend_is_opt_in_and_resets_on_recipe() {
+        let mut panel = QualityPanel::default();
+        panel.mask_id = "current-mask".into();
+        panel.tone_enabled = true;
+        assert!(panel.patch_request().get("adaptive").is_none());
+        panel.adaptive_patch = true;
+        let q = panel.patch_request();
+        assert_eq!(q["adaptive"], true);
+        assert_eq!(q["mask_id"], "current-mask");
+        assert!(q.get("tone").is_none());
+        panel.keep_patch_color = true;
+        let keep = panel.patch_request();
+        assert_eq!(keep["adaptive"], true);
+        assert_eq!(keep["tone"], json!({"enabled":false}));
+        panel.apply_recipe(&json!({"tone":{"enabled":true}}));
+        assert!(!panel.keep_patch_color);
+        assert!(panel.patch_request().get("adaptive").is_none());
+        assert_eq!(panel.patch_request()["tone"]["enabled"], true);
+    }
     #[test]
     fn workflow_preset_fills_task_fields_without_copying_picture_scope() {
         let mut p=QualityPanel::default();

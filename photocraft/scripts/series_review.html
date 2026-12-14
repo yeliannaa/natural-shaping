@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>组照复看</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--fg:#ecf0e9;--soft:#b5c6c3;--mint:#a1d8cb;--amber:#f1cb96;--line:#374646;--card:#1b2424}
+body{margin:0 auto;background:#101516;color:var(--fg);max-width:1730px;padding:0 clamp(12px,3vw,40px);font:14px/1.65 "Segoe UI","Microsoft YaHei UI",sans-serif}
+button,select,a{font:inherit;border-radius:7px;outline-offset:4px}
+button,select{cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--soft);padding:6px 13px;max-width:100%}
+button[aria-pressed=true],button:hover{color:var(--amber);border-color:var(--amber)}
+button:disabled{opacity:.5;cursor:default;color:var(--soft);border-color:var(--line)}
+a{text-decoration:none;color:var(--mint)}a:hover{text-decoration:underline}
+header,.bar,nav,.caption{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{padding:19px 0 15px;border-bottom:1px solid var(--line);gap:20px}
+h1{font-size:19px;font-weight:640;letter-spacing:1px;margin:0 auto 0 0}
+h2{font-size:clamp(19px,2vw,27px);line-height:1.3;font-weight:550;margin:0}
+p{margin:6px 0 0}.warm{color:var(--amber)}
+header a{font-size:13px}#group{min-width:180px;color:var(--fg)}
+#context{display:flex;align-items:center;padding:20px 0;gap:28px;justify-content:space-between}
+#context h2{flex-shrink:0}#guide{color:#c8d8d3;max-width:765px;line-height:1.8;margin:0;border-left:2px solid var(--mint);padding-left:14px}
+.bar{justify-content:space-between;margin:0 0 14px}
+#compare{background:var(--amber);color:#242422;font-weight:600}
+#mode{font-size:13px}small,.small,footer{color:var(--soft);font-size:12px}
+#grid{display:grid;gap:15px;grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
+article{border-radius:11px;overflow:hidden;background:var(--card);display:flex;flex-direction:column;min-width:0}
+.photo{display:flex;position:relative;background:#090d0e;overflow:hidden;align-items:center;justify-content:center;height:clamp(310px,58svh,795px)}
+.photo img{display:block;object-fit:contain;position:absolute;width:100%;height:100%;inset:0}
+.photo .box{overflow:hidden;position:relative;flex:none}
+.photo .box img{position:absolute;max-width:none;height:auto;bottom:auto;right:auto}
+#grid.many .photo{height:clamp(255px,45svh,610px)}
+.stamp{position:absolute;top:11px;left:11px;border-radius:6px;background:#0d1416c7;padding:3px 9px;color:#fff;font-size:12px;max-width:calc(100% - 22px);overflow-wrap:anywhere}
+.meta{padding:12px 14px 15px;overflow-wrap:anywhere;border-top:1px solid #273435}
+.meta p{font-size:14px;color:#dfe8e5;line-height:1.65}
+.caption .id{margin-right:auto;color:var(--amber);font-weight:600}
+.caption .res{font:12px Consolas,monospace;color:var(--soft)}
+.caption a{font-size:12px}
+footer{border-top:1px solid var(--line);margin:18px 0;padding-top:12px}
+#note{color:var(--mint);font-size:13px}
+#error{display:none;color:#ffb498;background:#342824;padding:14px;border-radius:7px;margin:12px 0}
+#grid[data-ready=error]~#error{display:block}
+#grid[data-ready=error]{visibility:hidden;height:0;overflow:hidden}
+#grid[data-ready=loading] .photo{opacity:.65}
+[hidden]{display:none!important}
+@media(max-width:980px){#context{display:block;padding:16px 0}#context h2{margin:0 0 10px}#guide{max-width:none}#grid{gap:10px}#grid.many{grid-template-columns:repeat(2,minmax(0,1fr))}header{gap:9px}#grid.many .photo{height:38svh}.photo{height:50svh}.caption{gap:5px}.caption .res{display:none}}
+@media(max-width:660px){
+body{font-size:13px}header{padding:12px 0}h1{font-size:16px;order:0}#group{width:100%;order:2}
+button,select{padding:6px 9px}nav{gap:6px}#context{padding:13px 0}#guide{padding-left:9px}
+#grid{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#grid.many .photo,.photo{height:min(38svh,80vw)}.stamp{font-size:11px;left:5px;top:5px;padding:2px 5px}
+.meta{padding:8px}.meta p{font-size:12px}.caption{gap:3px}.caption .id{width:100%}
+#grid.focus .photo{height:calc(50vw - 16px)}
+#grid.wide{grid-template-columns:1fr}#grid.wide .photo{height:55vw;max-height:380px}
+footer{font-size:11px}
+}
+</style></head>
+<body>
+<header><h1 id="title"></h1><select id="group" aria-label="选择组照"></select><a id="single" hidden>单张笔记 ↗</a></header>
+<section id="context"><h2 id="subtitle"></h2><p id="guide"></p></section>
+<div class="bar">
+ <nav id="stages" aria-label="选择一版"></nav>
+ <nav id="mode" aria-label="选择范围"><button id="whole">看整图</button><button id="face">看脸部</button><button id="compare" title="空格切换参照">切到原片</button></nav>
+</div>
+<main id="grid" data-ready="loading"></main>
+<p id="error" role="alert">图片载入失败或尺寸发生变化。请核对本地文件后重新生成这一页。</p>
+<footer><div id="note"></div><p>左右键换组，空格在原片与所选版本之间切换。点开文件查原尺寸。页面始终读取本地文件，生成时已记下各版本摘要，后续对文件的修改不会被锁定。展示不能代替逐张验收。</p></footer>
+<script id="spec" type="application/json">%%SERIES%%</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),spec=JSON.parse($('spec').textContent),groups=spec.groups;
+const el=(tag,cl='',text='')=>{const t=document.createElement(tag);t.className=cl;t.textContent=text;return t};
+let i=0,g,stage,prior,face=false,ticket=0;
+const grid=$('grid'),hot=new Map();
+function warm(f){
+ if(!hot.has(f.src)){const a=new Image();a.src=f.src;hot.set(f.src,a)}
+ if(hot.size>12)hot.delete(hot.keys().next().value)
+}
+function resize(){
+ grid.querySelectorAll('.box').forEach((box,k)=>{
+    const r=g.items[k],im=box.firstChild;
+    const [w,h]=r.files[0].size,[cw,ch]=r.files[stage].size,[x,y,dx,dy]=r.region;
+    const sc=Math.min(box.parentElement.clientWidth/dx,box.parentElement.clientHeight/dy);
+    const iw=w*sc,ih=iw*ch/cw;
+    box.style.width=dx*sc+'px';box.style.height=dy*sc+'px';
+    im.style.width=iw+'px';im.style.left=-x*sc+'px';im.style.top=-(y+dy/2)*ih/h+dy*sc/2+'px';
+ });
+}
+function render(){
+ const seq=++ticket;
+ grid.dataset.ready='loading';grid.replaceChildren();
+ grid.style.setProperty('--cols',Math.min(3,g.items.length===4?2:g.items.length));
+ grid.className=[g.items.length>2?'many':'',face?'focus':g.items.every(a=>a.files[stage].size[0]>=a.files[stage].size[1])?'wide':''].join(' ');
+ $('face').disabled=!g.focus;$('face').setAttribute('aria-pressed',face);$('whole').setAttribute('aria-pressed',!face);
+ $('compare').textContent=stage?'切到'+g.stages[0]:'回到'+g.stages[prior];
+ $('stages').replaceChildren();
+ g.stages.forEach((label,n)=>{
+    const btn=el('button','',label);btn.setAttribute('aria-pressed',n===stage);
+    btn.onclick=()=>{if(n)prior=n;stage=n;render()};$('stages').append(btn);
+ });
+ const checks=[];
+ for(const r of g.items){
+    const f=r.files[stage],card=el('article'),panel=el('div','photo'),img=el('img');
+    img.alt=r.id+' · '+g.stages[stage];img.src=f.src;
+    if(face){const crop=el('div','box');crop.append(img);panel.append(crop)}else panel.append(img);
+    panel.append(el('span','stamp',g.stages[stage]));
+    const meta=el('div','meta'),caption=el('div','caption');
+    const id=el(spec.gallery?'a':'span','id',r.id+(spec.gallery?' · 笔记 ↗':''));
+    if(spec.gallery)id.href=spec.gallery+'#'+encodeURIComponent(r.id);
+    const orig=el('a','','原尺寸 ↗');orig.href=f.src;orig.target='_blank';orig.rel='noopener noreferrer';orig.title=f.sha256;
+    caption.append(id,el('span','res',f.size.join(' × ')),orig);
+    meta.append(caption,el('p','',r.cue));card.append(panel,meta);grid.append(card);
+    checks.push(img.decode().then(()=>{if(img.naturalWidth!==f.size[0]||img.naturalHeight!==f.size[1])throw Error('dimensions')}));
+    warm(r.files[0]);warm(r.files[prior]);
+ }
+ $('note').textContent=!g.focus?'有画幅或标注尚未核准，本组只看整图。':face?'每张图按原稿指定的同一区域等比放大。各张原片的框不同，不用于推算脸型和身份。':'本组可切换脸部范围，先看神态，再回到整图检查光线和动作。';
+ Promise.all(checks).then(()=>{if(seq===ticket){resize();grid.dataset.ready='true'}}).catch(()=>{if(seq===ticket)grid.dataset.ready='error'});
+}
+function openGroup(n){
+ i=(n+groups.length)%groups.length;g=groups[i];$('group').value=String(i);
+ $('subtitle').textContent=g.title;$('guide').textContent=g.note;$('guide').hidden=!g.note;
+ if(spec.gallery)$('single').href=spec.gallery+'#'+encodeURIComponent(g.items[0].id);
+ stage=prior=g.stages.length-1;face=false;render()
+}
+document.title=$('title').textContent=spec.title;
+$('single').hidden=!spec.gallery;
+groups.forEach((u,n)=>$('group').add(new Option(String(n+1).padStart(2,'0')+'  '+u.title,String(n))));
+$('group').onchange=ev=>openGroup(+ev.target.value);
+$('whole').onclick=()=>{face=false;render()};$('face').onclick=()=>{face=g.focus;render()};
+$('compare').onclick=()=>{stage=stage?0:prior;render()};
+document.addEventListener('keydown',ev=>{
+ if(ev.target.tagName==='SELECT'||ev.altKey||ev.ctrlKey||ev.metaKey)return;
+ if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){ev.preventDefault();openGroup(i+(ev.key==='ArrowLeft'?-1:1))}
+ if(ev.code==='Space'&&ev.target.tagName!=='BUTTON'){ev.preventDefault();$('compare').click()}
+});
+new ResizeObserver(resize).observe(grid);openGroup(0);
+</script>
+</body></html>

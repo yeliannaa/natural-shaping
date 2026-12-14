@@ -40,6 +40,7 @@ mod one_click;
 mod prop_completion;
 mod quality;
 mod edge_return;
+mod face_preview;
 mod edge_workflow;
 mod image_handoff;
 mod inline_review;
@@ -328,6 +329,7 @@ pub struct Workbench {
     retouch_controls: Value,
     props: prop_completion::PropPanel,
     edge_return: edge_return::EdgeReturn,
+    face_preview: face_preview::FacePreview,
     edge_workflow: edge_workflow::EdgeWorkflow,
     photo_workflow: photo_workflow::PhotoWorkflow,
     fast: fast_preview::FastPreviewPanel,
@@ -455,6 +457,7 @@ impl Default for Workbench {
             retouch_controls: json!({}),
             props: prop_completion::PropPanel::default(),
             edge_return: edge_return::EdgeReturn::default(),
+            face_preview: face_preview::FacePreview::default(),
             edge_workflow,
             photo_workflow: photo_workflow::PhotoWorkflow::default(),
             fast: fast_preview::FastPreviewPanel::default(),
@@ -621,6 +624,9 @@ impl Workbench {
             .get("op")
             .and_then(Value::as_str)
             .ok_or("缺少核心操作")?;
+        if op == face_preview::OP {
+            return Err("人脸液化请在工作台选择母图、标记和预览目录。".into());
+        }
         if op == edge_return::OP {
             return Err("边缘回贴请通过工作台，选择已保存的母版、候选和新的样张路径。".into());
         }
@@ -766,6 +772,7 @@ impl Workbench {
             "version_snapshot",
             "quality_state",
             "quality_mask_inspect",
+            "quality_patch_probe",
             "region_mask",
             "plan_preview",
             "patch_preview",
@@ -871,6 +878,7 @@ impl Workbench {
                 | "open"
                 | "quality_state"
                 | "quality_mask_inspect"
+                | "quality_patch_probe"
                 | "preset_list"
                 | "retouch_defaults"
                 | "geometry_defaults"
@@ -2725,7 +2733,19 @@ impl Workbench {
                 button.rect.max.x,
                 button.rect.max.y
             ]);
+            ui.selectable_value(&mut self.geometry_view, "face-preview".into(), "人脸液化");
         });
+        if self.geometry_view == "face-preview" {
+            let (request, open) = self.face_preview.ui(ui, &self.last_response);
+            if let Some(request) = request {
+                self.last_response = Value::Null;
+                self.run(request, ctx);
+            }
+            if let Some(path) = open {
+                self.actions.push(HostAction::OpenImage { path });
+            }
+            return;
+        }
         let request = if self.geometry_view == "assist" {
             self.shaping_assist.ui(ui, &self.status)
         } else if self.geometry_view == "linked" {
@@ -4457,6 +4477,9 @@ fn state_label(state: &str) -> &str {
 fn operation_label(op: &str) -> &str {
     match op {
         one_click::PREVIEW => "一键试修",
+        one_click::HIGH_PREPARE => "准备高 P 原幅裁片",
+        one_click::HIGH_PREVIEW => "检查保护和对位",
+        one_click::HIGH_EXPORT => "另存高 P 成片",
         one_click::EXPORT => "另存成片",
         one_click::RECENT => "打开上次试修",
         "create" => "创建项目",
@@ -4472,6 +4495,9 @@ fn operation_label(op: &str) -> &str {
         "quality_state" => "刷新质量记录",
         "region_mask" => "保存责任区与保护区",
         "plan_preview" => "生成确认草图",
+        "quality_patch_probe" => "试算局部",
+        "quality_coverage_check" => "预查选区遗漏",
+        "quality_selection_draft" => "从标记生成选区草稿",
         "patch_preview" => "生成对齐融合版本",
         "quality_report" => "生成细节复核",
         "issue_add" => "记录定点问题",
@@ -4480,6 +4506,7 @@ fn operation_label(op: &str) -> &str {
         "preset_list" => "读取基础配方",
         "preset_save" => "保存本地配方",
         "retouch_defaults" => "读取精修参数",
+        "series_match" => "拟合同组光色",
         "retouch_preview" => "生成光色候选",
         "retouch_heal" => "生成纹理修复候选",
         "geometry_defaults" => "读取美型控制范围",

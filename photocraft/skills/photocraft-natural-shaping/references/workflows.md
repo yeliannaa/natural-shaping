@@ -25,3 +25,14 @@ natural-shaping-core.exe image-handoff <request.json> <generated.png>
 ```
 
 第一个命令返回已校验的 `guide`、`prompt` 和 `result`。把 `guide` 作为实际图片输入，按该 `prompt` 在当前会话中请求内置 Image。第二个命令按任务归档返回图，便捷包工作台会接收它。核心输出和本机交接分别验收，生成工具的可用性由当前会话决定。
+
+## 整图高 P 与局部复核
+
+本节仅适用于已探测到对应命令的核心。先看实际画面，按构图、人体比例与姿态、脸部妆造和表情、光影色调、场景叙事逐项判断，明确哪些变化在缩略图应当可见。草图标出取景、变化位置和需要锁定的位置。用户选定方案后再准备生成输入。
+
+1. 调用 `highp_prepare`，传绝对路径 `source`、`sketch`、新目录 `job` 和 `plan` 对象。后者包含 `style="highp"`、`version`、`choice`、`confirmation`、`design`、`source_sha256`、`sketch_sha256`、`crop_xyxy`、`review_xyxy`、`protect_xyxy`。确认文字须有会话依据。框使用转正后原片像素，右、下边界不包含在内。保护框为框数组。不要把文字保留要求当作像素锁定。
+2. 使用返回的 `input` 和 `prompt` 交给已授权的生成工具。仅传原片的选定裁幅。不要把带标线的草图当成拍摄原片。保留返回的 `job` 和 `plan_digest`。
+3. `highp_preview` 接收 `prepared`、`plan_digest`、`candidate`、新目录 `job`，可附同裁幅输入尺寸的灰度 `mask` 和向内羽化像素 `feather`。黑色还原原片，白色允许采用，硬保护优先。比例不一致要重新核对取景。同一比例仍须叠图检查对位。检查 `final.outside.changed`、`comparisons` 和 `comparison_errors`，看整图吸引力、眼神、唇角、发丝、手部接触关系及背景直线。
+4. 用户确认后用 `highp_export` 传复核目录 `job`、预览的 `expected_sha256` 和新 PNG 路径 `destination`。对照页和预览不代表用户已采用。
+
+同组照片可用 `series_match` 传 `reference_before` 和 `reference_after`，只取七项光色起点。本图的取景、蒙版和几何控制点单独确认。检测框只作定位提示，侧身、假发遮挡和手持物需人工核对。表情联动同时看眼睑、面颊、唇缝，并在原尺寸检查局部伸缩警告。

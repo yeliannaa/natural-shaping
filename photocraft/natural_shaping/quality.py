@@ -19,9 +19,10 @@ from .presets import (BUILTINS, list_presets, portable_text, recipe_id, text, va
 from .storage import digest, identifier, now, project_lock, safe_path, verify_asset, write_new
 
 
-OPERATIONS = {"quality_state", "quality_source_preview", "quality_mask_inspect", "region_mask", "plan_preview", "patch_preview", "quality_report",
+OPERATIONS = {"quality_state", "quality_source_preview", "quality_mask_inspect", "region_mask", "plan_preview", "patch_preview", "quality_patch_probe", "quality_report",
               "issue_add", "issue_update", "issue_prepare", "preset_list", "preset_save", "preset_apply",
-              "personal_preset_list", "personal_preset_save", "personal_preset_apply"}
+              "personal_preset_list", "personal_preset_save", "personal_preset_apply", "quality_coverage_check",
+              "quality_selection_draft"}
 _UNSET = object()
 
 
@@ -196,13 +197,76 @@ class Quality:
                     "preview_sha256": record["sha256"], "display_only": True,
                     "native_detail": False, "pixels_modified": False}
 
+    def _checked_mask(self, expected_version, job_id, mask_id, source_record, size):
+        from .treatment_protection import confirmed_scope, job_masks
+        record = self.project._find("quality_masks", mask_id)
+        self.project._verify_record("quality_masks", record)
+        job = self.project._find("jobs", job_id)
+        self.project._verify_record("jobs", job)
+        if (record["job_id"] != job_id or record["base_version"] != expected_version
+                or record["base_sha256"] != source_record["sha256"]
+                or job["base_version"] != expected_version or job["base_sha256"] != source_record["sha256"]):
+            raise WorkflowError("stale_mask", "The mask, job and native source must match exactly.")
+        if [record["width"], record["height"]] != list(size):
+            raise WorkflowError("mask_size_mismatch", "The saved mask must have the native source dimensions.")
+        plan, treatment = confirmed_scope(self.project)
+        if job["plan_id"] != plan["id"]:
+            raise WorkflowError("stale_plan", "The saved mask does not belong to the active confirmed plan.")
+        # An unbound legacy job cannot establish which structured scope it
+        # belonged to. Ask for a freshly bound job instead of guessing.
+        if "treatment_protection" not in job:
+            raise WorkflowError("stale_treatment", "Inspect using a job bound to the current confirmed scope.")
+        allowed, hard = job_masks(self.project, job, size)
+        return record, job, plan, treatment, allowed, hard
+
+    def quality_selection_draft(self, expected_version, review_tracks, radius,
+                                protect_regions=None, protect_strokes=None):
+        """Read the confirmed canvas, return editable strokes. Do not create a mask."""
+        from .selection_draft import propose
+        from .treatment_protection import confirmed_scope, protection_mask
+        with project_lock(self.root):
+            self._load(expected_version)
+            source = self.project._version()["image"]
+            if source["width"]*source["height"] > 24000000:
+                raise WorkflowError("preview_too_large", "Selection draft exceeds 24 MP.")
+            plan, treatment = confirmed_scope(self.project)
+            base = load_image(verify_asset(self.root,source))
+            result = propose(base,review_tracks,radius,protection_mask(treatment,base.size),
+                             [] if protect_regions is None else protect_regions,
+                             [] if protect_strokes is None else protect_strokes)
+            result.update(base_version=expected_version, base_sha256=source["sha256"],
+                          plan_id=plan['id'],treatment_id=treatment['id'] if treatment else None)
+            return result
+
+    def quality_coverage_check(self, expected_version, job_id, mask_id, review_tracks):
+        """Validate planned landmarks against this job's saved mask before importing a donor."""
+        from .structure_review import evaluate
+        from .treatment_protection import constrain
+        with project_lock(self.root):
+            self._load(expected_version)
+            source = self.project._version()["image"]
+            size = source["width"], source["height"]
+            if size[0] * size[1] > 64_000_000:
+                raise WorkflowError("preview_too_large", "Coverage check exceeds 64 million pixels.")
+            record, _, _, _, allowed, hard = self._checked_mask(
+                expected_version, job_id, mask_id, source, size)
+            with Image.open(verify_asset(self.root, record["mask"])) as mask, \
+                    Image.open(verify_asset(self.root, record["protection"])) as protection:
+                if any(im.mode != "L" or im.size != size for im in (mask, protection)):
+                    raise WorkflowError("mask_size_mismatch", "Masks must use native dimensions.")
+                report = evaluate(review_tracks, constrain(mask, allowed, hard),
+                                  ImageChops.lighter(protection, hard))
+            report.update(base_version=expected_version, base_sha256=source["sha256"],
+                          mask_id=mask_id, mask_sha256=record["mask"]["sha256"], job_id=job_id,
+                          review_tracks=review_tracks, final_effective_mask=False)
+            return report
+
     def quality_mask_inspect(self, expected_version, job_id, mask_id, rect):
         """Read an exact saved-mask crop; never assert an operation's final mask.
 
         PNG files may still be fully decoded by Pillow. All derived PNG bytes
         are returned inline; project records, assets and photos are unchanged.
         """
-        from .treatment_protection import confirmed_scope, job_masks
         with project_lock(self.root):
             self._load(expected_version)
             version = self.project._version()
@@ -213,24 +277,8 @@ class Quality:
             x, y, width, height = _rect(rect, size)
             if width > 1024 or height > 1024:
                 raise WorkflowError("invalid_rectangle", "A native inspection crop is limited to 1024 by 1024 pixels.")
-            record = self.project._find("quality_masks", mask_id)
-            self.project._verify_record("quality_masks", record)
-            job = self.project._find("jobs", job_id)
-            self.project._verify_record("jobs", job)
-            if (record["job_id"] != job_id or record["base_version"] != expected_version
-                    or record["base_sha256"] != source_record["sha256"]
-                    or job["base_version"] != expected_version or job["base_sha256"] != source_record["sha256"]):
-                raise WorkflowError("stale_mask", "The mask, job and native source must match exactly.")
-            if [record["width"], record["height"]] != list(size):
-                raise WorkflowError("mask_size_mismatch", "The saved mask must have the native source dimensions.")
-            plan, treatment = confirmed_scope(self.project)
-            if job["plan_id"] != plan["id"]:
-                raise WorkflowError("stale_plan", "The saved mask does not belong to the active confirmed plan.")
-            # An unbound legacy job cannot establish which structured scope it
-            # belonged to. Ask for a freshly bound job instead of guessing.
-            if "treatment_protection" not in job:
-                raise WorkflowError("stale_treatment", "Inspect using a job bound to the current confirmed scope.")
-            allowed, hard = job_masks(self.project, job, size)
+            record, job, plan, treatment, allowed, hard = self._checked_mask(
+                expected_version, job_id, mask_id, source_record, size)
             box = (x, y, x + width, y + height)
             hard_crop = hard.crop(box)
             del allowed, hard  # Only validation; never replace the saved mask.
@@ -385,7 +433,11 @@ class Quality:
         self.project._save()
         return {"mask": self._mask_public(record)}
 
-    def plan_preview(self, expected_version, plan_id=None, job_id=None, mask_id=None, regions=None, max_height=720, strokes=None):
+    def plan_preview(self, expected_version, plan_id=None, job_id=None, mask_id=None, regions=None, max_height=720, strokes=None,
+                     inspect_margins=False):
+        if not isinstance(inspect_margins, bool) or (inspect_margins and (mask_id or job_id)):
+            raise WorkflowError("invalid_argument", "Check margins on a new polygon draft only.")
+        hints = []
         if isinstance(max_height, bool) or not isinstance(max_height, int) or not 120 <= max_height <= 2160:
             raise WorkflowError("invalid_argument", "max_height must be an integer from 120 to 2160.")
         with project_lock(self.root):
@@ -416,6 +468,14 @@ class Quality:
                 target, protection = _paint(base.size, target, [] if strokes is None else strokes,
                                              [] if regions is None else regions)
                 preview = _overlay(base, target, protection)
+                if inspect_margins:
+                    from .margin_review import margin_hints
+                    hints = margin_hints(base, regions or [], target, protection)
+                    if hints:
+                        draw = ImageDraw.Draw(preview)
+                        for hint in hints:
+                            pts = list(map(tuple, hint["region"]["points"]))
+                            draw.line(pts + [pts[0]], fill=(255, 60, 180), width=max(2, base.height//420))
             if preview.height > max_height:
                 preview = preview.resize((max(1, round(preview.width * max_height / preview.height)), max_height), Image.Resampling.LANCZOS)
             record = image_asset(self.root, preview)
@@ -423,6 +483,7 @@ class Quality:
                     "native_size": list(base.size), "version_id": expected_version, "plan_id": plan_id,
                     "mask_id": mask_id, "editable_bbox": target.getbbox(), "protected_bbox": protection.getbbox(),
                     "legend": {"blue": "Editable responsibility region", "orange": "Hard protected region"},
+                    **({"margin_hints": hints} if inspect_margins else {}),
                     "draft_allowed": True, "pixels_modified": False}
 
     def _make_report(self, version, reference, rects=None, diagnostics=None):
@@ -453,10 +514,17 @@ class Quality:
                 x0, y0, x1, y1 = bbox
                 # Full native detail crops at the edited edge; these are review aids, not defect detections.
                 edge = min(512, before.width, before.height)
+                center = ((x0 + x1) // 2, (y0 + y1) // 2)
+                anchors = [(x0, y0), (x1 - 1, y0), (x0, y1 - 1), (x1 - 1, y1 - 1), center]
+                # The whole edit and 32 px of context fit in one native view.
+                # Preserve separate issue crops, large edits and legacy reports.
+                if ((version.get("parameters", {}).get("detail_mode") is True
+                     or version.get("parameters", {}).get("repair_kind"))
+                        and max(x1-x0, y1-y0) + 64 <= edge):
+                    anchors = [center]
                 rects = [[max(0, min(before.width - edge, x - edge // 2)),
                           max(0, min(before.height - edge, y - edge // 2)), edge, edge]
-                         for x, y in ((x0, y0), (x1 - 1, y0), (x0, y1 - 1), (x1 - 1, y1 - 1),
-                                      ((x0 + x1) // 2, (y0 + y1) // 2))]
+                         for x, y in anchors]
                 rects = list({tuple(rect): rect for rect in rects}.values())
             else:
                 rects = [[0, 0, min(512, before.width), min(512, before.height)]]
@@ -483,15 +551,59 @@ class Quality:
         self._record("quality_reports", record)
         return self._report_public(record)
 
-    def patch_preview(self, candidate_id, expected_version, mask_id=None, alignment=None, tone=None, feather=0, opacity=1):
+    def patch_preview(self, candidate_id, expected_version, mask_id=None, alignment=None, tone=None, feather=0, opacity=1,
+                      adaptive=False, detail_mode=False, repair_cores=None, repair_kind=None, sample_offset=None):
+        return Quality._render_patch(self, candidate_id, expected_version, mask_id, alignment, tone, feather, opacity,
+                                  adaptive, detail_mode, repair_cores, repair_kind, sample_offset, False)
+
+    def quality_patch_probe(self, candidate_id, expected_version, mask_id, alignment=None, tone=None, feather=0, opacity=1,
+                            adaptive=False, detail_mode=False, repair_cores=None, repair_kind=None, sample_offset=None,
+                            lettering_rect=None, review_goal=None, review_tracks=None, registered_review=False):
+        """Project the same composite in memory. Never save a version, report or sidecar."""
+        if not mask_id or not adaptive:
+            raise WorkflowError("invalid_argument", "Select a saved mask and enable adaptive fusion.")
+        from .patch_goals import validate_goal
+        validate_goal(review_goal, repair_kind)
+        if type(registered_review) is not bool or (registered_review and
+                (review_tracks is None or candidate_id is None)):
+            raise WorkflowError("invalid_argument", "Registered review requires paths and an external reference.")
+        if lettering_rect is not None and (repair_kind != "lettering" or opacity != 1):
+            raise WorkflowError("invalid_argument", "An exact lettering core requires lettering at full opacity.")
+        return Quality._render_patch(self, candidate_id, expected_version, mask_id, alignment, tone, feather, opacity,
+                                  adaptive, detail_mode, repair_cores, repair_kind, sample_offset, True, lettering_rect,
+                                  review_goal, review_tracks, registered_review)
+
+    def _render_patch(self, candidate_id, expected_version, mask_id, alignment, tone, feather, opacity,
+                      adaptive, detail_mode, repair_cores, repair_kind, sample_offset, probe, lettering_rect=None,
+                      review_goal=None, review_tracks=None, registered_review=False):
+        from .material_patch import LOCAL, validate_material
+        validate_material(repair_kind, sample_offset)
+        local_source = repair_kind in LOCAL
+        if repair_kind and (not adaptive or detail_mode or tone is not None or not mask_id):
+            raise WorkflowError("invalid_argument", "Choose a saved mask and one automatic material mode.")
+        if local_source and candidate_id is not None:
+            raise WorkflowError("invalid_argument", "Local sampling takes candidate_id=null.")
+        if not isinstance(adaptive, bool):
+            raise WorkflowError("invalid_argument", "adaptive must be boolean.")
+        if repair_cores is not None:
+            from .detail_fusion import validate_cores
+            validate_cores(repair_cores, detail_mode)
+        if not isinstance(detail_mode, bool) or (detail_mode and (not adaptive or tone is not None)):
+            raise WorkflowError("invalid_argument", "Detail mode needs adaptive=True and automatic tone.")
+        auto_exposure = adaptive and tone is None
+        if auto_exposure:
+            tone = {"enabled": True, "strength": 1, "max_shift": 32}
         alignment = validate_alignment({} if alignment is None else alignment)
+        if local_source and alignment != {"dx": 0, "dy": 0, "scale": 1}:
+            raise WorkflowError("invalid_argument", "Local sampling uses native master offsets, not candidate transforms.")
         tone = validate_tone({} if tone is None else tone)
         # Validate before image work, including on degenerate/transparent patches.
         feather, opacity = number(feather, "feather", 0, 256), number(opacity, "opacity", 0, 1)
         with project_lock(self.root):
             self._load(expected_version)
-            candidate = self.project._find("candidates", candidate_id)
-            self.project._verify_record("candidates", candidate)
+            collection, ident = ("quality_masks", mask_id) if local_source else ("candidates", candidate_id)
+            candidate = self.project._find(collection, ident)
+            self.project._verify_record(collection, candidate)
             job = self.project._find("jobs", candidate["job_id"])
             self.project._verify_record("jobs", job)
             if job["base_version"] != expected_version or candidate["base_version"] != expected_version:
@@ -502,6 +614,8 @@ class Quality:
             base_version = self.project._version()
             if job["base_sha256"] != base_version["image"]["sha256"]:
                 raise WorkflowError("integrity_error", "The job base hash differs from the immutable master.")
+            if probe and base_version["image"]["width"]*base_version["image"]["height"] > 16000000:
+                raise WorkflowError("preview_too_large", "Patch probes support up to 16 million pixels.")
             from .prop_completion import PropCompletion
             PropCompletion(self.project)._require_generic_stage(job, expected_version)
             base = load_image(verify_asset(self.root, base_version["image"]))
@@ -517,7 +631,12 @@ class Quality:
             from .treatment_protection import constrain, job_masks
             allowed, inherited_protection = job_masks(self.project, job, base.size)
             mask = constrain(mask, allowed, inherited_protection)
-            candidate_image = load_image(verify_asset(self.root, candidate["image"]))
+            if local_source:
+                x, y = job["mapping"]["origin"]
+                w, h = job["mapping"]["input_size"]
+                candidate_image = base.crop((x, y, x+w, y+h))
+            else:
+                candidate_image = load_image(verify_asset(self.root, candidate["image"]))
             mapped, coverage = _align(candidate_image, tuple(job["mapping"]["input_size"]), alignment)
             master_coverage = Image.new("L", base.size, 0)
             master_coverage.paste(coverage, tuple(job["mapping"]["origin"]))
@@ -527,7 +646,21 @@ class Quality:
             band = ImageChops.multiply(_boundary(mask), mapped_master.getchannel("A"))
             before_error = _edge_error(base, mapped_master, band)
             shifts = [0.0, 0.0, 0.0]
-            if tone["enabled"] and band.getbbox():
+            if adaptive:
+                from .adaptive_patch import adaptive_patch
+                auto_align = not local_source and repair_kind != "lettering" and alignment == {"dx": 0, "dy": 0, "scale": 1}
+                requested = mask
+                need_source = repair_kind in ("sheer", "fabric_light", "relight", "lettering") or review_goal in ("light", "detail")
+                reference = mapped if probe and (need_source or registered_review) else None
+                if repair_kind:
+                    from .material_patch import material_patch
+                    mapped, mask, local = material_patch(base, mapped, mask, job["mapping"]["origin"],
+                                                        feather, tone, repair_kind, sample_offset, auto_align)
+                else:
+                    mapped, mask, local = adaptive_patch(base, mapped, mask, job["mapping"]["origin"],
+                                                         feather, tone, auto_align, auto_exposure, detail_mode, repair_cores)
+                mapped_master.paste(mapped, tuple(job["mapping"]["origin"]))
+            elif tone["enabled"] and band.getbbox():
                 source_mean = ImageStat.Stat(base.convert("RGB"), band).mean
                 patch_mean = ImageStat.Stat(mapped_master.convert("RGB"), band).mean
                 shifts = [max(-tone["max_shift"], min(tone["max_shift"], src - gen)) * tone["strength"]
@@ -539,7 +672,8 @@ class Quality:
                 mapped = corrected
                 mapped_master.paste(mapped, tuple(job["mapping"]["origin"]))
             after_error = _edge_error(base, mapped_master, band)
-            result, patch, effective_mask, checks = composite_patch(base, mapped, job, mask, feather, opacity)
+            result, patch, effective_mask, checks = composite_patch(base, mapped, job, mask,
+                                                                    0 if adaptive else feather, opacity)
             if effective_mask.getbbox() is None:
                 raise WorkflowError("empty_mask", "No valid aligned candidate pixels remain inside the responsibility mask.")
             parameters = {"feather": feather, "opacity": opacity, "alignment": alignment, "tone": tone,
@@ -550,6 +684,45 @@ class Quality:
                            "valid_coverage_bbox": master_coverage.getbbox(), "effective_mask_bbox": effective_mask.getbbox(),
                            "outside_mask_rgba_exact": checks["outside_mask_rgba_exact"],
                            "automatic_alignment": False, "geometry_validated": False}
+            if adaptive:
+                from .material_patch import inspect_effect
+                diagnostics["effect"] = inspect_effect(base, result, requested)
+                if repair_kind:
+                    parameters.update(repair_kind=repair_kind, sample_offset=sample_offset)
+                    diagnostics["tone_enabled"] = repair_kind in ("gloss", "pattern", "relight")
+                parameters.update(adaptive=True, local=local)
+                if detail_mode:
+                    parameters["detail_mode"] = True
+                    if repair_cores is not None:
+                        parameters["repair_cores"] = repair_cores
+                diagnostics.update(adaptive=local, automatic_alignment=auto_align,
+                                   composited_seam=_edge_error(base, result, band))
+            if probe:
+                from .patch_probe import inspect as inspect_patch
+                if lettering_rect is not None:
+                    _rect(lettering_rect, base.size)
+                probe_result = inspect_patch(base, result, requested, effective_mask, repair_kind, feather,
+                                             local.get("components", ()), opacity=opacity,
+                                             reference=reference, origin=job["mapping"]["origin"],
+                                             lettering_rect=lettering_rect, review_goal=review_goal,
+                                             repair_cores=repair_cores)
+                if review_goal:
+                    probe_result["review_goal"] = review_goal
+                if review_tracks is not None:
+                    from .structure_review import evaluate, attach
+                    with Image.open(verify_asset(self.root, record["protection"])) as protected:
+                        structure = evaluate(review_tracks, effective_mask, ImageChops.lighter(
+                            protected, inherited_protection), base=base, output=result,
+                            reference=reference if registered_review else None, origin=job["mapping"]["origin"])
+                    if registered_review:
+                        from .structure_review import registered_crop
+                        registered_crop(probe_result, structure, base, result, reference,
+                                        job["mapping"]["origin"], effective_mask, opacity)
+                    attach(probe_result, structure, review_tracks, registered_review)
+                probe_result.update(base_version=expected_version, base_sha256=job["base_sha256"],
+                                    mask_id=mask_id, job_id=job["id"], candidate_id=candidate_id,
+                                    parameters=parameters, outside_mask_rgba_exact=checks["outside_mask_rgba_exact"])
+                return probe_result
             version = self.project._add_version(result, "composite", "Responsibility-masked candidate preview", plan, checks,
                         job_id=job["id"], candidate_id=candidate_id, patch_image=image_asset(self.root, patch),
                         base_image=base_version["image"], effective_mask=image_asset(self.root, effective_mask), parameters=parameters)

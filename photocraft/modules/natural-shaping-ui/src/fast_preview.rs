@@ -266,6 +266,35 @@ impl FastPreviewPanel {
         ctx: &egui::Context,
     ) {
         let r = &response["result"];
+        if op == "series_match" {
+            if s(r, "session_id") != self.session || r["revision"].as_u64() != Some(self.revision)
+                || s(r, "project") != self.project || s(r, "expected_version") != self.base
+                || self.kind != "tone" {
+                self.message = "同组参考返回时，照片或参数已变更。已保留当前草稿。".into();
+                return;
+            }
+            if !TONES.iter().all(|(key, _, min, max)| {
+                r["parameters"][*key].as_f64().is_some_and(|v| *min <= v && v <= *max)
+            }) {
+                self.message = "参考光色参数无效。".into();
+                self.error = true;
+                return;
+            }
+            if r["after_error"].as_f64().unwrap_or(f64::INFINITY)
+                >= r["before_error"].as_f64().unwrap_or(0.) {
+                self.message = "这组参考未得到更接近成片的参数，已保留当前草稿。".into();
+                return;
+            }
+            self.adjustments = r["parameters"].clone();
+            self.preset_selected.clear();
+            self.preset_applied = None;
+            self.invalidate();
+            self.error = false;
+            let warning = r["warnings"].as_array().into_iter().flatten()
+                .filter_map(Value::as_str).collect::<Vec<_>>().join(" ");
+            self.message = format!("已载入七项光色起点，参考片抽样误差 {} → {}。{} 本图蒙版保持不变。", r["before_error"], r["after_error"], warning);
+            return;
+        }
         if op == "tone_preset_list" {
             if s(r, "subject_kind") == self.preset_subject {
                 self.presets = r["presets"].as_array().cloned().unwrap_or_default();
@@ -432,6 +461,19 @@ impl FastPreviewPanel {
         if self.kind == "tone" {
             ui.separator();
             ui.strong("个人光色预设");
+            let fit = ui.add_enabled(!busy, egui::Button::new("从同组前后对照提取七项光色"));
+            self.controls["series_match_rect"] = rect(fit.rect);
+            if fit.on_hover_text("依次选择同一构图的原图、已认可成片。仅替换当前滑杆草稿，保留本图蒙版。").clicked()
+                && let Some(before) = rfd::FileDialog::new().set_title("选择参考原图").add_filter("图片", &["png","jpg","jpeg"]).pick_file()
+                && let Some(after) = rfd::FileDialog::new().set_title("选择同裁幅参考成片").add_filter("图片", &["png","jpg","jpeg"]).pick_file()
+            {
+                let mut q = self.request("series_match");
+                q["reference_before"] = json!(before);
+                q["reference_after"] = json!(after);
+                q["revision"] = json!(self.revision);
+                q["session_id"] = json!(self.session);
+                request = Some(q);
+            }
             ui.small("保存当前七项滑杆值；切换真人／手办分类不会改变滑杆。不会保存或自动选择照片、蒙版和区域，应用后仍可调整。");
             ui.add_enabled_ui(!busy, |ui| {
             let old_subject = self.preset_subject.clone();
@@ -752,7 +794,7 @@ fn rect(r: egui::Rect) -> Value {
 pub fn handles_response(op: &str) -> bool {
     matches!(
         op,
-        "fast_preview" | "fast_preview_status" | "fast_preview_clear" | "quality_state" | "tone_preset_list" | "tone_preset_save" | "tone_preset_update" | "tone_preset_delete"
+        "fast_preview" | "fast_preview_status" | "fast_preview_clear" | "quality_state" | "tone_preset_list" | "tone_preset_save" | "tone_preset_update" | "tone_preset_delete" | "series_match"
     )
 }
 pub fn allowed_fields(op: &str) -> Option<&'static [&'static str]> {
@@ -970,6 +1012,23 @@ mod tests {
         assert_eq!(source_rect, p.controls["preview_image_rect"]);
         p.invalidate();
         assert!(p.texture.is_none() && p.source_texture.is_none() && !p.show_source);
+    }
+    #[test]
+    fn series_response_respects_draft_and_does_not_copy_masks() {
+        let ctx = egui::Context::default();
+        let mut p = panel();
+        p.mask = "this-photo".into();
+        let mut params = tones();
+        params["warmth"] = json!(-0.18);
+        let mut r = json!({"result":{"project":p.project,"expected_version":p.base,
+            "revision":p.revision,"session_id":p.session,"parameters":params,"before_error":7.0,"after_error":1.0}});
+        p.completed("series_match", &r, vec![], &ctx);
+        assert_eq!(p.adjustments["warmth"], -0.18);
+        r["result"]["parameters"]["warmth"] = json!(0.72);
+        p.completed("series_match", &r, vec![], &ctx);
+        assert_eq!(p.adjustments["warmth"], -0.18);
+        assert_eq!(p.mask, "this-photo");
+        assert!(handles_response("series_match"));
     }
     #[test]
     fn personal_tone_preset_apply_changes_only_parameters_and_invalidates_old_preview() {

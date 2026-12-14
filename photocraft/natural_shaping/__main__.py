@@ -62,7 +62,22 @@ def dispatch(request):
         PREVIEW as ONE_CLICK_PREVIEW, REFINE as ONE_CLICK_REFINE, RECENT as ONE_CLICK_RECENT, EXPORT as ONE_CLICK_EXPORT,
         one_click_preview, one_click_refine, one_click_recent, one_click_export,
     )
+    from .highp import highp_prepare, highp_preview, highp_export
+    from .pixel_review import review_difference
+    from .project_archive import project_pack, project_storage_report, project_unpack
+    from .raw_adapter import raw_prepare
+    from .series import series_match
+    from .face_warp import face_liquify_preview
+    from .frame_check import quality_frame_check
     file_workflows = {
+        "quality_frame_check": quality_frame_check,
+        "face_liquify_preview": face_liquify_preview,
+        "series_match": series_match,
+        "raw_prepare": raw_prepare,
+        "project_pack": project_pack, "project_storage_report": project_storage_report,
+        "project_unpack": project_unpack,
+        "highp_prepare": highp_prepare, "highp_preview": highp_preview, "highp_export": highp_export,
+        "review_difference": review_difference,
         EDGE_RETURN_OP: edge_return_export, EDGE_PREPARE: edge_workflow_prepare,
         EDGE_READ: edge_workflow_read, EDGE_RENDER: edge_workflow_render, EDGE_ACCEPT: edge_workflow_accept_preview,
         PHOTO_PREPARE: photo_workflow_prepare, PHOTO_READ: photo_workflow_read,

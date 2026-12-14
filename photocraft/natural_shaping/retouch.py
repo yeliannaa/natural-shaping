@@ -209,6 +209,11 @@ class Retouch:
                        "channel_after": after_stats, "clipping_before": before_clipping, "clipping_after": after_clipping,
                        "geometry_changed": False, "smoothing": False, "automatic_adoption": False,
                        "alpha_policy": "preserve_nonopaque", "statistics_scope": "opaque native pixels; channel clipping at 0/255"}
+        from .pixel_review import histogram_stats
+        hist = difference.histogram()
+        inside = difference.histogram(effective)
+        diagnostics["inside"] = histogram_stats(inside)
+        diagnostics["outside"] = histogram_stats([x-y for x, y in zip(hist, inside)])
         checks.update({"alpha_preserved": True, "icc_preserved": True, "nonopaque_rgba_exact": True, "geometry_unchanged": True})
         note = {"tone": "Native light/colour preview", "selective_color": "Selective colour preview",
                 "heal": "Small texture-donor preview"}.get(operation, "Native finishing preview")

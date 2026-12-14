@@ -24,6 +24,7 @@ OPERATIONS = {"linked_geometry_defaults", "linked_geometry_preview"}
 MAX_GROUPS = 6
 MAX_FROZEN_BOUNDARY_DISPLACEMENT = .35
 ROLE_KINDS = {"face": "face", "hair": "hair", "neck_shoulder": "body",
+              "eyelid": "face", "cheek": "face", "lip_seam": "face",
               "waist_hip": "body", "cloth": "body", "leg": "body",
               "knee_ankle": "body", "ground": "floor", "context": None}
 TEMPLATES = [
@@ -33,6 +34,9 @@ TEMPLATES = [
     {"kind": "waist_hip", "label": "腰髋与衣装联动", "scope": "body",
      "required_roles": ["waist_hip", "cloth"],
      "review": "联看胸腰髋轮廓与衣料走向，保留衣缝、饰件和真实受力。"},
+    {"kind": "expression", "label": "神情、眼睑、面颊与唇缝联动", "scope": "face",
+     "required_roles": ["face", "eyelid", "cheek", "lip_seam"],
+     "review": "分别标记唇缝和上颊或可见眼睑的控制点，可用稳定锚点保持已认可的位置。"},
     {"kind": "leg_balance", "label": "腿、膝踝与接地联动", "scope": "body",
      "required_roles": ["leg", "knee_ankle", "ground"],
      "review": "联看髋膝踝、脚底接触和地板线，稳定接地点应明确设为锚点。"},
@@ -242,6 +246,14 @@ def _compile_groups(value, size, operation_id="linked-joint", source_version=Non
                            "target": anchor["point"], "radius": anchor["radius"]} for anchor in normalized_anchors], size, 1)
         if set(tuple(control["source"]) for control in checked) & set(tuple(control["source"]) for control in zero):
             raise WorkflowError("linked_control_conflict", "A moving control cannot also be the group's stable anchor.")
+        if item["kind"] == "expression":
+            controls = checked + zero
+            def in_role(point, roles):
+                return any(r["role"] in roles and _inside(point, r["rect"]) for r in checked_regions)
+            lips = {tuple(c["source"]) for c in controls if in_role(c["source"], ("lip_seam",))}
+            upper = {tuple(c["source"]) for c in controls if in_role(c["source"], ("eyelid", "cheek"))}
+            if not (lips - upper and upper - lips):
+                raise WorkflowError("linked_region_required", "请分别在唇缝和面颊或眼睑设置独立控制点或保持点。")
         for control in checked + zero:
             if not all(any(_inside(point, region["rect"]) for region in checked_regions)
                        for point in (control["source"], control["effective_target"])):
@@ -405,7 +417,9 @@ class LinkedGeometry:
         result.update({"groups": copy.deepcopy(operation["linked_groups"]),
                        "actual_drags": copy.deepcopy(operation["drags"]),
                        "stable_anchors": copy.deepcopy(operation["stable_anchor_residuals"])})
-        result["diagnostics"].update({"linked_group_count": len(operation["linked_groups"]),
+        from .deformation_review import review_field
+        result["diagnostics"].update({"deformation_review": review_field(operation),
+                                      "linked_group_count": len(operation["linked_groups"]),
                                       "joint_field_count": 1, "actual_control_count": len(operation["drags"]),
                                       "stable_anchor_residuals": copy.deepcopy(operation["stable_anchor_residuals"]),
                                       "freeze_boundary_check": copy.deepcopy(operation["freeze_boundary_check"]),

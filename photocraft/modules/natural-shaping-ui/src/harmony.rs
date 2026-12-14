@@ -94,6 +94,8 @@ pub struct HarmonyPanel {
     global: Value,
     zones: String,
     selective_mask: String,
+    use_hsl: bool,
+    hsl: [f64; 3],
     selective_strength: f64,
     selective_feather: f64,
     materials: String,
@@ -158,6 +160,8 @@ impl Default for HarmonyPanel {
             global: zero_tones(),
             zones: "[]".into(),
             selective_mask: String::new(),
+            use_hsl: false,
+            hsl: [0.; 3],
             selective_strength: 0.7,
             selective_feather: 0.0,
             materials: "[]".into(),
@@ -455,9 +459,20 @@ impl HarmonyPanel {
         }
         let mut q = self.request("selective_color_preview");
         q["mask_id"] = json!(self.selective_mask);
-        q["strength"] = json!(self.selective_strength);
         q["feather"] = json!(self.selective_feather);
-        q["mode"] = json!("neutralize_warm");
+        if self.use_hsl {
+            q["mode"] = json!("hsl");
+            for (i, name) in ["hue", "saturation", "lightness"].iter().enumerate() {
+                let limit = if i == 0 { 180.0 } else { 100.0 };
+                if !(-limit..=limit).contains(&self.hsl[i]) {
+                    return Err("请核对色相、饱和度与明度的范围。".into());
+                }
+                q[*name] = json!(self.hsl[i]);
+            }
+        } else {
+            q["strength"] = json!(self.selective_strength);
+            q["mode"] = json!("neutralize_warm");
+        }
         Ok(q)
     }
     fn suggest_request(&self) -> Result<Value, String> {
@@ -987,9 +1002,18 @@ impl HarmonyPanel {
         status: &Value,
         request: &mut Option<Value>,
     ) {
-        ui.strong("在明确范围内压低暖色偏色");
-        ui.label("先在质量与返修中保存当前母版的背景责任蒙版，并标记要保护的主体。这里只调整蒙版内的暖色，不改变形状。");
-        ui.colored_label(Color32::YELLOW, "颜色相近的皮肤、金饰或手办也可能受到影响：这不是自动识别背景，请在原尺寸检查边缘和受影响物体。");
+        ui.strong("蒙版内调色");
+        ui.label("先在质量与返修中保存当前母版的责任蒙版，标记要保护的区域。");
+        let previous_mode = self.use_hsl;
+        ui.horizontal_wrapped(|ui| {
+            ui.selectable_value(&mut self.use_hsl, false, "暖色压低");
+            ui.selectable_value(&mut self.use_hsl, true, "色相 / 饱和度 / 明度");
+        });
+        if self.use_hsl {
+            ui.small("蒙版内所有颜色都会调整。精修道具时注意避开手指、标志与反光。");
+        } else {
+            ui.colored_label(Color32::YELLOW, "相近颜色的皮肤和金饰也可能受影响，请检查蒙版边界。");
+        }
         let masks = current_scope_masks(status, &self.base);
         let before = self.selective_mask.clone();
         let picker = egui::ComboBox::from_id_salt("selective-color-mask")
@@ -1010,17 +1034,29 @@ impl HarmonyPanel {
                 }
             });
         self.controls["selective_mask_rect"] = rect(picker.response.rect);
-        let mut changed = before != self.selective_mask;
+        let mut changed = before != self.selective_mask || previous_mode != self.use_hsl;
         if masks.is_empty() {
             ui.small("当前母版没有已保存的责任蒙版。");
         }
         if !before.is_empty() && !masks.iter().any(|(id, _)| id == &before) {
             ui.colored_label(Color32::LIGHT_RED, "所选蒙版不属于当前母版，请重新选择。");
         }
-        let b =
-            ui.add(egui::Slider::new(&mut self.selective_strength, 0.0..=1.0).text("暖色压低强度"));
-        self.controls["selective_strength_rect"] = rect(b.rect);
-        changed |= b.changed();
+        if self.use_hsl {
+            for (i, label) in ["色相 °", "饱和度", "明度"].iter().enumerate() {
+                let limit = if i == 0 { 180. } else { 100. };
+                let b = ui.add(egui::Slider::new(&mut self.hsl[i], -limit..=limit).text(*label));
+                self.controls[format!("selective_hsl_{i}_rect")] = rect(b.rect);
+                changed |= b.changed();
+            }
+            if ui.button("归零").clicked() {
+                self.hsl = [0.; 3];
+                changed = true;
+            }
+        } else {
+            let b = ui.add(egui::Slider::new(&mut self.selective_strength, 0.0..=1.0).text("暖色压低强度"));
+            self.controls["selective_strength_rect"] = rect(b.rect);
+            changed |= b.changed();
+        }
         let b = ui.add(
             egui::DragValue::new(&mut self.selective_feather)
                 .range(0.0..=256.0)
@@ -2108,7 +2144,7 @@ pub fn allowed_fields(op: &str) -> Option<&'static [&'static str]> {
     }
     Some(match op {
         "lighting_defaults" | "selective_color_defaults" | "registration_state" => &[],
-        "selective_color_preview" => &["mask_id", "strength", "mode", "feather"],
+        "selective_color_preview" => &["mask_id", "strength", "mode", "feather", "hue", "saturation", "lightness"],
         "lighting_preview" => &[
             "treatment_id",
             "global_parameters",
@@ -2322,6 +2358,20 @@ mod tests {
         ] {
             assert!(validate_zones(bad, [1000, 800]).is_err(), "{bad}");
         }
+    }
+    #[test]
+    fn hsl_request_keeps_the_current_mask_and_excludes_warm_controls() {
+        let mut p = panel();
+        p.selective_mask = "current".into();
+        p.use_hsl = true;
+        p.hsl = [15., -20., -10.];
+        let q = p.selective_color_request(&scoped_status()).unwrap();
+        assert_eq!(q["mode"], "hsl");
+        assert_eq!(q["mask_id"], "current");
+        assert_eq!(q["lightness"], -10.);
+        assert!(q.get("strength").is_none());
+        p.hsl[1] = -101.;
+        assert!(p.selective_color_request(&scoped_status()).is_err());
     }
     #[test]
     fn mask_picker_filters_other_versions_and_selective_request_is_explicit_and_bounded() {

@@ -23,7 +23,10 @@ from .storage import identifier, now, project_lock, verify_asset, write_new
 OPERATIONS = {"region_assist_capabilities", "region_assist_prepare", "region_assist_import", "region_assist_refine",
               "region_assist_confirm", "region_assist_state"}
 COLLECTIONS = ("region_requests", "region_suggestions", "region_refinements", "region_confirmations")
-ROLES = ("face", "neck", "shoulder", "forearm", "wrist", "hair", "subject", "other")
+ROLES = ("face", "neck", "shoulder", "forearm", "wrist", "hair", "subject", "other",
+         "eye", "iris", "eyelid", "cheek", "lip_seam", "jaw", "fringe", "makeup",
+         "hand", "torso", "waist_hip", "thigh", "knee", "calf", "ankle", "foot",
+         "cloth", "metal", "lace", "prop", "background", "contact_shadow")
 
 
 def _json(value):

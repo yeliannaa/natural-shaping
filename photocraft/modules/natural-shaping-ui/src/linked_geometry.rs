@@ -7,11 +7,15 @@ use std::collections::BTreeMap;
 
 const KINDS: &[(&str, &str, &str)] = &[
     ("face_head", "脸型／假发／颈肩", "face"),
+    ("expression", "神情／眼睑／面颊／唇缝", "face"),
     ("waist_hip", "腰髋／衣装", "body"),
     ("leg_balance", "腿／膝踝／接地", "body"),
 ];
 const ROLES: &[(&str, &str, &str)] = &[
     ("face", "完整脸部", "face"),
+    ("eyelid", "可见眼睑", "face"),
+    ("cheek", "相邻面颊", "face"),
+    ("lip_seam", "唇缝与两侧嘴角", "face"),
     ("hair", "假发与头饰", "hair"),
     ("neck_shoulder", "颈肩连接", "body"),
     ("waist_hip", "腰髋轮廓", "body"),
@@ -1167,6 +1171,11 @@ impl LinkedGeometryPanel {
         ui.painter()
             .image(b.id(), r, uv, Color32::WHITE.gamma_multiply(self.blend));
         self.detail_ui(ui);
+        if let Some(messages) = self.diagnostics["deformation_review"]["warnings"].as_array() {
+            for message in messages.iter().filter_map(Value::as_str) {
+                ui.colored_label(Color32::YELLOW, message);
+            }
+        }
         let h = egui::CollapsingHeader::new("稳定锚点与保护诊断").show(ui, |ui| {
             ui.monospace(serde_json::to_string_pretty(&self.diagnostics).unwrap_or_default());
         });
@@ -1251,6 +1260,7 @@ impl LinkedGeometryPanel {
 fn required_roles(kind: &str) -> &'static [&'static str] {
     match kind {
         "face_head" => &["face", "hair", "neck_shoulder"],
+        "expression" => &["face", "eyelid", "cheek", "lip_seam"],
         "waist_hip" => &["waist_hip", "cloth"],
         "leg_balance" => &["leg", "knee_ankle", "ground"],
         _ => &[],
