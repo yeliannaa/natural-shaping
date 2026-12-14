@@ -20,6 +20,36 @@
 
 这些结论来自本轮样片。夕的 A/B/C 各出一张，文字语言、长度和修改范围同时变化。复测措辞时，使用同一输入、模型、目标与候选预算，只改一项写法。在已有任务记录里记实际采用范围、耗时和返修原因，便于判断下次首版是否更容易采用。
 
+若本图难点是多种材质、方向标注、角色特效或多图分工，按[从确认图到短指令](cos-design.md#从确认图到短指令)补入必要的一两句。交叠配色、焦平面、明暗主次和同组调色可按[九张实拍对照与先导图](cos-highp-trials.md)选择补充或省略。文中的英文追加段有实际出图记录，设计页的中文示例只演示写法。
+
+眼神跑向另一侧、抿唇变露齿、提亮后补出眼珠，或精修后多人神态趋同时，先按[本张可见关系与同图裁片](cos-portrait-decisions.md)取舍。原幅变瘦或多出边缘时查[画幅与内容比例](quality-review.md#五官和同组复核)。
+
+## 按症状选用实测补充句
+
+先说明哪张是编辑底图，其他图只提供哪些线索。再写本图的视觉重点、具体处理位置与力度、要保住的关系、输出画幅和最容易犯的错误。初次以保留本人特征为目标时优先查同机位、未经二次变形的清楚版本。局部返修沿用指定稳定版，早期图只用于核对。发布照可能已经修过，只能说明接近本次输入的程度。
+
+以下来自夕、阿米娅两张照片的三轮对照。每轮每图每种写法各两次。后两段五官保护词与光色、材质说明一起测试，无法分离个别词的贡献。各轮的底图及基础词有变化，只比较同轮同底图。按当前问题取舍，遇到与原词冲突的要求先改原词，避免整段叠加。
+
+**密集灯点争夺注意力。** 夕的两次对照支持让背景局部反差低于眼周，保留场光和深度。大块灯牌在原词已明确压暗时，追加类似句没有稳定收益。缩图核对灯点是否退后，同时看人脸和袖口有无变灰。
+
+> Keep the local contrast of the ceiling light clusters behind the subject lower than the contrast around her visible eye, preserving the direction of the existing venue light and the depth of the scene.
+
+**闭唇平静却容易被修成笑。** 在原本要求平静闭唇的前提下，夕的两组更克制，阿米娅未稳定重现。先判断唇线真的紧绷还是高光造成错觉。自然表情直接保留，张口、露齿等表情没有在这轮验证。
+
+> Let the lower eyelid and upper cheek soften together while the lip corners release tension into the cheeks, keeping their natural slight asymmetry without lifting them into a smile.
+
+**要求高 P 质感且保留原来五官。** 从本图挑最易偏移的形状，妆面、受光、发丝和材质承担精修力度。以下两段是各自实测追加原词。只在保留原形的范围内使用。已选脸型设计时写清允许变化的轮廓，删去矛盾的固定要求。闭眼、侧脸或不同瞳色时按输入重写，不能照搬可见眼或眼神光。
+
+夕的可见眼上下开合更接近输入，但横向眼宽反而增加。第一轮嘴宽偏差也增大。复用时同时看内外眼角和眼睑弧线。
+
+> Work on this particular face in place. Keep the long lower face and softly rounded chin as photographed, the exact distance from lower lip to chin, the nose tip and nostril width, and the full original span and oblique angle of the closed lips including their uneven corners. Trace the visible eyelids where they overlap the red-brown iris. Keep the original narrow eye opening, outer-corner slope and the exact amount of eye visible under the fringe. Let the other eye remain concealed. Make the high-end finish clearly visible through the light and makeup: refine color transitions over the existing planes of the face, the thin lash line, real catchlight, soft lip texture, fine flyaways, hair sheen, fabric detail and subject-to-background separation. Keep the original feature outlines fixed during this pass. Do not enlarge or round the eyes, shorten the chin, pinch the nose, shrink the mouth, symmetrize the face or substitute a generic beauty face. Retain natural skin texture.
+
+阿米娅两轮的嘴宽估计值更接近输入，开眼程度没有稳定优势。不要用睫毛变清晰代替眼形核对。
+
+> Work on this particular face in place. Keep the width from one lip corner to the other, the distinctive small upper-lip contour, the nose tip and nostril width, the soft cheek-to-jaw turn and the distance from the lower lip to the chin. Trace the existing upper and lower eyelid edges, especially where the lids cover the blue irises. Keep the unequal narrow eye openings, outer-corner slope and original spacing even when refining the dark lash edges. Preserve the minor left/right differences as photographed. Make the high-end finish clearly visible through the light and makeup: refine color transitions over the existing planes of the face, the thin lash line, real catchlight, soft lip texture, fine flyaways, hair sheen, fabric detail and subject-to-background separation. Keep the original feature outlines fixed during this pass. Do not enlarge or round the eyes, shorten the chin, pinch the nose, shrink the mouth, symmetrize the face or substitute a generic beauty face. Retain natural skin texture.
+
+五官试验中八张输出的嘴宽和唇缝至下巴距离估计值都比本轮输入小。原图脸小，定位受遮挡和妆面影响。把这两个位置列为[优先复看项](quality-review.md#五官和同组复核)，不设统一纠正量。没有独立盲评或提速证明。
+
 ## 能指导下一轮的反例
 
 保留有代表性的修前与问题候选，在已有任务记录里写一行原目标、问题位置和后续修法。需要复看样片时，从[本机私人档案](personal-data.md)查实际对照链接。

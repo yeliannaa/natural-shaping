@@ -1,6 +1,6 @@
 {
   "package": "natural-shaping",
-  "version": "2026-11-28-one-click",
+  "version": "2026-12-14-cos-portrait-review",
   "path_base": "skill-root",
   "scope": "Self-contained guidance, scripts, selected examples and historical evidence; external software, connectors, model weights and credentials are not bundled.",
   "history": "Existing evidence measurements and historical hashes are preserved as source facts. This manifest supplies current packaged byte counts and SHA256 values. Packaging does not re-certify photo aesthetics.",
@@ -1732,13 +1732,33 @@
     },
     {
       "file": "references/composition-and-key-elements.md",
-      "bytes": 22984,
-      "sha256": "d3b106c3c4dd51383ceee12a51a0c33417072741866d175628576533f439cad5"
+      "bytes": 27067,
+      "sha256": "7f149a09ee14421225ed3edd42b14feddef6af37668f81990cc1fe7629bc33e5"
+    },
+    {
+      "file": "references/cos-design.md",
+      "bytes": 9939,
+      "sha256": "976c6d0b20f58a8f5a7ff1aeb1c362e440481a63b9cea85602ce4feb5cdf6466"
+    },
+    {
+      "file": "references/cos-highp-trials.md",
+      "bytes": 11031,
+      "sha256": "051bc1b28eff6b536ff722c2207c3b3d10d141af780948bf57ec03b8e11fae9f"
+    },
+    {
+      "file": "references/cos-portrait-decisions.md",
+      "bytes": 12265,
+      "sha256": "6f21326b4337050d6caaada05fbeeb5c45ac718b6cfddca0056ca5710493020d"
     },
     {
       "file": "references/cos-retouch-engines.md",
       "bytes": 27478,
       "sha256": "10451b19690bd7c548117047f413cb419ee19d7c8c3f605f2a671c7a46b0ea46"
+    },
+    {
+      "file": "references/cos-series-review.md",
+      "bytes": 11439,
+      "sha256": "4c069d6091b523e66a7245baeab715b8c060a654d979651aefa6569c51d5ffae"
     },
     {
       "file": "references/delivery-contract.md",
@@ -1762,8 +1782,8 @@
     },
     {
       "file": "references/highp-image-prompts.md",
-      "bytes": 13585,
-      "sha256": "f4eceec8d7ca899f00d10cc102dcfaf13861445ada8cf8e479cd3b60d2203358"
+      "bytes": 18965,
+      "sha256": "a772866bc0f181c4dfbbb55fadc2058aefe086a07c4e5d4ae8f00c887e4cd3b8"
     },
     {
       "file": "references/highp-retouch.md",
@@ -1772,8 +1792,8 @@
     },
     {
       "file": "references/mask-tools.md",
-      "bytes": 5102,
-      "sha256": "c4c184d47309169b8f5d297f9ebcbc62846b664d4dc706326277a0c0efc3f76c"
+      "bytes": 9684,
+      "sha256": "044e9af00c2c3399e9efc4003d374e5ca43b27df4963d0c2ba7f3fff15cd2665"
     },
     {
       "file": "references/native-file-checks.md",
@@ -1842,8 +1862,8 @@
     },
     {
       "file": "references/quality-review.md",
-      "bytes": 18879,
-      "sha256": "a40a2d3b04d5565d4015664d4e43e3379a90715bf5afa6da5ed6925520adc578"
+      "bytes": 23510,
+      "sha256": "d647f95086dab6f1e8a71b9426c3e90539e45cd9d01aa1233d1962818d9a0468"
     },
     {
       "file": "references/shape-and-pose.md",
@@ -1859,6 +1879,11 @@
       "file": "references/tone-and-edges.md",
       "bytes": 10815,
       "sha256": "4f6497f0f4eeaf841ad35ac2eb60d5ad63477f07593d1fe5338b9e1dda357368"
+    },
+    {
+      "file": "scripts/audit_mask_paths.py",
+      "bytes": 7861,
+      "sha256": "9232034b17a0c007941518cac13d17a6177097a42eaf242230f1418f33033d82"
     },
     {
       "file": "scripts/build_body_reference.py",
@@ -1927,8 +1952,8 @@
     },
     {
       "file": "SKILL.md",
-      "bytes": 24394,
-      "sha256": "1a71bde33c3d3af6476535b6349b75b44cf6ccd6e1aa5aeca478774c88b3620d"
+      "bytes": 25683,
+      "sha256": "abf5767c8cd52324e2e7981a4ed45a3adf30cf994757e2c5652f9b107201c8de"
     }
   ],
   "historical_runtime_validation": {

@@ -1,11 +1,11 @@
 ---
 name: natural-shaping
-description: "Retouch or analyze portrait and cosplay photos in 自然美型, with an explicit 高P精修 option for stronger whole-image design while preserving recognizable features. For each new photo or full rework, first explain composition and show source-based annotated plans, then wait for the user to confirm before retouching. Preserve credible joints, costume and props. Lighting/background requests alone do not authorize reshaping."
+description: "Retouch or analyze portrait and cosplay photos in 自然美型, with an explicit 高P精修 option for stronger whole-image design while preserving recognizable features. For a new retouch or full rework, first explain composition and show source-based annotated plans, then wait for the user to confirm before retouching. Preserve credible joints, costume and props. Lighting/background requests alone do not authorize reshaping."
 ---
 
 # 自然美型
 
-面向人像与 Cos 照，默认自然美型：皮肤明显细腻、五官精致、身形协调，同时保持本人感、角色妆造与摄影真实性；明确选择高P精修时允许更强的整体设计。此 skill 指导判断、执行与验收，不自带像素蛋糕算法，不把案例体型、肤色或滑杆数字作为通用模板。更新：2026-10-17（修复文件与训练配对校验，绑定实际交付验收，按条件复用审美比较；保留高P力度、草图确认、双后端与固定高度对照）。
+面向人像与 Cos 照，默认自然美型：皮肤明显细腻、五官精致、身形协调，同时保持本人感、角色妆造与摄影真实性；明确选择高P精修时允许更强的整体设计。此 skill 指导判断、执行与验收，不自带像素蛋糕算法，不把案例体型、肤色或滑杆数字作为通用模板。2026-12-12 补充 Cos 现场指导、材质与用光、同组复用和细结构复核。
 
 本包已包含所需参考、生产脚本和选定案例证据。首次在新环境执行时读 [迁移与能力检查](references/portability.md)，路径从当前 skill 目录与本次工作目录解析。历史照片的认可、偏好和工具授权只属于原案例，不继承为新使用者的授权；当前用户的明确要求优先。
 
@@ -13,9 +13,9 @@ description: "Retouch or analyze portrait and cosplay photos in 自然美型, wi
 
 默认沿自然档执行。用户明确选择高P，或明确要求超出自然档的更强整体设计时，读取 [高P精修](references/highp-retouch.md)，在本图方案中说明力度与范围；不是固定大眼、瘦脸或白肤套餐。两档共用下面的构图确认与验收；同一已确认方案的局部返修不重复审批。
 
-- **新图／完整重修**：执行下方构图前置，确认后完成适用的人像、背景、构图和光线处理。
+- **新图精修／完整重修**：执行下方构图前置，确认后完成适用的人像、背景、构图和光线处理。
 - **同一已确认方案的局部返修**：沿用有效确认及稳定母稿／栅格版，只查本轮责任区、关联连接和整体协调，不重复草图审批或开启无关部位的精修。
-- **只分析、保存、复制或改 skill**：只完成所请事项，不启动照片修改。保存按已指定目录执行。
+- **只分析、保存、复制或改 skill**：只完成所请事项，不启动照片修改。仅问审片或补拍建议时不自动进入草图审批。用户只要草图时展示草图，未获精修授权不动照片。保存按已指定目录执行。
 - 用户最新明确要求优先。照明、背景或材质收尾不自动授权新美型；改变已确认的取景、姿态方向或关键元素保留／重建范围时，更新受影响草图并取得对应确认，未受影响的已授权工作可继续。
 - 用户明确撤回扩边／重建，或要求回到已经展示或保存的稳定取景时，直接缩减范围并更新记录，不为撤回本身再审批。执行者提出新的替代构图或新增范围时才更新相应草图与确认。
 
@@ -35,9 +35,11 @@ description: "Retouch or analyze portrait and cosplay photos in 自然美型, wi
 
 ## 强制前置：构图拆解 → 可见草图 → 用户确认 → 精修
 
-每张新图及每轮完整重修，先只读看原图，独立说明本图构图并实际展示基于原片的草图，再等待确认。此前笼统的“开始”“自主处理”、旧图确认和 PS 路线授权均不替代本图草图后的选择。用户后来明确豁免本轮等待时，按其原话限定范围；不能自行推断豁免。
+准备精修新图或完整重修时，先只读看原图，独立说明本图构图并实际展示基于原片的草图，再等待确认。此前笼统的“开始”“自主处理”、旧图确认和 PS 路线授权均不替代本图草图后的选择。用户后来明确豁免本轮等待时，按其原话限定范围；不能自行推断豁免。
 
 ### 拆解与草图
+
+完整审图先从[五个角度](references/composition-and-key-elements.md#五个角度与拍摄建议)看构图与视线、身体与姿势、面部与角色、光影与色调、场景与道具。把最影响成片的两三处连到草图编号、具体修法和可见验收目标。点明哪些原有特征要保留。做拍摄复盘时，把同一处问题写成现场可执行的口令。
 
 先说明本图重点是表情、动作还是完整造型，再连接 **具体位置／元素 → 对观看或比例的影响 → 处理判断**：
 
@@ -70,7 +72,7 @@ description: "Retouch or analyze portrait and cosplay photos in 自然美型, wi
 
 | 当前问题 | 参考 |
 |---|---|
-| 明确选择高P或超出自然档的更强整体设计 | [高P精修](references/highp-retouch.md)，需要分项力度、提示词、PS数值与尺寸链时再读[详细控制](references/highp-controls.md)；确认图按方法链接制作，自然档不必加载 |
+| 明确选择高P或超出自然档的更强整体设计 | [高P精修](references/highp-retouch.md)，内置 Image 按图选择[实测提示词](references/highp-image-prompts.md#按症状选用实测补充句)，需要分项力度、提示词、PS数值与尺寸链时再读[详细控制](references/highp-controls.md)；确认图按方法链接制作，自然档不必加载 |
 | 嘴唇灰暗、气色与逐人成员覆盖 | [人像美颜](references/portrait-beauty.md)的“气色与嘴唇”段；局部只读相关段落 |
 | 轮廓、五官比例、颈肩或轻微姿态 | [轮廓与姿态](references/shape-and-pose.md) |
 | 身体定位辅助、坐姿或遮挡下的关键点复核 | [轮廓与姿态](references/shape-and-pose.md#可选身体参考只辅助定位)；需要时才运行 helper |
@@ -78,7 +80,10 @@ description: "Retouch or analyze portrait and cosplay photos in 自然美型, wi
 | 杂毛、圈状飞丝、假发外缘交叉毛网 | [杂毛与飞丝清理](references/tone-and-edges.md#杂毛与飞丝清理)：按复杂度选原生或局部生成，保留自然碎发与邻接材质 |
 | 手与衣带、硬质道具、遮挡重建、多角度参照 | [结构复核与生成参照](references/structure-review-and-generation.md) |
 | 美颜能力不足、PS 几何、生成与外部引擎分工 | [执行方法与引擎参考](references/cos-retouch-engines.md) |
-| Cos 分区、妆造保护、同组复用 | [像素蛋糕方法迁移](references/pixcake-cos-workflow.md) |
+| Cos 审片、补拍、服饰分材质、视效或 Image 指令 | [按本图组织设计与指令](references/cos-design.md)，高 P 遇到交叠配色、前景虚化或亮窗抢眼时，查[实拍补充词和反例](references/cos-highp-trials.md) |
+| 高 P 后像同一张脸、眼神或笑意改变、需要同图脸部参考 | [保个人特征的取舍与实测片段](references/cos-portrait-decisions.md) |
+| 同组风格、局部候选、光环与手部交叠 | [逐图取舍与细结构验收](references/cos-series-review.md)，自动蒙版有疑点时可[沿线核对](references/mask-tools.md#沿线抽查和留空检查) |
+| Cos 分区与妆造处理方法对照 | [像素蛋糕方法迁移](references/pixcake-cos-workflow.md) |
 | 对应成片／历史问题 | 先看[成片示例索引](assets/examples/README.md)的版本与状态；查失败过程再看[局部案例](references/cases/README.md)与[个人案例记录](references/personal-cases.md) |
 | 方法出处或现有资料无法解释的问题 | [外部案例](references/external-examples.md)、[操作帧记录](references/pixcake-cos-cases.md) |
 
@@ -100,7 +105,7 @@ description: "Retouch or analyze portrait and cosplay photos in 自然美型, wi
 
 ## 主动验收
 
-执行者主动找漏项和新修痕，不让用户充当逐项检查者。方法见 [验收与返修](references/quality-review.md)：
+执行者主动找漏项和新修痕，不让用户充当逐项检查者。按 [验收与返修](references/quality-review.md) 检查。高 P 人像与组图另看[五官和同组复核](references/quality-review.md#五官和同组复核)。
 
 - **三道门槛分别通过**：本轮目标与审美收益、身份／妆造／结构可靠性、实际导出后的融合与接缝。几何要有实际位移并检查保护区、完整连接及纹理；零参数不变、重放一致或域外零差异只回答技术问题。背景收益不能抵消人物退步，raw 自洽不能证明合成自然。未观察、待修和受限分别记录，未完成不记为终稿；技术或独立复看通过不等于用户认可。
 - **三种视图**：全图看比例、气色与光线；原尺寸看皮肤、五官、手和材质；沿完整受影响轮廓与连接查两端。200% 只用于定位，回到 100% 和观看尺寸判定。
