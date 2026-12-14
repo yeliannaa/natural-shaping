@@ -1865,7 +1865,7 @@ mod tests {
             };
             let mut frame = anchor_frame(&mut p, &ctx, events, 2.0 + step as f64 / 60.0);
             frame.textures_delta.clear();
-            for index in 0..2 {
+            for (index, visible) in revealed.iter_mut().enumerate() {
                 let views = [
                     "source",
                     "mapped_donor",
@@ -1886,7 +1886,7 @@ mod tests {
                         && clip.right() >= image.right() - 0.5
                 });
                 if all_revealed {
-                    revealed[index] = true;
+                    *visible = true;
                 }
             }
         }

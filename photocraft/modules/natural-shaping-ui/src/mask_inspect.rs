@@ -555,7 +555,7 @@ impl MaskInspectPanel {
                     ui.horizontal_wrapped(|ui| {
                         let compare=ui.button(if self.compare_original {"返回保存范围叠图"} else {"对照看原图"});
                         controls["mask_inspect_compare"]=json!([compare.rect.min.x,compare.rect.min.y,compare.rect.max.x,compare.rect.max.y]);
-                        if compare.clicked() {self.compare_original=!self.compare_original;}
+                        if compare.clicked() {self.compare_original = !self.compare_original;}
                         ui.label(if self.compare_original {"当前：原图裁片"} else {"当前：已保存范围叠图"});
                     });
                     let role=if self.compare_original {"mask-inspect-source"} else {"mask-inspect-saved_overlay"};

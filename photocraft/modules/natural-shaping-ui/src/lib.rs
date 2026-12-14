@@ -1160,7 +1160,11 @@ impl Workbench {
         let project=self.project.clone();let loaded=self.loaded_project.clone();let base=self.current();let selected=self.selected_version.clone();
         let source=fast_source_snapshot(&self.status,&project,&base);let subject=self.workflow.model_favorite_subject().map(str::to_owned);
         let matches=|s:&ModelFavoriteScope| s.valid && s.project==project && project==loaded && s.base==base && selected==base && source.as_ref()==Some(&s.source) && subject.as_deref()==Some(s.subject.as_str());
-        if self.model_favorite_pending.as_ref().is_some_and(|s|!matches(s)) {if let Some(s)=self.model_favorite_pending.as_mut(){s.valid=false;}}
+        if self.model_favorite_pending.as_ref().is_some_and(|s| !matches(s))
+            && let Some(pending) = self.model_favorite_pending.as_mut()
+        {
+            pending.valid = false;
+        }
         if self.model_favorite_result.as_ref().is_some_and(|(s,_)|!matches(s)) {self.model_favorite_result=None;}
     }
     fn model_favorite_for_inspect(&mut self)->Value {
@@ -1359,10 +1363,11 @@ impl Workbench {
 
     pub fn tick(&mut self, ctx: &egui::Context) {
         self.reconcile_model_candidate_handoff();
-        if let Some(scope)=self.pending_restore_comparison.as_ref() {
-            if !self.restore_comparison_scope_matches(scope, &self.status) {
-                if let Some(scope)=self.pending_restore_comparison.as_mut() {scope.valid=false;}
-            }
+        if let Some(scope)=self.pending_restore_comparison.as_ref()
+            && !self.restore_comparison_scope_matches(scope, &self.status)
+            && let Some(scope) = self.pending_restore_comparison.as_mut()
+        {
+            scope.valid = false;
         }
         // Host automation may tick without drawing a workbench frame.
         self.reconcile_selected_workflow();
@@ -1890,17 +1895,17 @@ impl Workbench {
                     if self.busy_label.starts_with("workflow_preset_") {
                         let current = self.current();
                         self.workflow.sync(&self.project, &current);
-                        if done.project == self.project {
-                            if let Some(preset) = self.workflow.completed(&self.busy_label, &self.last_response) {
-                                let dimensions = self.versions().iter().find(|v| s(v,"id")==current).map(|v| [v.pointer("/image/width").and_then(Value::as_u64).unwrap_or(1).min(u32::MAX as u64) as u32,v.pointer("/image/height").and_then(Value::as_u64).unwrap_or(1).min(u32::MAX as u64) as u32]).unwrap_or([1,1]);
-                                let source=fast_source_identity(&self.status,&self.project,&current,dimensions);
-                                self.fast.sync_with_source(&self.project, &current, dimensions,source.clone());
-                                self.quality.apply_workflow_recipe(&preset["recipe"], s(&preset,"subject_kind"));
-                                self.fast.apply_workflow_tone(&preset["parameters"], s(&preset,"subject_kind"));
-                                self.fast.bind_explicit_workflow_source(source.clone());
-                                self.workflow.sync_model_source(source);
-                                self.workflow.capture_model_snapshot(self.quality.workflow_draft_identity(), &self.fast.workflow_identity());
-                            }
+                        if done.project == self.project
+                            && let Some(preset) = self.workflow.completed(&self.busy_label, &self.last_response)
+                        {
+                            let dimensions = self.versions().iter().find(|v| s(v,"id")==current).map(|v| [v.pointer("/image/width").and_then(Value::as_u64).unwrap_or(1).min(u32::MAX as u64) as u32,v.pointer("/image/height").and_then(Value::as_u64).unwrap_or(1).min(u32::MAX as u64) as u32]).unwrap_or([1,1]);
+                            let source=fast_source_identity(&self.status,&self.project,&current,dimensions);
+                            self.fast.sync_with_source(&self.project, &current, dimensions,source.clone());
+                            self.quality.apply_workflow_recipe(&preset["recipe"], s(&preset,"subject_kind"));
+                            self.fast.apply_workflow_tone(&preset["parameters"], s(&preset,"subject_kind"));
+                            self.fast.bind_explicit_workflow_source(source.clone());
+                            self.workflow.sync_model_source(source);
+                            self.workflow.capture_model_snapshot(self.quality.workflow_draft_identity(), &self.fast.workflow_identity());
                         }
                     }
                     if quality::handles_response(&self.busy_label) {
@@ -2964,7 +2969,9 @@ impl Workbench {
                     && comparison_restore_scope(&self.status,&self.project,&self.selected_version).is_some();
                 let b=ui.add_enabled(enabled,egui::Button::new("对照所选版本与本步输入"));
                 #[cfg(test)] {self.restore_comparison_rect=Some([b.rect.min.x,b.rect.min.y,b.rect.max.x,b.rect.max.y]);}
-                if b.clicked() {if let Err(error)=self.start_restore_comparison(ctx) {self.fail(error);}}
+                if b.clicked() && let Err(error) = self.start_restore_comparison(ctx) {
+                    self.fail(error);
+                }
             });
             ui.small("选择当前母版直接生成且技术检查通过的暂存版；只查看该版本和它的父版本，不会认可或采用。旧核心不支持安全核验时不可用。");
             if self.selected_version!=self.current() && !self.selected_version.is_empty()
@@ -3262,8 +3269,10 @@ impl Workbench {
             && self.model_candidate_project_status_matches(scope,latest))
     }
     fn reconcile_model_candidate_handoff(&mut self) {
-        if self.pending_model_candidate.as_ref().is_some_and(|scope|!self.model_candidate_scope_matches(scope,&self.status)) {
-            if let Some(scope)=self.pending_model_candidate.as_mut(){scope.valid=false;}
+        if self.pending_model_candidate.as_ref().is_some_and(|scope|!self.model_candidate_scope_matches(scope,&self.status))
+            && let Some(scope) = self.pending_model_candidate.as_mut()
+        {
+            scope.valid = false;
         }
     }
     fn open_model_candidate(&mut self, task_id: &str, ctx:&egui::Context) {
@@ -3486,10 +3495,10 @@ impl Workbench {
             ui.label("候选图");
             let field = ui.add(egui::TextEdit::singleline(&mut self.candidate_path).desired_width(620.0));
             self.patch_controls["candidate_crop_path"] = json!([field.rect.min.x, field.rect.min.y, field.rect.max.x, field.rect.max.y]);
-            if ui.button("选择…").clicked() {
-                if let Some(path) = rfd::FileDialog::new().pick_file() {
-                    self.candidate_path = path.to_string_lossy().into_owned();
-                }
+            if ui.button("选择…").clicked()
+                && let Some(path) = rfd::FileDialog::new().pick_file()
+            {
+                self.candidate_path = path.to_string_lossy().into_owned();
             }
         });
         ui.label("若比例不符，可先查看建议裁切；只裁边，不拉伸。候选文件变化后需重新检查。比例一致不代表内容已对齐，回贴前仍需检查。 ");
@@ -5666,7 +5675,8 @@ mod tests {
             let response=json!({"result":{"version":{"id":"staged","parent_id":"v1","parameters":{"treatment_id":"t","treatment_sha256":"thash","global_parameters":q["global_parameters"]}},"diagnostics":{"source_version":"v1","source_sha256":"a".repeat(64),"treatment_id":"t","treatment_sha256":"thash","global_parameters":q["global_parameters"],"zones":[],"material_zones":[],"mask_id":null,"frame_preserved":true,"alpha_preserved":true,"icc_preserved":true,"hard_protection_rgba_exact":true,"geometry_changed":false,"automatic_adoption":false}}});
             let mut returned=status.clone();returned["versions"].as_array_mut().unwrap().push(json!({"id":"staged","parent_id":"v1","image_path":"after.png"}));
             let a=PreviewPixels{slot:0,path:"before.png".into(),width:1,height:1,pixels:vec![1,2,3,255]};let mut b=PreviewPixels{slot:1,path:"after.png".into(),width:1,height:1,pixels:vec![3,2,1,255]};
-            if scenario=="wrong-path" {b.path="wrong.png".into();}if scenario=="wrong-size" {b.width=2;}
+            if scenario=="wrong-path" {b.path="wrong.png".into();}
+            if scenario=="wrong-size" {b.width=2;}
             let previews=if scenario=="missing" {vec![a]} else {vec![a,b]};let errors=if scenario=="preview-error" {vec!["failed".into()]} else {vec![]};
             let (tx,rx)=std::sync::mpsc::channel();tx.send(Ok(Completed{project:project.clone(),expected_version:"v1".into(),status:Some(returned),response,previews,preview_version:if scenario=="wrong-version" {"other".into()} else {"staged".into()},preview_errors:errors,..Default::default()})).unwrap();
             w.pending=Some(rx);w.tick(&ctx);assert!(w.error,"{scenario}");assert_eq!(w.tab,"quality");assert_eq!(w.selected_version,"v1");assert_eq!(w.preview_version,"previous");assert_eq!(w.preview_paths,["old-a","old-b"]);assert!(w.textures.iter().all(Option::is_some));assert_eq!(w.fast.inspect(),fast_before);
@@ -5911,7 +5921,7 @@ mod tests {
         let core=std::env::var("NATURAL_SHAPING_TEST_PREFLIGHT_CORE").expect("core");
         let request_path=std::env::var("NATURAL_SHAPING_TEST_PREFLIGHT_REQUEST").expect("request");
         let request:Value=serde_json::from_slice(&std::fs::read(request_path).expect("fixture")).expect("json");
-        let mut settings=Settings::default();settings.core_executable=core;settings.core_arguments=vec!["request".into()];
+        let settings = Settings { core_executable: core, core_arguments: vec!["request".into()], ..Default::default() };
         let result=run_mixed_preflight_task(&settings,&request,&Arc::new(AtomicBool::new(false))).expect("preflight worker");
         assert_eq!(result.response["result"]["identity"]["source_sha256"],request["source_sha256"]);
         assert_eq!(result.response["result"]["advisory_only"],true);assert_eq!(result.response["result"]["enforced_on_preview"],false);

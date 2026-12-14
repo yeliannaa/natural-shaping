@@ -8,6 +8,27 @@ use super::{check_tones, s, validate_zones};
 mod live_test;
 static NEXT: AtomicU64 = AtomicU64::new(1);
 
+/// Identity and dimensions always refer to the same photo revision.
+#[derive(Clone, Copy)]
+pub(super) struct Photo<'a> {
+    project: &'a str,
+    base: &'a str,
+    dimensions: [u32; 2],
+}
+
+impl<'a> Photo<'a> {
+    pub(super) fn new(project: &'a str, base: &'a str, dimensions: [u32; 2]) -> Self {
+        Self { project, base, dimensions }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct GuideInputs<'a> {
+    pub texture: Option<&'a egui::TextureHandle>,
+    pub authority: Option<&'a Value>,
+    pub masks: &'a [(String, String)],
+}
+
 #[derive(Default)]
 pub struct Panel {
     subject: String, name: String, selected: String, presets: Vec<Value>,
@@ -72,13 +93,18 @@ impl Panel {
     pub(super) fn test_subject(&mut self, subject: &str) {self.subject=subject.into();}
     #[cfg(test)]
     pub(super) fn test_guided_in_progress(&mut self) {
-        self.guided=Some(Guided::new("project","v1","portrait","x",[100,100],json!({"confirmed":true}),"[]",&json!({}),&json!({"global_parameters":{},"zones":[{"id":"face","role":"face","parameters":{}}]})).unwrap());
+        self.guided=Some(Guided::new(Photo::new("project","v1",[100,100]),"portrait","x",json!({"confirmed":true}),"[]",&json!({}),&json!({"global_parameters":{},"zones":[{"id":"face","role":"face","parameters":{}}]})).unwrap());
     }
     fn request(&self, op: &str, project: &str, base: &str) -> Value {
         let root = super::super::settings_path().parent().unwrap_or_else(|| std::path::Path::new(".")).join("personal-presets");
         json!({"op":op,"project":project,"expected_version":base,"library_root":root,"subject_kind":self.subject()})
     }
-    pub fn ui(&mut self, ui: &mut egui::Ui, project: &str, base: &str, dimensions: [u32;2], zones: &mut String, global: &mut Value, texture: Option<&egui::TextureHandle>, authority: Option<&Value>, masks: &[(String,String)], busy: bool) -> (Option<Value>, bool) {
+    pub(super) fn ui(
+        &mut self, ui: &mut egui::Ui, photo: Photo<'_>, zones: &mut String,
+        global: &mut Value, guide: GuideInputs<'_>, busy: bool,
+    ) -> (Option<Value>, bool) {
+        let Photo { project, base, dimensions } = photo;
+        let authority = guide.authority;
         let mut req=None; let mut changed=false;
         let shown=egui::CollapsingHeader::new("分区光色参数模板").id_salt("lighting-template").show(ui, |ui| {
             if busy {ui.disable();}
@@ -120,10 +146,10 @@ impl Panel {
                 }
             });
             ui.small("画区引导仅用于当前空分区草稿：逐区在本图画范围，再一次载入参数。已有分区请保留或使用原有载入方式；不会自动创建区域。需先确认本图方案。图像预览不可用时无法画框（包括超出预览尺寸限制）。");
-            if let Some(p)=self.presets.iter().find(|p|s(p,"id")==self.selected) {
-                if let Some(zones)=p.pointer("/template/zones").and_then(Value::as_array) {
-                    for z in zones {let role=super::ZONE_ROLES.iter().find(|(key,_)|*key==s(z,"role")).map_or(s(z,"role"),|(_,label)|*label);ui.small(format!("需在本图建立：{}（编号 {}）",role,s(z,"id")));}
-                }
+            if let Some(p)=self.presets.iter().find(|p|s(p,"id")==self.selected)
+                && let Some(zones)=p.pointer("/template/zones").and_then(Value::as_array)
+            {
+                for z in zones {let role=super::ZONE_ROLES.iter().find(|(key,_)|*key==s(z,"role")).map_or(s(z,"role"),|(_,label)|*label);ui.small(format!("需在本图建立：{}（编号 {}）",role,s(z,"id")));}
             }
             ui.horizontal_wrapped(|ui| {
                 ui.label("模板名称");ui.text_edit_singleline(&mut self.name);
@@ -141,7 +167,7 @@ impl Panel {
                 if g.source_changed || g.project!=project || g.base!=base || g.dimensions!=dimensions || g.subject!=active_subject || g.preset_id!=self.selected || authority!=Some(&g.authority) || *zones!=g.old_zones || *global!=g.old_global {
                     ui.colored_label(egui::Color32::LIGHT_RED,"项目、确认方案或光色草稿已变化；引导不能套用，请重新开始。");
                 } else {
-                    changed=guided_ui(ui,g,texture,masks,zones,global,&mut self.message,#[cfg(test)] &mut self.controls);
+                    changed=guided_ui(ui,g,guide,zones,global,&mut self.message,#[cfg(test)] &mut self.controls);
                 }
                 if ui.button("取消画区引导").clicked() {self.guided=None;}
             }
@@ -162,10 +188,15 @@ impl Panel {
         self.pending=Some((project.into(),base.into(),"portrait".into(),id.into(),zones.into(),global.clone()));
     }
     #[cfg(test)]
-    pub fn completed(&mut self, op:&str,response:&Value,project:&str,base:&str,dimensions:[u32;2],zones:&mut String,global:&mut Value) -> bool {
-        self.completed_with_authority(op,response,project,base,dimensions,zones,global,None)
+    fn completed(&mut self, op: &str, response: &Value, photo: Photo<'_>,
+                 zones: &mut String, global: &mut Value) -> bool {
+        self.completed_with_authority(op, response, photo, zones, global, None)
     }
-    pub fn completed_with_authority(&mut self, op:&str,response:&Value,project:&str,base:&str,dimensions:[u32;2],zones:&mut String,global:&mut Value,authority:Option<&Value>) -> bool {
+    pub(super) fn completed_with_authority(
+        &mut self, op: &str, response: &Value, photo: Photo<'_>,
+        zones: &mut String, global: &mut Value, authority: Option<&Value>,
+    ) -> bool {
+        let Photo { project, base, dimensions } = photo;
         let r=&response["result"];
         match op {
             "lighting_template_list" if s(r,"subject_kind")==self.subject() => {self.presets=r["presets"].as_array().cloned().unwrap_or_default();self.selected.clear();self.message="已读取当前类别的分区模板。".into();},
@@ -181,7 +212,7 @@ impl Panel {
                     if dimensions!=size || authority!=Some(&expected) || validate_zones(zones,dimensions).ok().and_then(|v|v.as_array().map(|a|!a.is_empty())).unwrap_or(true) {
                         self.message="项目、确认方案或分区草稿已变化，请重新开始。".into();return false;
                     }
-                    match Guided::new(project,base,&pending.2,&pending.3,dimensions,expected,zones,global,&p["template"]) {
+                    match Guided::new(photo,&pending.2,&pending.3,expected,zones,global,&p["template"]) {
                         Ok(mut g) => {g.include_global=include_global;g.model_source=self.model_source.clone();self.guided=Some(g);self.message="已读取模板，请逐区在本图画框；照片和光色草稿尚未修改。".into();},
                         Err(e) => self.message=e,
                     }
@@ -209,7 +240,11 @@ impl Panel {
     }
 }
 impl Guided {
-    fn new(project:&str,base:&str,subject:&str,preset_id:&str,dimensions:[u32;2],authority:Value,zones:&str,global:&Value,template:&Value) -> Result<Self,String> {
+    fn new(
+        photo: Photo<'_>, subject: &str, preset_id: &str, authority: Value,
+        zones: &str, global: &Value, template: &Value,
+    ) -> Result<Self, String> {
+        let Photo { project, base, dimensions } = photo;
         let saved=template.get("zones").and_then(Value::as_array).ok_or("模板分区格式无效")?;
         if saved.is_empty() || saved.len()>12 || dimensions[0]<2 || dimensions[1]<2 {return Err("模板没有可引导的分区，或图片尺寸无效。".into());}
         // Validate every portable field using the same existing schema before
@@ -247,13 +282,22 @@ fn guided_rect(start:egui::Pos2,end:egui::Pos2,image:egui::Rect,dimensions:[u32;
     let right=ax.max(bx).ceil() as i32;let bottom=ay.max(by).ceil() as i32;
     let r=[left,top,right-left,bottom-top];(r[2]>=2 && r[3]>=2 && super::valid_rect(r,dimensions)).then_some(r)
 }
-fn guided_ui(ui:&mut egui::Ui,g:&mut Guided,texture:Option<&egui::TextureHandle>,masks:&[(String,String)],zones:&mut String,global:&mut Value,message:&mut String,#[cfg(test)] controls:&mut Value) -> bool {
+fn guided_ui(
+    ui: &mut egui::Ui, g: &mut Guided, guide: GuideInputs<'_>, zones: &mut String,
+    global: &mut Value, message: &mut String, #[cfg(test)] controls: &mut Value,
+) -> bool {
+    let GuideInputs { texture, masks, .. } = guide;
+    let Some(saved) = g.template["zones"].as_array().filter(|zones| {
+        zones.len() == g.bindings.len() && g.selected < zones.len()
+    }) else {
+        *message = "模板分区与当前绑定不一致，请重新载入。".into();
+        return false;
+    };
     ui.strong("逐区绑定当前照片");
     ui.small("选择分区后在本图拖框；区域与蒙版只用于本图。确认方案的硬保护仍由核心执行。默认保留本面板全局，快速调参草稿不会自动带入；不生成或修改照片。");
     let global_choice=ui.checkbox(&mut g.include_global,"同时载入模板全局光色（替换本面板当前全局）");
     #[cfg(test)] {controls["guided_include_global"]=json!([global_choice.rect.min.x,global_choice.rect.min.y,global_choice.rect.max.x,global_choice.rect.max.y]);}
     #[cfg(not(test))] let _=global_choice;
-    let saved=g.template["zones"].as_array().expect("validated guide");
     for (i,z) in saved.iter().enumerate() {
         let role=super::ZONE_ROLES.iter().find(|(key,_)|*key==s(z,"role")).map_or(s(z,"role"),|(_,label)|*label);
         let b=ui.selectable_label(g.selected==i,format!("{} · {} · {}",s(z,"id"),role,if g.bindings[i].rect.is_some(){"已画区"}else{"待画区"}));
@@ -277,8 +321,12 @@ fn guided_ui(ui:&mut egui::Ui,g:&mut Guided,texture:Option<&egui::TextureHandle>
         #[cfg(test)] {controls["image"]=json!([image.min.x,image.min.y,image.max.x,image.max.y]);}
         painter.image(texture.id(),image,egui::Rect::from_min_max(egui::Pos2::ZERO,egui::pos2(1.0,1.0)),egui::Color32::WHITE);
         if r.drag_started() {g.start=ui.input(|i|i.pointer.press_origin()).filter(|p|image.contains(*p)).map(|p|(p,image,g.selected));}
-        if r.drag_stopped() && let (Some((start,was,selected)),Some(end))=(g.start.take(),r.interact_pointer_pos()) {
-            if was==image && selected==g.selected {if let Some(rect)=guided_rect(start,end,image,g.dimensions) {binding.rect=Some(rect);}}
+        if r.drag_stopped()
+            && let (Some((start, was, selected)), Some(end)) = (g.start.take(), r.interact_pointer_pos())
+            && was == image && selected == g.selected
+            && let Some(rect) = guided_rect(start, end, image, g.dimensions)
+        {
+            binding.rect = Some(rect);
         }
         if let Some([x,y,w,h])=binding.rect {
             let point=|x:i32,y:i32|image.min+egui::vec2(x as f32/g.dimensions[0] as f32*image.width(),y as f32/g.dimensions[1] as f32*image.height());
@@ -357,7 +405,7 @@ mod tests {
         let mut zones=json!([{"id":"face","role":"face","rect":[20,10,40,50],"mask_id":"current-mask","parameters":{"shadows":0.2}}]).to_string();
         assert!(p.selected_for_model("project","v1",[128,96],&zones,&global).is_null());
         p.test_pending("project","v1","face",&zones,&global);
-        assert!(!p.completed("lighting_template_load",&response,"project","v1",[128,96],&mut zones,&mut global),"semantic no-op keeps preview");
+        assert!(!p.completed("lighting_template_load",&response,Photo::new("project","v1",[128,96]),&mut zones,&mut global),"semantic no-op keeps preview");
         let out=p.selected_for_model("project","v1",[128,96],&zones,&global);
         assert_eq!(out["global_included"],false);assert!(out["global_parameters"].is_null());assert_eq!(out["zones"][0]["parameters"]["shadows"],0.2);
         assert!(out["zones"][0].get("id").is_none());assert!(out["zones"][0].get("rect").is_none());assert!(!out.to_string().contains("current-mask"));
@@ -373,7 +421,7 @@ mod tests {
         let mut zones=json!([{"id":"face","role":"face","rect":[20,10,40,50],"parameters":{"shadows":0.0}}]).to_string();
         let before=zones.clone();p.sync_model_source(Some(("project-A".into(),"sha-A".into())));p.test_pending("project","v1","face",&zones,&global);
         p.sync_model_source(Some(("project-B".into(),"sha-B".into())));p.sync_model_source(Some(("project-A".into(),"sha-A".into())));
-        assert!(!p.completed("lighting_template_load",&response,"project","v1",[128,96],&mut zones,&mut global));
+        assert!(!p.completed("lighting_template_load",&response,Photo::new("project","v1",[128,96]),&mut zones,&mut global));
         assert_eq!(zones,before);assert!(p.selected_for_model("project","v1",[128,96],&zones,&global).is_null());
     }
     #[test] fn template_strips_areas_and_rebinds_current_photo() {
@@ -385,20 +433,21 @@ mod tests {
     }
     #[test] fn load_requires_current_photo_binding_and_never_exposes_library_operations_to_automation() {
         for op in ["lighting_template_list","lighting_template_save","lighting_template_load"] {assert!(super::super::allowed_fields(op).is_none());}
-        let mut p=Panel::default();p.subject="portrait".into();p.selected="s".into();
+        let mut p = Panel { subject: "portrait".into(), selected: "s".into(), ..Default::default() };
         let mut zones=json!([{"id":"face","role":"face","rect":[40,10,20,20],"mask_id":"current"}]).to_string();let mut global=json!({"exposure":0.0});
         p.pending=Some(("project".into(),"v1".into(),"portrait".into(),"s".into(),zones.clone(),global.clone()));
         p.pending_model_source_valid=true;
         let response=json!({"result":{"preset":{"id":"s","subject_kind":"portrait","template":{"global_parameters":{"exposure":0.5},"zones":[{"id":"face","role":"face","parameters":{"shadows":0.2}}]}}}});
-        assert!(p.completed("lighting_template_load",&response,"project","v1",[100,100],&mut zones,&mut global));
+        assert!(p.completed("lighting_template_load",&response,Photo::new("project","v1",[100,100]),&mut zones,&mut global));
         let z:Value=serde_json::from_str(&zones).unwrap();assert_eq!(z[0]["rect"],json!([40,10,20,20]));assert_eq!(z[0]["mask_id"],"current");assert_eq!(z[0]["parameters"]["shadows"],0.2);assert_eq!(global["exposure"],0.0);
     }
     #[test] fn late_response_does_not_overwrite_edited_or_switched_photo() {
-        let mut p=Panel::default();p.subject="portrait".into();p.selected="s".into();let g=json!({"exposure":0.0});let mut zones="[]".to_string();let mut current=g.clone();
+        let mut p = Panel { subject: "portrait".into(), selected: "s".into(), ..Default::default() };
+        let g=json!({"exposure":0.0});let mut zones="[]".to_string();let mut current=g.clone();
         p.pending=Some(("project".into(),"v1".into(),"portrait".into(),"s".into(),zones.clone(),g.clone()));
         p.pending_model_source_valid=true;
         let r=json!({"result":{"preset":{"id":"s","subject_kind":"portrait","template":{"global_parameters":{"exposure":0.5},"zones":[]}}}});
-        assert!(!p.completed("lighting_template_load",&r,"project","v2",[100,100],&mut zones,&mut current));assert_eq!(current,g);
+        assert!(!p.completed("lighting_template_load",&r,Photo::new("project","v2",[100,100]),&mut zones,&mut current));assert_eq!(current,g);
     }
     #[test] fn template_global_choice_is_explicit_and_noop_does_not_invalidate() {
         let response:Value=serde_json::from_str(include_str!("../tests/fixtures/lighting-template-real-core-load.json")).unwrap();
@@ -406,16 +455,41 @@ mod tests {
         for (include,global_value,changed,expected) in [(false,-0.55,false,-0.55),(true,-0.55,true,0.0),(true,0.0,false,0.0)] {
             let mut p=Panel::default();let mut zones=original_zones.clone();let mut global=json!({"warmth":global_value});
             p.test_pending("project","v1","face",&zones,&global);p.pending_include_global=include;
-            assert_eq!(p.completed("lighting_template_load",&response,"project","v1",[100,100],&mut zones,&mut global),changed);
+            assert_eq!(p.completed("lighting_template_load",&response,Photo::new("project","v1",[100,100]),&mut zones,&mut global),changed);
             assert_eq!(global["warmth"],expected);assert_eq!(zones,original_zones);assert!(!p.pending_include_global);
         }
         let mut p=Panel::default();let mut zones=original_zones.clone();let mut global=json!({"warmth":-0.55});
         p.test_pending("project","v1","face",&zones,&global);p.pending_include_global=true;
         global["warmth"]=json!(-0.4);
-        assert!(!p.completed("lighting_template_load",&response,"project","v1",[100,100],&mut zones,&mut global));
+        assert!(!p.completed("lighting_template_load",&response,Photo::new("project","v1",[100,100]),&mut zones,&mut global));
         assert_eq!(global["warmth"],-0.4);assert_eq!(zones,original_zones);
     }
     fn guided_template() -> Value {json!({"global_parameters":{"exposure":0.5},"zones":[{"id":"face","role":"face","parameters":{"shadows":0.2}},{"id":"cloth","role":"cloth","parameters":{"saturation":0.1}}]})}
+    #[test]
+    fn inconsistent_zone_bindings_do_not_overwrite_the_draft() {
+        let ctx = egui::Context::default();
+        for invalid in ["missing", "mismatch", "selection"] {
+            let mut zones = "[]".to_string();
+            let mut global = json!({"exposure":0.1});
+            let mut g = Guided::new(Photo::new("p", "v1", [200, 100]), "portrait", "preset",
+                json!({}), &zones, &global, &guided_template()).unwrap();
+            match invalid {
+                "missing" => g.template["zones"] = Value::Null,
+                "mismatch" => g.bindings.clear(),
+                _ => g.selected = g.bindings.len(),
+            }
+            let mut message = String::new();
+            let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+                let guide = GuideInputs { texture: None, authority: None, masks: &[] };
+                assert!(!guided_ui(ui, &mut g, guide, &mut zones, &mut global,
+                    &mut message, &mut json!({})));
+            });
+            frame.textures_delta.clear();
+            assert!(!message.is_empty());
+            assert_eq!(zones, "[]");
+            assert_eq!(global, json!({"exposure":0.1}));
+        }
+    }
     #[test] fn guided_frame_uses_half_open_coordinates_and_never_defaults_to_a_zone() {
         let image=egui::Rect::from_min_max(egui::pos2(10.0,20.0),egui::pos2(110.0,70.0));
         assert_eq!(guided_rect(egui::pos2(10.0,20.0),egui::pos2(110.0,70.0),image,[200,100]),Some([0,0,200,100]));
@@ -423,13 +497,13 @@ mod tests {
         assert_eq!(guided_rect(egui::pos2(0.0,0.0),egui::pos2(30.0,30.0),image,[200,100]),None);
         assert_eq!(guided_rect(egui::pos2(30.0,30.0),egui::pos2(30.0,30.0),image,[200,100]),None);
         let mut z="[]".to_string();let mut global=json!({"exposure":0.0});
-        let g=Guided::new("a","v1","portrait","preset",[200,100],json!({"authority":"a"}),&z,&global,&guided_template()).unwrap();
+        let g=Guided::new(Photo::new("a","v1",[200,100]),"portrait","preset",json!({"authority":"a"}),&z,&global,&guided_template()).unwrap();
         assert!(g.bindings.iter().all(|b|b.rect.is_none()));assert!(g.apply(&[],&mut z,&mut global).is_err());assert_eq!(z,"[]");assert_eq!(global["exposure"],0.0);
     }
     #[test] fn guided_application_checks_all_before_replacing_draft_and_uses_only_new_bindings() {
         for (project,size,face,cloth) in [("a",[200,100],[10,5,20,30],[60,20,90,60]),("b",[100,200],[40,55,20,30],[10,100,80,80])] {
             let mut zones="[]".to_string();let mut global=json!({"exposure":0.0});
-            let mut g=Guided::new(project,"v1","portrait","preset",size,json!({"authority":"a"}),&zones,&global,&guided_template()).unwrap();
+            let mut g=Guided::new(Photo::new(project,"v1",size),"portrait","preset",json!({"authority":"a"}),&zones,&global,&guided_template()).unwrap();
             g.bindings[0].rect=Some(face);g.bindings[1].rect=Some(cloth);g.bindings[0].mask="new-mask".into();
             assert!(g.apply(&[],&mut zones,&mut global).is_err());assert_eq!(zones,"[]");assert_eq!(global["exposure"],0.0);
             let valid=vec![("new-mask".to_string(),"job".to_string())];
@@ -439,20 +513,25 @@ mod tests {
         }
     }
     #[test] fn guided_async_load_rejects_changed_authority_and_never_changes_photo_draft() {
-        let mut p=Panel::default();p.subject="portrait".into();p.selected="s".into();let mut zones="[]".to_string();let mut global=json!({"exposure":0.0});
+        let mut p = Panel { subject: "portrait".into(), selected: "s".into(), ..Default::default() };
+        let mut zones="[]".to_string();let mut global=json!({"exposure":0.0});
         let request=|p:&mut Panel| {p.pending=Some(("project".into(),"v1".into(),"portrait".into(),"s".into(),"[]".into(),json!({"exposure":0.0})));p.pending_model_source_valid=true;p.pending_guided=Some(([200,100],json!({"authority":"old"})));};
         let r=json!({"result":{"preset":{"id":"s","subject_kind":"portrait","template":guided_template()}}});
-        request(&mut p);assert!(!p.completed_with_authority("lighting_template_load",&r,"project","v1",[200,100],&mut zones,&mut global,Some(&json!({"authority":"new"}))));assert!(p.guided.is_none());
-        request(&mut p);assert!(!p.completed_with_authority("lighting_template_load",&r,"project","v1",[200,100],&mut zones,&mut global,Some(&json!({"authority":"old"}))));assert!(p.guided.is_some());assert_eq!(zones,"[]");assert_eq!(global["exposure"],0.0);
+        request(&mut p);assert!(!p.completed_with_authority("lighting_template_load",&r,Photo::new("project","v1",[200,100]),&mut zones,&mut global,Some(&json!({"authority":"new"}))));assert!(p.guided.is_none());
+        request(&mut p);assert!(!p.completed_with_authority("lighting_template_load",&r,Photo::new("project","v1",[200,100]),&mut zones,&mut global,Some(&json!({"authority":"old"}))));assert!(p.guided.is_some());assert_eq!(zones,"[]");assert_eq!(global["exposure"],0.0);
     }
     #[test] fn guided_default_portrait_works_with_real_egui_drag_and_click() {
-        let ctx=egui::Context::default();ctx.global_style_mut(|style|style.animation_time=0.0);let mut p=Panel::default();p.selected="s".into();
+        let ctx=egui::Context::default();ctx.global_style_mut(|style|style.animation_time=0.0);
+        let mut p = Panel { selected: "s".into(), ..Default::default() };
         let texture=ctx.load_texture("guided-test",egui::ColorImage::filled([200,100],egui::Color32::WHITE),egui::TextureOptions::LINEAR);
         let authority=json!({"authority":"old"});let mut zones="[]".to_string();let mut global=json!({"exposure":0.0});
         p.presets.push(json!({"id":"s","label":"测试模板","subject_kind":"portrait","template":guided_template()}));
         let frame=|p:&mut Panel,z:&mut String,g:&mut Value,events:Vec<egui::Event>| -> (Option<Value>,bool) {
             let input=egui::RawInput{screen_rect:Some(egui::Rect::from_min_size(egui::Pos2::ZERO,egui::vec2(1200.0,1800.0))),events,..Default::default()};let mut outcome=(None,false);
-            let mut output=ctx.run_ui(input,|ui|{outcome=p.ui(ui,"project","v1",[200,100],z,g,Some(&texture),Some(&authority),&[],false);});output.textures_delta.clear();outcome
+            let mut output=ctx.run_ui(input,|ui|{outcome=p.ui(
+                ui, Photo::new("project","v1",[200,100]), z, g,
+                GuideInputs { texture: Some(&texture), authority: Some(&authority), masks: &[] }, false,
+            );});output.textures_delta.clear();outcome
         };
         let point=|p:&Panel,key:&str| {let r=p.controls[key].as_array().expect("visible control");egui::pos2(((r[0].as_f64().unwrap()+r[2].as_f64().unwrap())/2.0) as f32,((r[1].as_f64().unwrap()+r[3].as_f64().unwrap())/2.0) as f32)};
         let mouse=|pos,pressed|egui::Event::PointerButton{pos,button:egui::PointerButton::Primary,pressed,modifiers:egui::Modifiers::NONE};
@@ -463,7 +542,7 @@ mod tests {
         let request=frame(&mut p,&mut zones,&mut global,vec![mouse(begin,false)]).0.unwrap_or_else(||panic!("guide button must load selected template, bounds {:?}, selected {}, pending {:?}",p.controls["guide_start"],p.selected,p.pending));
         assert_eq!(request["op"],"lighting_template_load");assert_eq!(request["subject_kind"],"portrait");assert_eq!(request["id"],"s");assert_eq!(zones,"[]");assert_eq!(global["exposure"],0.0);
         let response=json!({"result":{"preset":{"id":"s","subject_kind":"portrait","template":guided_template()}}});
-        assert!(!p.completed_with_authority("lighting_template_load",&response,"project","v1",[200,100],&mut zones,&mut global,Some(&authority)));assert_eq!(zones,"[]");assert_eq!(global["exposure"],0.0);
+        assert!(!p.completed_with_authority("lighting_template_load",&response,Photo::new("project","v1",[200,100]),&mut zones,&mut global,Some(&authority)));assert_eq!(zones,"[]");assert_eq!(global["exposure"],0.0);
         frame(&mut p,&mut zones,&mut global,vec![]);let image=p.controls["image"].as_array().expect("default portrait guide visible");
         let left=image[0].as_f64().unwrap() as f32;let top=image[1].as_f64().unwrap() as f32;let right=image[2].as_f64().unwrap() as f32;let bottom=image[3].as_f64().unwrap() as f32;
         let a=egui::pos2(left+(right-left)*0.1,top+(bottom-top)*0.1);let b=egui::pos2(left+(right-left)*0.3,top+(bottom-top)*0.4);

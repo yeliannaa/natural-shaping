@@ -335,3 +335,7 @@ fn pick_file(ui: &mut Ui, label: &str, value: &mut String, extensions: &[&str]) 
 fn coordinates(rect: Rect) -> Value {
     json!([rect.min.x, rect.min.y, rect.max.x, rect.max.y])
 }
+
+#[cfg(test)]
+#[path = "one_click_frozen_tests.rs"]
+mod frozen_review_tests;

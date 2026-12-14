@@ -245,9 +245,9 @@ impl PhotoWorkflow {
 
     pub fn update(&mut self, response: &Value) {
         let result = &response["result"];
-        if result["job"].as_str().map(Path::new) != self.waiting_job.as_deref() { return; }
-        if result["job"].is_string() && result["geometry"].is_object() {
-            let job = Path::new(result["job"].as_str().unwrap());
+        let Some(job) = result["job"].as_str().map(Path::new) else { return; };
+        if self.waiting_job.as_deref() != Some(job) { return; }
+        if result["geometry"].is_object() {
             self.job = job.join("photo-workflow.json").display().to_string();
             self.plan = Some(result.clone());
             let count = result["geometry"]["targets"].as_array().map_or(0, Vec::len);

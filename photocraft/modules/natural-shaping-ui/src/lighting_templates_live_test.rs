@@ -28,8 +28,11 @@ impl Harness {
         let input=egui::RawInput{screen_rect:Some(egui::Rect::from_min_size(egui::Pos2::ZERO,egui::vec2(1200.0,1800.0))),events,..Default::default()};
         let mut result=(None,false);
         let mut output=self.ctx.run_ui(input,|ui| {
-            result=self.panel.ui(ui,"synthetic-project","v1",[128,96],&mut self.zones,&mut self.global,
-                Some(&self.texture),Some(&self.authority),&self.masks,false);
+            result = self.panel.ui(
+                ui, Photo::new("synthetic-project", "v1", [128, 96]), &mut self.zones, &mut self.global,
+                GuideInputs { texture: Some(&self.texture), authority: Some(&self.authority), masks: &self.masks },
+                false,
+            );
         });
         output.textures_delta.clear();
         result
@@ -73,7 +76,7 @@ fn real_core_response_egui_keeps_current_global_unless_explicitly_selected() {
         assert_eq!(request["expected_version"],"v1");
         assert_eq!(request["subject_kind"],"portrait");assert_eq!(request["id"],"face");
         assert_eq!(h.zones,"[]");assert_eq!(h.global["warmth"],-0.55);
-        assert!(!h.panel.completed_with_authority("lighting_template_load",&response,"synthetic-project","v1",[128,96],
+        assert!(!h.panel.completed_with_authority("lighting_template_load",&response,Photo::new("synthetic-project","v1",[128,96]),
             &mut h.zones,&mut h.global,Some(&h.authority)));
         assert!(h.panel.selected_for_model("synthetic-project","v1",[128,96],&h.zones,&h.global).is_null(),"reading template or starting guide is not an application");
         h.frame(vec![]);
@@ -152,7 +155,7 @@ fn real_core_response_egui_existing_zones_preserve_or_explicitly_replace_global(
         assert_eq!(request["subject_kind"],"portrait");assert_eq!(request["project"],"synthetic-project");
         assert_eq!(request["expected_version"],"v1");
         assert_eq!(h.global["warmth"],-0.55);
-        assert!(h.panel.completed_with_authority("lighting_template_load",&response,"synthetic-project","v1",[128,96],
+        assert!(h.panel.completed_with_authority("lighting_template_load",&response,Photo::new("synthetic-project","v1",[128,96]),
             &mut h.zones,&mut h.global,None));
         let zones:Value=serde_json::from_str(&h.zones).unwrap();
         assert_eq!(zones[0]["rect"],json!([10,12,30,40]));

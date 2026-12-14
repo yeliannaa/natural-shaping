@@ -148,8 +148,12 @@ fn frozen_core_rejects_same_size_replacement_and_manifest_only_edit() {
         let nonce=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
         let dir=std::env::temp_dir().join(format!("natural-shaping-restore-{case}-{nonce}"));
         copy_synthetic_tree(&root,&dir);
-        let project=dir.to_string_lossy().into_owned();let mut settings=Settings::default();
-        settings.core_executable=core.clone();settings.project_root=project.clone();
+        let project=dir.to_string_lossy().into_owned();
+        let settings = Settings {
+            core_executable: core.clone(),
+            project_root: project.clone(),
+            ..Default::default()
+        };
         let cancelled=Arc::new(AtomicBool::new(false));
         let status=run_core(&settings,&json!({"op":"status","project":project}),&cancelled).unwrap()["result"].clone();
         let base=s(&status,"current_version");let candidate=status["versions"].as_array().unwrap().iter()

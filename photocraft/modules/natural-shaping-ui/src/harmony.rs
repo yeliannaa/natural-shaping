@@ -632,7 +632,12 @@ impl HarmonyPanel {
         }
         if op.starts_with("lighting_template_") {
             let authority=self.guided_response_authority.take();
-            if self.lighting_templates.completed_with_authority(op, response, &self.project, &self.base, self.dimensions, &mut self.zones, &mut self.global, authority.as_ref()) { self.invalidate_pixels(); }
+            let photo = lighting_templates::Photo::new(&self.project, &self.base, self.dimensions);
+            if self.lighting_templates.completed_with_authority(
+                op, response, photo, &mut self.zones, &mut self.global, authority.as_ref(),
+            ) {
+                self.invalidate_pixels();
+            }
             return;
         }
         let r = response.get("result").unwrap_or(&Value::Null);
@@ -830,7 +835,15 @@ impl HarmonyPanel {
     fn lighting_ui(&mut self, ui: &mut egui::Ui, status: &Value, request: &mut Option<Value>) {
         let authority=self.guided_authority(status);
         let masks=current_treatment_zone_masks(status,&self.base,&self.treatment);
-        let (q,changed)=self.lighting_templates.ui(ui, &self.project, &self.base, self.dimensions, &mut self.zones, &mut self.global, self.guided_source.as_ref(), authority.as_ref(), &masks, self.guided_busy);
+        let photo = lighting_templates::Photo::new(&self.project, &self.base, self.dimensions);
+        let guide = lighting_templates::GuideInputs {
+            texture: self.guided_source.as_ref(),
+            authority: authority.as_ref(),
+            masks: &masks,
+        };
+        let (q, changed) = self.lighting_templates.ui(
+            ui, photo, &mut self.zones, &mut self.global, guide, self.guided_busy,
+        );
         if changed { self.invalidate_pixels(); }
         if let Some(q)=q { *request=Some(q); }
         ui.strong("一轮协调全图与分区增量");

@@ -274,8 +274,11 @@ impl WorkflowPanel {
                 let chosen=self.bundles.iter().find(|p|s(p,"id")==self.selected && self.direct_ids.iter().any(|id|id==&self.selected)).cloned();
                 let delete=ui.add_enabled(!busy && chosen.is_some(),egui::Button::new("删除所选直接保存的组合"));
                 #[cfg(test)] {self.controls["delete_direct"]=json!([delete.rect.min.x,delete.rect.min.y,delete.rect.max.x,delete.rect.max.y]);}
-                if delete.clicked() {
-                    if let Some(expected)=chosen {let mut r=self.request("workflow_preset_favorite_delete");r["id"]=json!(self.selected);r["expected"]=expected;q=Some(r);}
+                if delete.clicked() && let Some(expected) = chosen {
+                    let mut r = self.request("workflow_preset_favorite_delete");
+                    r["id"] = json!(self.selected);
+                    r["expected"] = expected;
+                    q = Some(r);
                 }
             });
             ui.small("仅删除明确选中的直接保存组合；如果它是常用项会解除常用，当前草稿和照片不变。");
@@ -364,7 +367,7 @@ mod tests {
     fn frame_drafts(ctx:&egui::Context,p:&mut WorkflowPanel,events:Vec<egui::Event>,quality:&Value,fast:&Value)->Option<Value>{
         let mut request=None;
         let input=egui::RawInput{screen_rect:Some(egui::Rect::from_min_size(egui::Pos2::ZERO,egui::vec2(900.0,800.0))),events,..Default::default()};
-        let mut output=ctx.run_ui(input,|ui|{request=p.ui(ui,false,true,&quality,&fast);});
+        let mut output=ctx.run_ui(input,|ui|{request=p.ui(ui,false,true,quality,fast);});
         output.textures_delta.clear();
         request
     }

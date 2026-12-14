@@ -321,8 +321,11 @@ impl PatchProbe {
         for a in &self.areas {
             for warning in a["warnings"].as_array().into_iter().flatten(){
                 notes+=1;
-                if notes<=5 {
-                    if let Some(xy)=a["inspect_xy"].as_array().or_else(||a["rect"].as_array()) && xy.len()>=2 {ui.label(format!("({}, {}) {}",xy[0],xy[1],s(warning,"note")));}
+                if notes <= 5
+                    && let Some(xy) = a["inspect_xy"].as_array().or_else(|| a["rect"].as_array())
+                    && xy.len() >= 2
+                {
+                    ui.label(format!("({}, {}) {}", xy[0], xy[1], s(warning, "note")));
                 }
             }
             if self.areas.len()==1 {
@@ -2903,11 +2906,13 @@ mod tests {
     }
     #[test]
     fn sample_reads_master_without_candidate_and_resets() {
-        let mut p = QualityPanel::default();
-        p.adaptive_patch = true;
-        p.repair_kind = "sample";
-        p.sample_offset = [7,-3];
-        p.selected_candidate = "ignored".into();
+        let mut p = QualityPanel {
+            adaptive_patch: true,
+            repair_kind: "sample",
+            sample_offset: [7, -3],
+            selected_candidate: "ignored".into(),
+            ..Default::default()
+        };
         let q = p.patch_request();
         assert!(q["candidate_id"].is_null());
         assert_eq!(q["sample_offset"], json!([7,-3]));
@@ -3021,9 +3026,11 @@ mod tests {
     }
     #[test]
     fn focused_detail_request_resets_and_rejects_bad_input() {
-        let mut panel = QualityPanel::default();
-        panel.adaptive_patch = true;
-        panel.detail_mode = true;
+        let mut panel = QualityPanel {
+            adaptive_patch: true,
+            detail_mode: true,
+            ..Default::default()
+        };
         assert!(panel.patch_request().get("repair_cores").is_none());
         panel.repair_cores = "[[33,12,5,6]]".into();
         assert_eq!(panel.patch_request()["repair_cores"], json!([[33,12,5,6]]));
@@ -3036,9 +3043,11 @@ mod tests {
     }
     #[test]
     fn adaptive_blend_is_opt_in_and_resets_on_recipe() {
-        let mut panel = QualityPanel::default();
-        panel.mask_id = "current-mask".into();
-        panel.tone_enabled = true;
+        let mut panel = QualityPanel {
+            mask_id: "current-mask".into(),
+            tone_enabled: true,
+            ..Default::default()
+        };
         assert!(panel.patch_request().get("adaptive").is_none());
         panel.adaptive_patch = true;
         let q = panel.patch_request();
@@ -4366,12 +4375,14 @@ mod tests {
     }
     #[test]
     fn personal_subject_drafts_are_kept_separately_and_save_is_explicit() {
-        let mut p = QualityPanel::default();
-        p.personal_preset_id = "person1".into();
-        p.preset_label = "人像".into();
-        p.preset_prompt = "真人原始草稿".into();
-        p.feather = 23.0;
-        p.alignment = [12.0, -5.0, 1.1];
+        let mut p = QualityPanel {
+            personal_preset_id: "person1".into(),
+            preset_label: "人像".into(),
+            preset_prompt: "真人原始草稿".into(),
+            feather: 23.0,
+            alignment: [12.0, -5.0, 1.1],
+            ..Default::default()
+        };
         p.switch_personal_subject("figurine");
         assert_eq!(p.personal_subject_kind, "figurine");
         assert!(!p.preset_prompt.contains("真人原始草稿"));

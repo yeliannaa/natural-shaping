@@ -489,13 +489,13 @@ impl FastPreviewPanel {
             ui.horizontal_wrapped(|ui| {
                 let load = ui.add_enabled(!busy, egui::Button::new("读取个人预设"));
                 self.controls["tone_presets_load_rect"] = rect(load.rect);
-                if load.clicked() {
-                    if let Some(root) = super::settings_path().parent() {
-                        let mut q = self.request("tone_preset_list");
-                        q["library_root"] = json!(root.join("personal-presets").to_string_lossy());
-                        q["subject_kind"] = json!(self.preset_subject);
-                        request = Some(q);
-                    }
+                if load.clicked()
+                    && let Some(root) = super::settings_path().parent()
+                {
+                    let mut q = self.request("tone_preset_list");
+                    q["library_root"] = json!(root.join("personal-presets").to_string_lossy());
+                    q["subject_kind"] = json!(self.preset_subject);
+                    request = Some(q);
                 }
                 egui::ComboBox::from_id_salt("fast-tone-personal")
                     .selected_text(self.presets.iter().find(|p| s(p, "id") == self.preset_selected).map_or("选择预设", |p| s(p, "label")))
@@ -506,43 +506,43 @@ impl FastPreviewPanel {
                     });
                 let apply = ui.add_enabled(!busy && self.presets.iter().any(|p| s(p, "id") == self.preset_selected), egui::Button::new("应用参数"));
                 self.controls["tone_presets_apply_rect"] = rect(apply.rect);
-                if apply.clicked() {
-                    if let Some(preset) = self.presets.iter().find(|p| s(p, "id") == self.preset_selected && s(p, "subject_kind") == self.preset_subject) {
-                        self.adjustments = preset["parameters"].clone();
-                        self.preset_name = s(preset, "label").into();
-                        self.preset_applied = Some(preset.clone());
-                        self.message = "已载入参数，可继续调整并更新预览。".into();
-                    }
+                if apply.clicked()
+                    && let Some(preset) = self.presets.iter().find(|p| s(p, "id") == self.preset_selected && s(p, "subject_kind") == self.preset_subject)
+                {
+                    self.adjustments = preset["parameters"].clone();
+                    self.preset_name = s(preset, "label").into();
+                    self.preset_applied = Some(preset.clone());
+                    self.message = "已载入参数，可继续调整并更新预览。".into();
                 }
             });
             ui.horizontal_wrapped(|ui| {
                 let applied = self.preset_applied.as_ref().filter(|p| s(p, "id") == self.preset_selected && s(p, "subject_kind") == self.preset_subject).cloned();
                 let update = ui.add_enabled(!busy && applied.is_some() && !self.preset_name.trim().is_empty(), egui::Button::new("更新已应用预设"));
                 self.controls["tone_presets_update_rect"] = rect(update.rect);
-                if update.clicked() {
-                    if let (Some(root), Some(expected)) = (super::settings_path().parent(), applied.clone()) {
-                        let mut q = self.request("tone_preset_update");
-                        q["library_root"] = json!(root.join("personal-presets").to_string_lossy());
-                        q["id"] = json!(self.preset_selected);
-                        q["label"] = json!(self.preset_name.trim());
-                        q["subject_kind"] = json!(self.preset_subject);
-                        q["parameters"] = self.adjustments.clone();
-                        q["expected"] = expected;
-                        request = Some(q);
-                    }
+                if update.clicked()
+                    && let (Some(root), Some(expected)) = (super::settings_path().parent(), applied.clone())
+                {
+                    let mut q = self.request("tone_preset_update");
+                    q["library_root"] = json!(root.join("personal-presets").to_string_lossy());
+                    q["id"] = json!(self.preset_selected);
+                    q["label"] = json!(self.preset_name.trim());
+                    q["subject_kind"] = json!(self.preset_subject);
+                    q["parameters"] = self.adjustments.clone();
+                    q["expected"] = expected;
+                    request = Some(q);
                 }
                 let selected = self.presets.iter().find(|p| s(p, "id") == self.preset_selected && s(p, "subject_kind") == self.preset_subject).cloned();
                 let delete = ui.add_enabled(!busy && selected.is_some(), egui::Button::new("删除所选预设"));
                 self.controls["tone_presets_delete_rect"] = rect(delete.rect);
-                if delete.clicked() {
-                    if let (Some(root), Some(expected)) = (super::settings_path().parent(), selected) {
-                        let mut q = self.request("tone_preset_delete");
-                        q["library_root"] = json!(root.join("personal-presets").to_string_lossy());
-                        q["id"] = json!(self.preset_selected);
-                        q["subject_kind"] = json!(self.preset_subject);
-                        q["expected"] = expected;
-                        request = Some(q);
-                    }
+                if delete.clicked()
+                    && let (Some(root), Some(expected)) = (super::settings_path().parent(), selected)
+                {
+                    let mut q = self.request("tone_preset_delete");
+                    q["library_root"] = json!(root.join("personal-presets").to_string_lossy());
+                    q["id"] = json!(self.preset_selected);
+                    q["subject_kind"] = json!(self.preset_subject);
+                    q["expected"] = expected;
+                    request = Some(q);
                 }
             });
             ui.small("更新前先应用目标预设；可直接删除所选预设，当前滑杆和已保存的组合快照不变。");
@@ -552,16 +552,16 @@ impl FastPreviewPanel {
                 self.controls["tone_presets_name_rect"] = rect(name.rect);
                 let save = ui.add_enabled(!busy && !self.preset_name.trim().is_empty(), egui::Button::new("保存当前光色"));
                 self.controls["tone_presets_save_rect"] = rect(save.rect);
-                if save.clicked() {
-                    if let Some(root) = super::settings_path().parent() {
-                        let mut q = self.request("tone_preset_save");
-                        q["library_root"] = json!(root.join("personal-presets").to_string_lossy());
-                        q["id"] = json!(session_id());
-                        q["label"] = json!(self.preset_name.trim());
-                        q["subject_kind"] = json!(self.preset_subject);
-                        q["parameters"] = self.adjustments.clone();
-                        request = Some(q);
-                    }
+                if save.clicked()
+                    && let Some(root) = super::settings_path().parent()
+                {
+                    let mut q = self.request("tone_preset_save");
+                    q["library_root"] = json!(root.join("personal-presets").to_string_lossy());
+                    q["id"] = json!(session_id());
+                    q["label"] = json!(self.preset_name.trim());
+                    q["subject_kind"] = json!(self.preset_subject);
+                    q["parameters"] = self.adjustments.clone();
+                    request = Some(q);
                 }
             });
             });

@@ -38,7 +38,7 @@ fn workbench_only_allows_sliders_during_its_own_pending_fast_preview() {
         click(&ctx,&mut w,slider);
         let after=w.fast.inspect();
         assert_eq!(after["adjustments"]["exposure"]!=before["adjustments"]["exposure"],expected,"{operation} host={host}");
-        assert_eq!(w.pending.is_some(),true);
+        assert!(w.pending.is_some());
         let live=point(&after,"live_rect",10.0);click(&ctx,&mut w,live);
         assert_eq!(w.fast.inspect()["live"],before["live"],"automatic mode must remain disabled while busy");
         let finishing=point(&after,"kind_finishing_rect",10.0);click(&ctx,&mut w,finishing);

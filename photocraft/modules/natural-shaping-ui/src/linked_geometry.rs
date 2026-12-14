@@ -1344,8 +1344,11 @@ mod tests {
     use super::*;
     #[test]
     fn mixed_preflight_failure_does_not_clear_linked_candidate_or_recipe() {
-        let mut p=LinkedGeometryPanel::default();
-        p.preview_version="old-candidate".into();p.report=json!({"retained":true});
+        let mut p = LinkedGeometryPanel {
+            preview_version: "old-candidate".into(),
+            report: json!({"retained":true}),
+            ..Default::default()
+        };
         let before=p.recipe();p.preflight_failed("test error");
         assert_eq!(p.preview_version,"old-candidate");assert_eq!(p.report,json!({"retained":true}));assert_eq!(p.recipe(),before);
     }

@@ -650,7 +650,7 @@ impl TreatmentPanel {
                     request = Some(self.request("status"));
                 }
             } else {
-                self.design_ui(ui, &mut request, viewport_height, content_top, profile, status, shortcut_scope_ready);
+                self.design_ui(ui, &mut request, (viewport_height, content_top), profile, status, shortcut_scope_ready);
             }
         } else if self.view == "plan" {
             self.plan_ui(ui, &mut request);
@@ -757,8 +757,7 @@ impl TreatmentPanel {
         &mut self,
         ui: &mut egui::Ui,
         request: &mut Option<Value>,
-        viewport_height: f32,
-        content_top: f32,
+        (viewport_height, content_top): (f32, f32),
         profile: Option<&str>,
         status: &Value,
         shortcut_scope_ready: bool,

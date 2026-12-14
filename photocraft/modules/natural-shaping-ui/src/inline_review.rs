@@ -22,6 +22,7 @@ pub(crate) struct InlineReview {
     scope: usize,
     before: bool,
     pairs: [Option<Result<Pair, String>>; 2],
+    page_hashes: [Option<String>; 2],
 }
 
 pub(crate) fn page_path(image: &Path, scope: &str) -> Option<PathBuf> {
@@ -68,33 +69,6 @@ fn decode_page(data: &[u8], expected: &str) -> Result<[image::RgbaImage; 2], Str
     Ok([before, after])
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use image::{ExtendedColorType, ImageEncoder, codecs::png::PngEncoder};
-
-    fn png(width: u32, red: u8) -> String {
-        let mut bytes = Vec::new();
-        PngEncoder::new(&mut bytes).write_image(&vec![red; width as usize * 3], width, 1,
-                                               ExtendedColorType::Rgb8).unwrap();
-        format!("data:image/png;base64,{}", STANDARD.encode(bytes))
-    }
-
-    #[test]
-    fn review_decodes_only_the_verified_page_with_shared_frame_dimensions() {
-        let page = |right| format!("<script>const src={};const b=", json!([png(2,13),png(right,46)]));
-        let html = page(2);
-        let hash = format!("{:x}", Sha256::digest(html.as_bytes()));
-        let [before, after] = decode_page(html.as_bytes(), &hash).unwrap();
-        assert_eq!(before.get_pixel(0,0).0, [13,13,13,255]);
-        assert_eq!(after.get_pixel(0,0).0, [46,46,46,255]);
-        assert!(decode_page(page(2).replace("const b=", "const c=").as_bytes(), &hash).is_err());
-        let changed = page(3);
-        let changed_hash = format!("{:x}", Sha256::digest(changed.as_bytes()));
-        assert!(decode_page(changed.as_bytes(), &changed_hash).is_err());
-    }
-}
-
 impl InlineReview {
     pub(crate) fn inspect(&self) -> Value {
         json!({"scope":SCOPES[self.scope],"before":self.before,
@@ -110,12 +84,26 @@ impl InlineReview {
         let sources = SCOPES.map(|key| {
             let path = page_path(image, key)?;
             let hash = result["comparison_sha256"][key].as_str()?;
-            (hash.len() == 64 && result["comparisons"][key].as_str().map(Path::new) == Some(path.as_path()))
+            (hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit())
+                && result["comparisons"][key].as_str().map(Path::new) == Some(path.as_path()))
                 .then_some((path, hash))
         });
+        // A new review may reuse the preview path. Never reuse its old textures
+        // after the expected comparison digest changes, disappears or becomes invalid.
+        for (index, source) in sources.iter().enumerate() {
+            let hash = source.as_ref().map(|(_, hash)| *hash);
+            if self.page_hashes[index].as_deref() != hash {
+                self.page_hashes[index] = hash.map(str::to_owned);
+                self.pairs[index] = None;
+                if self.scope == index {
+                    self.before = false;
+                }
+            }
+        }
         if sources[self.scope].is_none() {
+            self.before = false;
             self.scope = usize::from(sources[0].is_none());
-            if sources[self.scope].is_none() { return None; }
+            sources[self.scope].as_ref()?;
         }
         let mut interaction = None;
         ui.horizontal_wrapped(|ui| {
@@ -130,7 +118,7 @@ impl InlineReview {
                 }
             }
             if self.pairs[self.scope].is_none() {
-                let (path, hash) = sources[self.scope].as_ref().unwrap();
+                let Some((path, hash)) = sources[self.scope].as_ref() else { return; };
                 self.pairs[self.scope] = Some(read_frames(path, hash).map(|images| {
                     let transparent = images.iter().any(|im| im.pixels().any(|p| p[3] != 255));
                     let frames = images.map(|im| ui.ctx().load_texture(
@@ -179,7 +167,7 @@ impl InlineReview {
                 ui.painter().image(current.id(), image,
                     Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
             }
-            Some(Err(error)) if controls.get(&format!("inline_{}",SCOPES[self.scope])).is_some() => {
+            Some(Err(error)) if controls.get(format!("inline_{}",SCOPES[self.scope])).is_some() => {
                 ui.small(format!("无法在工作台打开对照。{error}"));
             }
             _ => {}
@@ -189,4 +177,63 @@ impl InlineReview {
 
 fn coordinates(rect: Rect) -> Value {
     json!([rect.min.x, rect.min.y, rect.max.x, rect.max.y])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use image::{ExtendedColorType, ImageEncoder, codecs::png::PngEncoder};
+
+    fn png(width: u32, red: u8) -> String {
+        let mut bytes = Vec::new();
+        PngEncoder::new(&mut bytes).write_image(&vec![red; width as usize * 3], width, 1,
+                                               ExtendedColorType::Rgb8).unwrap();
+        format!("data:image/png;base64,{}", STANDARD.encode(bytes))
+    }
+
+    #[test]
+    fn review_decodes_only_the_verified_page_with_shared_frame_dimensions() {
+        let page = |right| format!("<script>const src={};const b=", json!([png(2,13),png(right,46)]));
+        let html = page(2);
+        let hash = format!("{:x}", Sha256::digest(html.as_bytes()));
+        let [before, after] = decode_page(html.as_bytes(), &hash).unwrap();
+        assert_eq!(before.get_pixel(0,0).0, [13,13,13,255]);
+        assert_eq!(after.get_pixel(0,0).0, [46,46,46,255]);
+        assert!(decode_page(page(2).replace("const b=", "const c=").as_bytes(), &hash).is_err());
+        let changed = page(3);
+        let changed_hash = format!("{:x}", Sha256::digest(changed.as_bytes()));
+        assert!(decode_page(changed.as_bytes(), &changed_hash).is_err());
+    }
+
+    #[test]
+    fn comparison_reused_path_drops_old_textures_on_digest_change_or_removal() {
+        let folder = std::env::temp_dir().join(format!("ns-review-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        std::fs::create_dir(&folder).unwrap();
+        let image = folder.join("review.png");
+        let html = format!("<script>const src={};const b=", json!([png(2,13),png(2,46)]));
+        let page = page_path(&image, "full").unwrap();
+        std::fs::write(&page, &html).unwrap();
+        let digest = format!("{:x}", Sha256::digest(html.as_bytes()));
+        let valid = json!({"comparisons":{"full":page}, "comparison_sha256":{"full":digest}});
+        let ctx = egui::Context::default();
+        let mut state = InlineReview::default();
+        let mut show = |result: &Value| {
+            let mut controls = json!({});
+            let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+                state.toolbar(ui, &mut controls, &image, result, "details");
+            });
+            frame.textures_delta.clear();
+            (state.inspect()["ready"] == true, controls.get("inline_toggle").is_some())
+        };
+        assert_eq!(show(&valid), (true, true));
+        let mut changed = valid.clone();
+        changed["comparison_sha256"]["full"] = json!("0".repeat(64));
+        assert_eq!(show(&changed), (false, false));
+        assert_eq!(show(&valid), (true, true));
+        assert_eq!(show(&json!({})), (false, false));
+        std::fs::remove_file(&page).unwrap();
+        std::fs::remove_dir(folder).unwrap();
+    }
 }

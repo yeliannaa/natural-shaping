@@ -634,9 +634,11 @@ mod tests {
         let path = std::env::var("NATURAL_SHAPING_TEST_PREFLIGHT_REQUEST").expect("request");
         let mut q: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
         q["sample_step"] = json!(q["sample_step"].as_f64().unwrap());
-        let mut settings = super::super::Settings::default();
-        settings.core_executable = core;
-        settings.core_arguments = vec!["request".into()];
+        let settings = super::super::Settings {
+            core_executable: core,
+            core_arguments: vec!["request".into()],
+            ..Default::default()
+        };
         let done = super::super::run_mixed_preflight_task(
             &settings,
             &q,
