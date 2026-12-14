@@ -2,7 +2,9 @@
 
 **人像精修与 Cosplay 修图 Skill for Codex · Portrait & cosplay photo retouching**
 
-[**安装最新版 Codex Skill**](#安装与使用) · [**下载 Windows 便捷包（公开预览）**](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.12.0-pc0.23.1) · [**看菜单和按钮对照**](https://yeliannaa.github.io/natural-shaping/photocraft.html)
+[**安装最新版 Codex Skill**](#安装与使用) · [**下载 Windows 便捷包（v0.12.0）**](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.12.0-pc0.23.1) · [**看菜单和按钮对照**](https://yeliannaa.github.io/natural-shaping/photocraft.html)
+
+[PhotoCraft 开发版源码与验证方法](photocraft/README.md)包含高 P 前后对照、局部回贴和高位深导入。本次更新保留原有 Windows 下载包。
 
 - **用 Codex 修自己的照片。** 下载并安装完整 Skill 目录，然后附一张图，在对话里输入 `$natural-shaping 请先给这张 Cos 照做构图和光色方案。`
 - **点一次先看效果。** 下载[官方 PhotoCraft v0.23.1 ZIP](https://github.com/storytold/photocraft/releases/download/v0.23.1/photocraft-0.23.1-windows-x64-portable.zip)，解压自然美型便捷包，双击 `开始试修.cmd` 并选择官方 ZIP。已登录 Codex 后，在「自然美型 → 一键试修」选照片生成预览。

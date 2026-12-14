@@ -1,0 +1,65 @@
+name: PhotoCraft desktop checks
+
+on:
+  pull_request:
+    paths:
+      - 'photocraft/**'
+      - '.github/workflows/photocraft.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'photocraft/**'
+      - '.github/workflows/photocraft.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: photocraft
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUTF8: '1'
+      PYTHONNOUSERSITE: '1'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Create an isolated build environment
+        run: |
+          $venv = Join-Path $env:RUNNER_TEMP 'shaping-venv'
+          python -m venv $venv
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Join-Path $venv 'Scripts' | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Install core dependencies
+        run: >-
+          python -m pip install --only-binary=:all: --requirement requirements-build.txt
+      - name: Test desktop Python workflows
+        run: python -B -m unittest discover -s tests -v
+      - name: Build and verify the core with synthetic DNG, RGB16 TIFF and PNG
+        run: ./scripts/build.ps1 -Python python -CoreOnly
+      - name: Check core project and export operations
+        run: python -B scripts/smoke_core.py --core dist/natural-shaping-core/natural-shaping-core.exe
+      - name: Install the UI toolchain
+        run: rustup toolchain install 1.95.0 --profile minimal --component clippy --no-self-update
+      - name: Lint the UI and its tests
+        run: cargo +1.95.0 clippy --locked --manifest-path modules/natural-shaping-ui/Cargo.toml --all-targets -- -D warnings
+      - name: Test the native UI
+        run: cargo +1.95.0 test --locked --manifest-path modules/natural-shaping-ui/Cargo.toml
+      - name: Exercise the frozen core and the native comparison controls together
+        run: |
+          $env:NS_CHECK_CORE = (Resolve-Path -LiteralPath 'dist/natural-shaping-core/natural-shaping-core.exe').Path
+          $env:NATURAL_SHAPING_TEST_LIGHTING_RESPONSE = (Resolve-Path -LiteralPath 'modules/natural-shaping-ui/tests/fixtures/lighting-template-real-core-load.json').Path
+          cargo +1.95.0 test --locked --manifest-path modules/natural-shaping-ui/Cargo.toml --lib -- --ignored frozen_candidate_highp_switch_protection_and_export real_core_response_egui

@@ -6,6 +6,8 @@
 
 使用探测返回的绝对 `core` 路径执行 `natural-shaping-core.exe request`。每次从 stdin 传一份 UTF-8 JSON，从 stdout 读取一份 JSON。使用进程参数或临时 UTF-8 文件传递中文路径。核对 `ok` 后再用返回的 `result`，出现配置或输入错误时保留原工作文件。
 
+需要 RAW 或 16 位导入时，先看 `capabilities` 的 `raw_input_probe`，再调用 `raw_capabilities` 读取 `formats.camera_raw`、`formats.tiff16`、`formats.png16`。只在相应项为真时调用 `raw_prepare`，传 `source`、新目录 `job` 和可选的 `source_sha256`。核对 `verified` 后保留原文件与 `master16.tif`，将 `working8.png` 用于后续修图。缺少操作或解码器时报告限制。某一格式可用仍需核对具体文件的解码结果。
+
 | 工作 | 核心操作及输入 |
 | --- | --- |
 | 扩图与局部补全 | `edge_workflow_prepare` 传 `source, job, preset`，新 `job` 的父目录须已存在。已有任务用 `edge_workflow_read` 传 `job`。 |
@@ -31,7 +33,7 @@ natural-shaping-core.exe image-handoff <request.json> <generated.png>
 本节仅适用于已探测到对应命令的核心。先看实际画面，按构图、人体比例与姿态、脸部妆造和表情、光影色调、场景叙事逐项判断，明确哪些变化在缩略图应当可见。草图标出取景、变化位置和需要锁定的位置。用户选定方案后再准备生成输入。
 
 1. 调用 `highp_prepare`，传绝对路径 `source`、`sketch`、新目录 `job` 和 `plan` 对象。后者包含 `style="highp"`、`version`、`choice`、`confirmation`、`design`、`source_sha256`、`sketch_sha256`、`crop_xyxy`、`review_xyxy`、`protect_xyxy`。确认文字须有会话依据。框使用转正后原片像素，右、下边界不包含在内。保护框为框数组。不要把文字保留要求当作像素锁定。
-2. 使用返回的 `input` 和 `prompt` 交给已授权的生成工具。仅传原片的选定裁幅。不要把带标线的草图当成拍摄原片。保留返回的 `job` 和 `plan_digest`。
+2. 用已获授权的生成工具处理返回的 `input` 和 `prompt`，保留 `job` 和 `plan_digest`。单图入口只传选定裁幅的干净主图。若入口支持多图，且主图中的眼睑、嘴角等本人特征难辨，可另附同一张原照的原生分辨率局部，只用来核对五官与神态。明确第一张决定构图、姿态、光线和遮挡，不用其他照片、生成脸或带标线的草图作精修输入。
 3. `highp_preview` 接收 `prepared`、`plan_digest`、`candidate`、新目录 `job`，可附同裁幅输入尺寸的灰度 `mask` 和向内羽化像素 `feather`。黑色还原原片，白色允许采用，硬保护优先。比例不一致要重新核对取景。同一比例仍须叠图检查对位。检查 `final.outside.changed`、`comparisons` 和 `comparison_errors`，看整图吸引力、眼神、唇角、发丝、手部接触关系及背景直线。
 4. 用户确认后用 `highp_export` 传复核目录 `job`、预览的 `expected_sha256` 和新 PNG 路径 `destination`。对照页和预览不代表用户已采用。
 
