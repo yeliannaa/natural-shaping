@@ -26,6 +26,11 @@ ACCEPT = "photo_workflow_accept_preview"
 MAX_PIXELS = 24_000_000
 MAX_TARGETS = 6
 GENTLE_DARKENING_LIMIT = 32
+PORTRAIT_TONE_REGIONS = {
+    "face_neck": ("face", {"exposure": .32, "shadows": .16, "highlights": -.07, "warmth": -.13}),
+    "arm": ("skin", {"exposure": .13, "shadows": .06, "warmth": -.32, "saturation": -.06}),
+    "background": ("background", {"exposure": -.27, "highlights": -.34, "saturation": -.12}),
+}
 
 
 def _box(values, size, label):
@@ -47,7 +52,9 @@ def _subbox(box, crop, label):
 
 
 def _plan(plan, size, subject):
-    if not isinstance(plan, dict) or set(plan) - {"crop", "target", "extra_targets", "protect", "review", "direction", "gentle_darkening"}:
+    fields = {"crop", "target", "extra_targets", "protect", "review", "direction", "gentle_darkening",
+              "tone_regions", "image_context"}
+    if not isinstance(plan, dict) or set(plan) - fields:
         raise WorkflowError("invalid_argument", "当前照片方案格式无效。")
     w, h = size
     crop = (0, 0, w, h) if plan.get("crop") is None else _box(plan["crop"], size, "构图")
@@ -61,20 +68,31 @@ def _plan(plan, size, subject):
     if not isinstance(direction, str):
         raise WorkflowError("invalid_argument", "本图要求须为文字。")
     direction = portable_text(text(direction, "本图要求", 600)) if direction.strip() else ""
-    if subject == "figurine" and (plan.get("target") is not None or extras or mask_rects or direction or plan.get("gentle_darkening")):
+    tone_regions = plan.get("tone_regions", {})
+    if not isinstance(tone_regions, dict) or set(tone_regions) - PORTRAIT_TONE_REGIONS.keys():
+        raise WorkflowError("invalid_argument", "真人光色范围有未知区域。")
+    image_context = plan.get("image_context")
+    if subject == "figurine" and (plan.get("target") is not None or extras or mask_rects or direction
+                                  or plan.get("gentle_darkening") or tone_regions or image_context is not None):
         raise WorkflowError("figurine_geometry_locked", "手办流程只接受裁切、原片光色和检查区域。")
     target = None if plan.get("target") is None else _subbox(_box(plan["target"], size, "修复范围"), crop, "修复范围")
     targets = [target] if target else []
     targets.extend(_subbox(_box(box, size, "追加修复范围"), crop, "追加修复范围") for box in extras)
     protect = [_subbox(_box(box, size, "硬保护"), crop, "硬保护") for box in mask_rects]
-    if (extras or protect or direction) and not target:
+    if (extras or protect or direction or image_context is not None) and not target:
         raise WorkflowError("invalid_argument", "请先划定局部候选的修复范围。")
     width, height = crop[2]-crop[0], crop[3]-crop[1]
     review = target or [width // 4, height // 4, width - width // 4, height - height // 4]
     if plan.get("review") is not None:
         review = _subbox(_box(plan["review"], size, "检查局部"), crop, "检查局部")
-    return {"crop": list(crop), "target": target, "targets": targets, "protect": protect, "review": review,
-            "dimensions": [width, height]}, direction
+    geometry = {"crop": list(crop), "target": target, "targets": targets, "protect": protect, "review": review,
+                "dimensions": [width, height]}
+    if tone_regions:
+        geometry["tone_regions"] = {key: _subbox(_box(box, size, "真人光色"), crop, "真人光色")
+                                    for key, box in tone_regions.items()}
+    if image_context is not None:
+        geometry["image_context"] = _subbox(_box(image_context, size, "Image 参考裁片"), crop, "Image 参考裁片")
+    return geometry, direction
 
 
 def _bounding_box(targets):
@@ -98,16 +116,34 @@ def _gentle_regions(value, count):
     return sorted(value)
 
 
-def _guide_rect(targets, size):
+def _guide_rect(targets, size, marked_context=None):
     x, y, x1, y1 = _bounding_box(targets)
-    margin = max(32, round(max(x1-x, y1-y)*.65))
-    w, h = size
-    context = [max(0, x-margin), max(0, y-margin), min(w, x1+margin), min(h, y1+margin)]
+    if marked_context is None:
+        margin = max(32, round(max(x1-x, y1-y)*.65))
+        w, h = size
+        context = [max(0, x-margin), max(0, y-margin), min(w, x1+margin), min(h, y1+margin)]
+    else:
+        context = marked_context
+        _subbox((x, y, x1, y1), context, "修复范围")
     guide_size = context[2]-context[0], context[3]-context[1]
     editable = _mask(guide_size, [_relative(box, context) for box in targets], ())
     if editable.histogram()[255] > .6*guide_size[0]*guide_size[1]:
         raise WorkflowError("candidate_alignment_context", "修复范围占比过大，需保留可供对位的周边内容。")
     return context
+
+
+def _portrait_master(before, curve, regions):
+    if not regions:
+        return _tone(before, curve)
+    from .lighting import _compose, _zones
+    marks = []
+    for name, (x, y, x1, y1) in regions.items():
+        role, parameters = PORTRAIT_TONE_REGIONS[name]
+        width, height = x1 - x, y1 - y
+        marks.append({"id": name.replace("_", "-"), "role": role, "rect": [x, y, width, height],
+                      "parameters": parameters, "feather": min(180, max(1, min(width, height) // 3)),
+                      "color_preservation": .35})
+    return _compose(before, curve, _zones(marks, before.size))
 
 
 def _relative(box, context):
@@ -161,13 +197,13 @@ def photo_workflow_prepare(source, source_sha256, job, library_root, subject_kin
     export = delivery_settings(item.get("delivery"))
     crop = geometry["crop"]
     before = image.crop(crop)
-    master = _tone(before, curve)
+    targets = geometry["targets"]
+    context = _guide_rect(targets, before.size, geometry.get("image_context")) if targets else None
+    master = _portrait_master(before, curve, geometry.get("tone_regions", {}))
     assets = {"before.png": before, "master.png": master}
     changed_frame = tuple(crop) != (0, 0, *image.size)
     if changed_frame:
         assets["original.png"] = image
-    targets = geometry["targets"]
-    context = _guide_rect(targets, master.size) if targets else None
     if context:
         assets["model-guide.png"] = master.crop(context)
     prompt = _prompt(recipe, targets, context, geometry["protect"], direction) if context else None
@@ -430,8 +466,8 @@ def photo_workflow_render(job, export_id, candidate=None, preview_only=False, re
     root, row = _read(job)
     if bool(candidate) != bool(row["context"]):
         raise WorkflowError("photo_candidate_mismatch", "请选择与当前任务相符的候选流程。")
-    if type(preview_only) is not bool or (preview_only and not candidate):
-        raise WorkflowError("invalid_argument", "回贴预览需要当前任务的模型候选。")
+    if type(preview_only) is not bool or (preview_only and not candidate and not row["geometry"].get("tone_regions")):
+        raise WorkflowError("invalid_argument", "请先标记真人分区光色，或选择当前任务的候选。")
     if region_strengths is not None:
         count = len(_targets(row["geometry"]))
         if (not candidate or (count < 2 and not row.get("gentle_darkening"))
@@ -462,7 +498,7 @@ def photo_workflow_render(job, export_id, candidate=None, preview_only=False, re
         checks["checks"]["outside_mask_rgba_exact_in_file"] = config["format"] == "PNG"
     image = image.convert("RGB")
     _save_result(image, destination, config)
-    outputs, hashes, errors = _comparisons(root, row, destination)
+    outputs, hashes, errors = _comparisons(root, row, destination, fit=bool(row["geometry"].get("tone_regions")))
     results = {**_summary(root, row), "comparisons": outputs, "comparison_sha256": hashes, "comparison_errors": errors,
                "checks": checks, "sha256": file_digest(destination)}
     if preview_only:
@@ -511,7 +547,7 @@ def photo_workflow_accept_preview(job, preview_id, preview_sha256):
     preview = _return_path(root, config, selection, True)
     destination = _return_path(root, config, selection, False)
     try:
-        if not row["context"]:
+        if not (row["context"] or row["geometry"].get("tone_regions")):
             raise ValueError()
         record = _read_preview_record(preview, _manifest_digest(row))
         if (not isinstance(preview_sha256, str) or len(preview_sha256) != 64

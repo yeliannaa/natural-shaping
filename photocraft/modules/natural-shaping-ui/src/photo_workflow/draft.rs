@@ -27,8 +27,31 @@ pub(super) struct Geometry {
     pub protect: Vec<Box4>,
     pub review: Option<Box4>,
     pub direction: String,
+    #[serde(skip_serializing_if = "ToneRegions::is_empty")]
+    pub tone_regions: ToneRegions,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub image_context: Option<Box4>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub gentle_darkening: Vec<usize>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub(super) struct ToneRegions {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub face_neck: Option<Box4>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub arm: Option<Box4>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub background: Option<Box4>,
+}
+
+impl ToneRegions {
+    pub fn iter(&self) -> impl Iterator<Item = &Box4> {
+        [&self.face_neck, &self.arm, &self.background].into_iter().flatten()
+    }
+
+    pub fn is_empty(&self) -> bool { self.iter().next().is_none() }
 }
 
 impl Draft {
@@ -61,8 +84,8 @@ impl Draft {
         }
         let plan = &self.plan;
         let has_details = !plan.extra_targets.is_empty() || !plan.protect.is_empty()
-            || !plan.direction.trim().is_empty() || !plan.gentle_darkening.is_empty();
-        if self.subject_kind == "figurine" && (has_details || plan.target.is_some()) {
+            || !plan.direction.trim().is_empty() || !plan.gentle_darkening.is_empty() || plan.image_context.is_some();
+        if self.subject_kind == "figurine" && (has_details || plan.target.is_some() || !plan.tone_regions.is_empty()) {
             return Err("手办方案只接受裁切、原片光色和检查区域。".into());
         }
         if (has_details && plan.target.is_none()) || plan.extra_targets.len() >= MAX_TARGETS
@@ -80,10 +103,20 @@ impl Draft {
         }
         let crop = plan.crop.map(|rect| pixel_box(rect, size)).transpose()?
             .unwrap_or([0, 0, size[0], size[1]]);
-        for rect in plan.target.iter().chain(&plan.extra_targets).chain(&plan.protect).chain(&plan.review) {
+        for rect in plan.target.iter().chain(&plan.extra_targets).chain(&plan.protect).chain(&plan.review)
+            .chain(plan.tone_regions.iter()).chain(&plan.image_context) {
             let [left, top, right, bottom] = pixel_box(*rect, size)?;
             if left < crop[0] || top < crop[1] || right > crop[2] || bottom > crop[3] {
                 return Err("方案的修复、保护和对照范围须在最终取景内。".into());
+            }
+        }
+        if let Some(context) = plan.image_context {
+            let context = pixel_box(context, size)?;
+            for target in plan.target.iter().chain(&plan.extra_targets) {
+                let target = pixel_box(*target, size)?;
+                if target[0] < context[0] || target[1] < context[1] || target[2] > context[2] || target[3] > context[3] {
+                    return Err("Image 参考裁片须包含所有修复框。".into());
+                }
             }
         }
         Ok(())

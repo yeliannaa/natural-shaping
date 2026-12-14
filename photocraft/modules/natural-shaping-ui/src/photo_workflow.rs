@@ -10,7 +10,7 @@ use super::image_handoff::ImageHandoff;
 use super::inline_review::{InlineReview, page_path};
 
 mod draft;
-use draft::{Draft, Geometry};
+use draft::{Draft, Geometry, ToneRegions};
 
 pub const PREPARE: &str = "photo_workflow_prepare";
 pub const READ: &str = "photo_workflow_read";
@@ -21,7 +21,7 @@ type Box4 = [f64; 4];
 const MAX_TARGETS: usize = 6;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Tool { Crop, Target, ExtraTarget, Protect, Review }
+enum Tool { Crop, Target, ExtraTarget, Protect, Review, FaceNeckLight, ArmLight, BackgroundLight, ImageContext }
 
 struct Preview {
     source: String,
@@ -41,6 +41,8 @@ pub struct PhotoWorkflow {
     target: Option<Box4>,
     extra_targets: Vec<Box4>,
     direction: String,
+    tone_regions: ToneRegions,
+    image_context: Option<Box4>,
     gentle_darkening: Vec<usize>,
     review: Option<Box4>,
     protect: Vec<Box4>,
@@ -67,6 +69,7 @@ impl Default for PhotoWorkflow {
         Self {
             source: String::new(), subject: "portrait".into(), preview: None, tool: Tool::Crop, anchor: None, first_corner: None,
             crop: None, target: None, extra_targets: Vec::new(), direction: String::new(), gentle_darkening: Vec::new(),
+            tone_regions: ToneRegions::default(), image_context: None,
             review: None, protect: vec![], reviewed: false,
             job: String::new(), candidate: String::new(), image_handoff: ImageHandoff::default(),
             region_strengths: Vec::new(), manual_strengths: false, waiting_job: None, plan: None,
@@ -151,6 +154,7 @@ impl PhotoWorkflow {
         Geometry {
             crop: self.crop, target: self.target, extra_targets: self.extra_targets.clone(),
             protect: self.protect.clone(), review: self.review, direction: self.direction.clone(),
+            tone_regions: self.tone_regions.clone(), image_context: self.image_context,
             gentle_darkening: self.gentle_darkening.clone(),
         }
     }
@@ -171,6 +175,8 @@ impl PhotoWorkflow {
         self.protect = draft.plan.protect;
         self.review = draft.plan.review;
         self.direction = draft.plan.direction;
+        self.tone_regions = draft.plan.tone_regions;
+        self.image_context = draft.plan.image_context;
         self.gentle_darkening = draft.plan.gentle_darkening;
         self.tool = Tool::Crop;
         self.job.clear();
@@ -189,6 +195,7 @@ impl PhotoWorkflow {
                "inline_review":self.inline_review.inspect(),
                "region_strengths":self.region_strengths, "manual_strengths":self.manual_strengths,
                "gentle_darkening":self.gentle_darkening,
+               "tone_regions":self.tone_regions,"image_context":self.image_context,
                "geometry":{"crop":self.crop,"target":self.target,"extra_targets":self.extra_targets,
                            "protect":self.protect,"review":self.review}})
     }
@@ -200,7 +207,7 @@ impl PhotoWorkflow {
     }
 
     fn clear_geometry(&mut self) {
-        if matches!(self.tool, Tool::ExtraTarget|Tool::Protect) {
+        if matches!(self.tool, Tool::ExtraTarget|Tool::Protect|Tool::ImageContext) {
             self.tool=Tool::Target;
         }
         self.anchor = None;
@@ -209,6 +216,8 @@ impl PhotoWorkflow {
         self.target = None;
         self.extra_targets.clear();
         self.direction.clear();
+        self.tone_regions = ToneRegions::default();
+        self.image_context = None;
         self.gentle_darkening.clear();
         self.protect.clear();
         self.review = None;
@@ -284,6 +293,10 @@ impl PhotoWorkflow {
             Tool::ExtraTarget if self.target.is_some() && self.extra_targets.len() < MAX_TARGETS-1 => self.extra_targets.push(bounds),
             Tool::Protect if self.protect.len() < 12 => self.protect.push(bounds),
             Tool::Review => self.review=Some(bounds),
+            Tool::FaceNeckLight => self.tone_regions.face_neck = Some(bounds),
+            Tool::ArmLight => self.tone_regions.arm = Some(bounds),
+            Tool::BackgroundLight => self.tone_regions.background = Some(bounds),
+            Tool::ImageContext if self.target.is_some() => self.image_context = Some(bounds),
             _=>return,
         }
         self.reviewed = false;
@@ -315,6 +328,8 @@ impl PhotoWorkflow {
             ui.painter().rect_stroke(corners(bounds),0.0,egui::Stroke::new(2.0,color),egui::StrokeKind::Inside);
         };
         if let Some(b) = self.crop { draw(b,Color32::LIGHT_BLUE); }
+        if let Some(b) = self.image_context { draw(b,Color32::from_rgb(194, 142, 255)); }
+        for &bounds in self.tone_regions.iter() { draw(bounds,Color32::from_rgb(79, 211, 238)); }
         for (index,bounds) in self.target.iter().chain(&self.extra_targets).enumerate() {
             draw(*bounds,Color32::LIGHT_GREEN);
             if !self.extra_targets.is_empty() {
@@ -432,11 +447,24 @@ impl PhotoWorkflow {
                     self.controls[key] = coords(btn.rect);
                     if btn.clicked() { self.first_corner = None; }
                 }
+                if self.target.is_some() {
+                    let context = ui.selectable_value(&mut self.tool,Tool::ImageContext,"Image 参考裁片")
+                        .on_hover_text("手动画框后，只把框内像素交给 Image。留出桌沿等对位参照。");
+                    self.controls["image_context_tool"] = coords(context.rect);
+                    if context.clicked() { self.first_corner = None; }
+                    if self.image_context.is_some() && ui.button("撤回参考裁片").clicked() {
+                        self.image_context = None;
+                        self.first_corner = None;
+                        self.reviewed = false;
+                        self.clear_prepared();
+                    }
+                }
                 if self.target.is_some() && ui.button("撤回修复框").clicked() {
                     if self.extra_targets.pop().is_none() {
                         self.target=None;
                         self.protect.clear();
                         self.direction.clear();
+                        self.image_context = None;
                         self.tool=Tool::Target;
                     }
                     let count = usize::from(self.target.is_some()) + self.extra_targets.len();
@@ -447,6 +475,26 @@ impl PhotoWorkflow {
                 }
                 if ui.button("清除标记").clicked() { self.clear_geometry(); }
             });
+            if self.subject == "portrait" {
+                ui.horizontal_wrapped(|ui| {
+                    for (tool,key,label,marked) in [
+                        (Tool::FaceNeckLight,"face_neck_light","脸颈补光",self.tone_regions.face_neck.is_some()),
+                        (Tool::ArmLight,"arm_light","手臂匀色",self.tone_regions.arm.is_some()),
+                        (Tool::BackgroundLight,"background_light","背景退后",self.tone_regions.background.is_some()),
+                    ] {
+                        let label = if marked { format!("✓ {label}") } else { label.into() };
+                        let button = ui.selectable_value(&mut self.tool,tool,label);
+                        self.controls[key] = coords(button.rect);
+                        if button.clicked() { self.first_corner = None; }
+                    }
+                    if !self.tone_regions.is_empty() && ui.button("清除分区光色").clicked() {
+                        self.tone_regions = ToneRegions::default();
+                        self.first_corner = None;
+                        self.reviewed = false;
+                        self.clear_prepared();
+                    }
+                });
+            }
             if self.target.is_some() {
                 ui.horizontal_wrapped(|ui| {
                     ui.label("本图要求");
@@ -559,6 +607,7 @@ impl PhotoWorkflow {
             ui.label(format!("{}  ·  {}  ·  {}",subject,
                 plan["preset"].as_str().unwrap_or_default(),plan["delivery"]["format"].as_str().unwrap_or_default()));
             let needed = plan["needs_candidate"]==true;
+            let preview_first = needed || plan["geometry"]["tone_regions"].is_object();
             let gentle = plan["gentle_darkening"].as_array().is_some_and(|zones| !zones.is_empty());
             let adjustable = self.region_strengths.len() > 1 || gentle;
             if needed {
@@ -615,7 +664,7 @@ impl PhotoWorkflow {
             let (render, automatic) = ui.horizontal_wrapped(|ui| {
                 let valid = Path::new(&self.candidate).is_absolute();
                 let render = ui.add_enabled(!needed || (valid && active_region),egui::Button::new(
-                    if needed {"自动回贴并预览"} else {"确认导出"}
+                    if needed {"自动回贴并预览"} else if preview_first {"预览分区光色"} else {"确认导出"}
                 ));
                 let mut automatic = false;
                 if gentle && valid && self.manual_strengths {
@@ -649,8 +698,8 @@ impl PhotoWorkflow {
                 self.finished=None;
                 self.clear_return_preview();
                 let id = unique();
-                if needed { self.waiting_preview = Some(id.clone()); }
-                let mut render_req = json!({"op":RENDER,"job":job,"export_id":id,"candidate":needed.then_some(&self.candidate),"preview_only":needed});
+                if preview_first { self.waiting_preview = Some(id.clone()); }
+                let mut render_req = json!({"op":RENDER,"job":job,"export_id":id,"candidate":needed.then_some(&self.candidate),"preview_only":preview_first});
                 if needed && let Some(previous) = &self.alignment_preview {
                     render_req["reuse_preview_id"] = json!(previous);
                 }
