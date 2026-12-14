@@ -1,6 +1,7 @@
 import hashlib
 import importlib.util
 import json
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -47,6 +48,28 @@ class SeriesReviewTest(unittest.TestCase):
         self.assertEqual(img["size"], [80, 120])
         self.assertEqual(img["src"], "test%20%23%E5%8E%9F.png")
         self.assertNotIn(str(self.folder), self.output.read_text("utf-8"))
+
+    def test_nested_output_keeps_sibling_links_relative(self):
+        folder = self.folder / "review #"
+        folder.mkdir()
+        self.output = folder / self.output.name
+        image = self.build()["items"][0]["files"][0]
+        self.assertEqual(image["src"], "../test%20%23%E5%8E%9F.png")
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows 8.3 path alias")
+    def test_short_output_parent_does_not_embed_the_user_directory(self):
+        import ctypes
+        parent = self.folder / "Long local review name"
+        parent.mkdir()
+        long_path = parent.resolve(strict=True)
+        buffer = ctypes.create_unicode_buffer(32768)
+        size = ctypes.windll.kernel32.GetShortPathNameW(str(long_path), buffer, len(buffer))
+        if not 0 < size < len(buffer) or Path(buffer.value) == long_path:
+            self.skipTest("This volume has no 8.3 aliases")
+        self.output = Path(buffer.value) / self.output.name
+        image = self.build()["items"][0]["files"][0]
+        self.assertEqual(image["src"], "../test%20%23%E5%8E%9F.png")
+        self.assertEqual((long_path / self.output.name).read_bytes(), self.output.read_bytes())
 
     def test_reject_stale_input(self):
         self.items[1]["source"]["sha256"] = "0" * 64

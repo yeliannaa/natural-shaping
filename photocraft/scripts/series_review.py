@@ -67,9 +67,12 @@ def assemble(plan, output):
     if not isinstance(groups, list) or not 1 <= len(groups) <= 48:
         raise ValueError("Provide 1 to 48 groups")
     bank = {}
+    # Assets are already resolved by _path. Use the same spelling on both sides
+    # so Windows 8.3 aliases never turn a nearby image into a path via the home directory.
+    output_folder = output.parent.resolve(strict=True)
 
     def local(path):
-        return quote(Path(os.path.relpath(path, output.parent)).as_posix())
+        return quote(Path(os.path.relpath(path, output_folder)).as_posix())
 
     def asset(record):
         if isinstance(record, str):
