@@ -1,4 +1,5 @@
 """Offline RAW or 16-bit RGB import. Preserve a verified master outside the 8-bit core."""
+from importlib import import_module
 from io import BytesIO
 from pathlib import Path
 from PIL import Image, ImageCms
@@ -10,6 +11,26 @@ from .storage import file_digest
 
 RAW = {".dng", ".nef", ".nrw", ".cr2", ".cr3", ".arw", ".raf", ".rw2", ".orf", ".pef", ".srw"}
 MAX_PIXELS = 100_000_000
+
+
+def raw_capabilities():
+    """Probe real decoder imports only on request, not on every UI startup."""
+    unavailable = []
+    for name in ("numpy", "tifffile", "rawpy", "cv2"):
+        try:
+            import_module(name)
+        except (ImportError, OSError, RuntimeError, ValueError, AttributeError):
+            # Optional native wheels can exist even if a required DLL is missing.
+            unavailable.append(name)
+    common = "numpy" not in unavailable and "tifffile" not in unavailable
+    return {
+        "formats": {
+            "camera_raw": common and "rawpy" not in unavailable,
+            "tiff16": common,
+            "png16": common and "cv2" not in unavailable,
+        },
+        "unavailable_modules": unavailable,
+    }
 
 
 def _check(condition, message):

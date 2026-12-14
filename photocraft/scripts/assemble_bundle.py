@@ -93,7 +93,7 @@ def populate(root, destination, gui, cli, core, source_commit=None, host_config=
             origin = Path(pillow.locate_file(record))
             if origin.is_file():
                 shutil.copy2(origin, licenses / ("Pillow-" + origin.name + ".txt"))
-    for name in ("numpy", "opencv-python"):
+    for name in ("numpy", "opencv-python", "rawpy", "tifffile"):
         try:
             dependency = importlib.metadata.distribution(name)
         except importlib.metadata.PackageNotFoundError:

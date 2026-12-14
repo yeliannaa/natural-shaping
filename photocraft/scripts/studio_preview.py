@@ -6,9 +6,6 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-EXTRA = ROOT/"build"/"raw-adapter-20261212"
-if EXTRA.is_dir():
-    sys.path.insert(1, str(EXTRA))
 
 from natural_shaping.__main__ import dispatch
 from natural_shaping.errors import WorkflowError
@@ -25,6 +22,8 @@ def request(args):
     kind = args.command
     if kind == "request":
         return _read_json(args.file)
+    if kind == "raw-check":
+        return dict(op="raw_capabilities")
     if kind == "raw":
         return dict(op="raw_prepare", source=args.source, job=args.job)
     if kind == "series":
@@ -58,6 +57,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("capabilities")
+    sub.add_parser("raw-check")
     def cmd(name, *fields):
         op = sub.add_parser(name)
         for key in fields:

@@ -65,7 +65,7 @@ def dispatch(request):
     from .highp import highp_prepare, highp_preview, highp_export
     from .pixel_review import review_difference
     from .project_archive import project_pack, project_storage_report, project_unpack
-    from .raw_adapter import raw_prepare
+    from .raw_adapter import raw_capabilities, raw_prepare
     from .series import series_match
     from .face_warp import face_liquify_preview
     from .frame_check import quality_frame_check
@@ -73,7 +73,7 @@ def dispatch(request):
         "quality_frame_check": quality_frame_check,
         "face_liquify_preview": face_liquify_preview,
         "series_match": series_match,
-        "raw_prepare": raw_prepare,
+        "raw_prepare": raw_prepare, "raw_capabilities": raw_capabilities,
         "project_pack": project_pack, "project_storage_report": project_storage_report,
         "project_unpack": project_unpack,
         "highp_prepare": highp_prepare, "highp_preview": highp_preview, "highp_export": highp_export,
@@ -220,7 +220,8 @@ def dispatch(request):
         return {"version": __version__, "schema_version": 1, "operations": sorted(OPERATIONS | GENERATION_OPERATIONS | QUALITY_OPERATIONS | RETOUCH_OPERATIONS | INSPECTION_OPERATIONS | GEOMETRY_OPERATIONS | RENDER_STACK_OPERATIONS | TREATMENT_OPERATIONS | EXECUTION_OPERATIONS | VISUAL_REVIEW_OPERATIONS | LIGHTING_OPERATIONS | REGISTRATION_OPERATIONS | REPAIR_STRATEGY_OPERATIONS | REGION_ASSIST_OPERATIONS | LINKED_GEOMETRY_OPERATIONS | FINISHING_OPERATIONS | PROP_COMPLETION_OPERATIONS | INTERACTIVE_PREVIEW_OPERATIONS | SHAPING_ASSIST_OPERATIONS | CONNECTION_FINISH_OPERATIONS | SELECTIVE_COLOR_OPERATIONS | SHAPING_VARIANTS_OPERATIONS | MASK_REFINEMENT_OPERATIONS | VECTOR_DRAFT_OPERATIONS | MIXED_MATERIAL_PREFLIGHT_OPERATIONS | TONE_PRESET_OPERATIONS | WORKFLOW_PRESET_OPERATIONS | LIGHTING_TEMPLATE_OPERATIONS | set(file_workflows) | {"create", "open", "export_psd"}),
                 "image_modes": ["RGB8", "RGBA8"], "max_pixels": 100000000,
                 "generation_models_called": False, "generation_available": True, "editor_required": False,
-                "optional_adapter_operations": ["export_psd"],
+                "optional_adapter_operations": ["export_psd", "raw_prepare"],
+                "raw_input_probe": "raw_capabilities",
                 "quality_workflow_available": True, "quality_coordinate_space": "native_master_pixels",
                 "retouch_available": True, "inspection_available": True,
                 "inspection_semantic_detection": False, "geometry_available": True,

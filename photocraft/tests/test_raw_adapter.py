@@ -2,6 +2,7 @@
 from importlib.util import find_spec
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from PIL import Image, ImageCms
@@ -9,18 +10,40 @@ from PIL import Image, ImageCms
 from natural_shaping import WorkflowError
 from natural_shaping.__main__ import dispatch
 from natural_shaping.storage import file_digest
+from scripts.check_raw_core import make_dng
 
 
-def make_dng(p):
-    import numpy as np
-    import tifffile
-    tags=[(50706,'B',4,(1,4,0,0),False),(50707,'B',4,(1,1,0,0),False),
-          (50708,'s',0,"NS Test Sensor",False),(33421,'H',2,(2,2),False),
-          (33422,'B',4,(0,1,1,2),False),(50714,'H',1,0,False),
-          (50717,'I',1,4095,False),(50721,'2i',9,(1,1,0,1,0,1,0,1,1,1,0,1,0,1,0,1,1,1),False),
-          (50728,'2I',3,(1,1,1,1,1,1),False),(50778,'H',1,21,False)]
-    pixels = np.arange(96*128,dtype=np.uint16).reshape(96,128)%4096
-    tifffile.imwrite(p, pixels, photometric=32803,metadata=None,extratags=tags)
+class DecoderProbeTests(unittest.TestCase):
+    def test_raw_is_optional_and_probe_is_explicit(self):
+        with patch("natural_shaping.raw_adapter.import_module") as load:
+            caps = dispatch({"op": "capabilities"})
+            load.assert_not_called()
+        self.assertIn("raw_prepare", caps["optional_adapter_operations"])
+        self.assertEqual(caps["raw_input_probe"], "raw_capabilities")
+        self.assertIn(caps["raw_input_probe"], caps["operations"])
+
+    def test_missing_or_broken_dependencies_are_reported_per_format(self):
+        for module, failure, available in (
+            ("rawpy", OSError, {"tiff16", "png16"}),
+            ("cv2", ImportError, {"camera_raw", "tiff16"}),
+            ("tifffile", ImportError, set()),
+            ("numpy", ValueError, set()),
+        ):
+            def load(name):
+                if name == module:
+                    raise failure("synthetic import failure")
+
+            with self.subTest(module=module), patch("natural_shaping.raw_adapter.import_module", load):
+                probe = dispatch({"op": "raw_capabilities"})
+                self.assertEqual(probe["unavailable_modules"], [module])
+                self.assertEqual({k for k, v in probe["formats"].items() if v}, available)
+
+    def test_loadable_adapters_enable_all_three_formats(self):
+        with patch("natural_shaping.raw_adapter.import_module"):
+            result = dispatch({"op": "raw_capabilities"})
+        self.assertEqual(result, {"unavailable_modules": [], "formats": {
+            "camera_raw": True, "tiff16": True, "png16": True,
+        }})
 
 
 @unittest.skipUnless(find_spec("tifffile") and find_spec("numpy"), "optional raw-input")
