@@ -8,7 +8,7 @@
 
 | 页面 | 内容 |
 |---|---|
-| `index.html` | 明日方舟四组代表作，蕾姆、群像、宫本樱代表效果，瑶高 P 双例和狩司司草图 |
+| `index.html` | 四组高 P 代表作，蕾姆、群像、宫本樱代表效果，瑶高 P 双例和狩司司草图 |
 | `arknights.html` / [arknights.md](arknights.md) | 新约能天使、迷迭香、阿米娅两张、夕的修前对照、草图、复盘与署名 |
 | `first-photo.html` | 安装、提供原片、草图确认、修图与实际文件交付 |
 | `photocraft.html` | Windows 一键试修入口、真实界面和真人及手办按钮对照 |

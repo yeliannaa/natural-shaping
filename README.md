@@ -13,7 +13,7 @@ A reusable **photo retouching agent skill** for Codex, focused on **portrait ret
 
 [实战教程与效果拆解](https://yeliannaa.github.io/natural-shaping/) · [安装与使用](#安装与使用) · [两种修图档位](#两种修图档位) · [公开审美参考库](#公开审美参考库) · [调用链与分工](#调用链与分工) · [缺少工具时如何继续](#缺少工具时如何继续) · [常见修图问题](#常见修图问题faq) · [按问题看案例](#按问题看案例) · [构图草图](#构图草图composition-sketches) · [12 张示例与版本状态](natural-shaping/assets/examples/README.md) · [完整流程](natural-shaping/SKILL.md)
 
-## 明日方舟 · 高 P 代表作
+## 高 P 代表作
 
 [![新约能天使、迷迭香、女仆装阿米娅两张与夕的高 P 成片](docs/assets/arknights/cover.jpg)](https://yeliannaa.github.io/natural-shaping/arknights.html)
 
