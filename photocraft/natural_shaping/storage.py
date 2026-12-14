@@ -10,6 +10,7 @@ from pathlib import Path
 import shutil
 import stat
 import tempfile
+from time import sleep
 import uuid
 
 from .errors import WorkflowError
@@ -91,6 +92,10 @@ def _is_link_or_reparse(path):
         metadata = Path(path).lstat()
     except FileNotFoundError:
         return False
+    return _linked_entry(metadata)
+
+
+def _linked_entry(metadata):
     attributes = getattr(metadata, "st_file_attributes", 0)
     return stat.S_ISLNK(metadata.st_mode) or bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
 
@@ -121,6 +126,30 @@ def publish_verified_copy(source, destination, expected):
             path.unlink(missing_ok=True)
 
 
+def _asset_is_present(path, expected_sha, *, missing_ok=False):
+    """Trust only a complete regular file, even after another writer won."""
+    for delay in (0.002, 0.006, 0.018, None):
+        try:
+            try:
+                entry = path.lstat()
+            except FileNotFoundError:
+                if missing_ok:
+                    return False
+                raise WorkflowError("integrity_error", "Published asset disappeared: " + path.name) from None
+            if (_linked_entry(entry) or not stat.S_ISREG(entry.st_mode)
+                    or file_digest(path) != expected_sha):
+                raise WorkflowError("integrity_error", "An immutable asset has been modified: " + path.name)
+            return True
+        except PermissionError as exc:
+            # Windows may briefly deny reads while the winning rename completes.
+            # Never retry publication. Re-check the entry and digest on each read.
+            if (os.name != "nt" or delay is None or exc.errno != errno.EACCES
+                    or getattr(exc, "winerror", None) not in (None, 5, 32, 33)):
+                raise
+            missing_ok = False
+            sleep(delay)
+
+
 def _atomic_asset(path, data, expected_sha):
     """Publish a content-addressed asset without exposing incomplete bytes.
 
@@ -130,12 +159,7 @@ def _atomic_asset(path, data, expected_sha):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    def verify_existing():
-        if _is_link_or_reparse(path) or not path.is_file() or file_digest(path) != expected_sha:
-            raise WorkflowError("integrity_error", "An immutable asset has been modified: " + path.name)
-
-    if path.exists() or _is_link_or_reparse(path):
-        verify_existing()
+    if _asset_is_present(path, expected_sha, missing_ok=True):
         return
     temporary = path.with_name("." + path.name + "." + uuid.uuid4().hex + ".tmp")
     created = False
@@ -151,7 +175,7 @@ def _atomic_asset(path, data, expected_sha):
         except FileExistsError:
             # Another publisher won. Its already-visible file must be complete
             # and match the requested content; never replace a conflicting file.
-            verify_existing()
+            _asset_is_present(path, expected_sha)
         if os.name != "nt":
             # On POSIX persist the directory entry where the filesystem supports
             # directory fsync. Errors fail closed; a published asset may remain.
