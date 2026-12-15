@@ -63,7 +63,7 @@ impl ExecutionPanel {
         if s(&self.execution, "id").is_empty()
             || s(&self.execution, "source_version") != self.current
         {
-            return Err("请先从当前确认方案准备执行任务".into());
+            return Err("先按已确认方案准备任务".into());
         }
         if !objectives(&self.execution)
             .iter()
@@ -117,7 +117,7 @@ impl ExecutionPanel {
         dirty: bool,
     ) -> Result<Value, String> {
         if dirty {
-            return Err("模型配置有未保存修改，请先保存配置".into());
+            return Err("请先保存模型配置".into());
         }
         if !(1..=2).contains(&self.providers.len()) {
             return Err("请明确选择一条或两条生成路线".into());
@@ -132,7 +132,7 @@ impl ExecutionPanel {
                     s(p, "id") == id && p.get("enabled").and_then(Value::as_bool) != Some(false)
                 })
             {
-                return Err("所选模型已不可用，请重新加载配置并选择".into());
+                return Err("模型不可用，请重载配置后重选".into());
             }
         }
         let mut q = self.bound_request("execution_submit")?;
@@ -217,7 +217,7 @@ impl ExecutionPanel {
             self.staged.push(id.into());
         }
         if handles_response(op) {
-            self.message = "已更新。候选只暂存，请查看完整对照后再决定采用。".into();
+            self.message = "已暂存。看完整对照再采用。".into();
             self.error = false;
         }
     }
@@ -341,7 +341,7 @@ impl ExecutionPanel {
                 self.invalidate_prepared();
             }
             let reference_section = ui.collapsing("选择实际图片审美参考", |ui| {
-                ui.small("最多3张；明确借鉴项目。不同人的参考只借鉴风格。勾选云端传图后才可交给内置Image或支持的API；当前ncnn路线仅支持单图。");
+                ui.small("最多 3 张，注明借鉴点。不同人只借风格。勾选授权后才可传给内置 Image 或支持的 API。ncnn 仅限单图。");
                 let b = ui.button("读取已确认审美库的参考图片");
                 self.controls["reference_options_rect"] = rect(b.rect);
                 if b.clicked() {
@@ -353,7 +353,7 @@ impl ExecutionPanel {
                     request = Some(q);
                 }
                 let options = self.reference_options.get("references").and_then(Value::as_array).cloned().unwrap_or_default();
-                if self.reference_options["available"] == false { ui.label("尚未启用审美库图片参考。可继续使用通用精修。"); }
+                if self.reference_options["available"] == false { ui.label("未启用审美库，可用通用精修。"); }
                 for reference in options {
                     let id = s(&reference, "id").to_string();
                     ui.separator();
@@ -362,7 +362,7 @@ impl ExecutionPanel {
                         let size = texture.size_vec2();
                         let response = ui.image((texture.id(), size * (160.0 / size.x.max(size.y)).min(1.0)));
                         self.controls[format!("reference_image_{id}_rect")] = rect(response.rect);
-                    } else { ui.small("参考小图未加载，请重新读取后核对。"); }
+                    } else { ui.small("参考缩略图未加载，请重读。"); }
                     let mut selected = self.reference_choices.contains_key(&id);
                     let loaded = self.reference_assets.get(&format!("reference-{id}")).is_some_and(|(path,_)|path == s(&reference,"image_path"));
                     let b = ui.add_enabled(loaded,egui::Checkbox::new(&mut selected, format!("{} · {}", s(&reference, "label"), id)));
@@ -383,7 +383,7 @@ impl ExecutionPanel {
                         }});
                         choice["targets"] = json!(targets);
                         let mut same = choice["identity"] == "same_person";
-                        let response = ui.checkbox(&mut same,"参考为同一位人物（用于妆造连续性）");
+                        let response = ui.checkbox(&mut same,"同一人，延续妆造");
                         self.controls[format!("reference_identity_{id}_rect")] = rect(response.rect);
                         if response.changed() { choice["identity"] = json!(if same {"same_person"} else {"different_person"}); }
                         let mut same_object = choice["identity"] == "same_object";
@@ -394,7 +394,7 @@ impl ExecutionPanel {
                             if same_object { targets.insert("prop_structure".into()); choice["targets"] = json!(targets); }
                         }
                         let mut cloud = choice["scope"] == "cloud_allowed";
-                        let b = ui.checkbox(&mut cloud,"允许将这张参考图片传给所选云端生成路线");
+                        let b = ui.checkbox(&mut cloud,"允许将此参考图发给所选云端模型");
                         self.controls[format!("reference_cloud_{id}_rect")] = rect(b.rect);
                         if b.changed() { choice["scope"] = json!(if cloud {"cloud_allowed"} else {"local_only"}); }
                         if *choice != before { self.invalidate_prepared(); }
@@ -490,7 +490,7 @@ impl ExecutionPanel {
                 }
             }
         } else {
-            ui.label("先读取并确认当前底图的美型方案，再选择配方。");
+            ui.label("先确认本图美型方案，再选配方。");
         }
         if !self.execution.is_null() {
             ui.separator();
@@ -590,7 +590,7 @@ impl ExecutionPanel {
                 if ui.button("模型配置与游戏优先").clicked() {
                     self.navigate = Some("models".into());
                 }
-                ui.small("勾选一条或两条已保存路线；点击提交后才开始排队。");
+                ui.small("选 1 至 2 条已保存路线，提交后排队。");
             });
             for provider in config
                 .get("providers")
@@ -685,7 +685,7 @@ impl ExecutionPanel {
                     request = Some(q);
                 }
             }
-            ui.small("任务、原生预览与回贴都不会自动采用为终稿。");
+            ui.small("任务、预览和回贴均需手动采用。");
         }
         if !self.message.is_empty() {
             ui.colored_label(

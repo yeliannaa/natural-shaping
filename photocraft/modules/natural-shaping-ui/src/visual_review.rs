@@ -96,7 +96,7 @@ impl VisualReviewPanel {
     }
     fn task_request(&self, op: &str) -> Result<Value, String> {
         if s(&self.task, "id").is_empty() || s(&self.task, "input_version") != self.current {
-            return Err("请先准备当前底图与候选的看图任务".into());
+            return Err("先为本版底图与候选准备看图任务".into());
         }
         let mut q = self.request(op);
         q["review_id"] = json!(s(&self.task, "id"));
@@ -105,7 +105,7 @@ impl VisualReviewPanel {
     fn complete_request(&self) -> Result<Value, String> {
         let mut q = self.task_request("visual_review_complete")?;
         if self.claim_token.is_empty() {
-            return Err("先领取复核任务，再由实际看图的复核者提交观察".into());
+            return Err("先领取任务，再由看图者提交观察".into());
         }
         if self.import_json.len() > 262_144 {
             return Err("观察 JSON 超出 256KB 限制".into());
@@ -175,7 +175,7 @@ impl VisualReviewPanel {
                 self.candidate = s(task, "version_id").into();
             } else {
                 self.clear_task();
-                self.aborted("当前底图已改变，旧任务未载入；请重新准备复核。");
+                self.aborted("底图已变，旧任务未载入。请重新准备复核。");
                 return;
             }
         }
@@ -198,12 +198,12 @@ impl VisualReviewPanel {
             self.error = false;
             self.message = if op == "visual_review_claim" {
                 if self.task["recovery_required"] == true {
-                    "已重新领取；继续提交保存的原观察即可完成恢复。"
+                    "已重新领取，提交原观察即可恢复。"
                 } else {
-                    "任务已领取；请实际查看任务包中的整图、原尺寸局部和完整关联部位。"
+                    "已领取。请看整图、原尺寸局部和完整关联区。"
                 }
             } else if op == "visual_review_complete" {
-                "观察已记录，可在方案评审中定位问题并准备返修。"
+                "观察已存。到方案评审定位问题并准备返修。"
             } else {
                 "复核任务已更新。"
             }
@@ -255,7 +255,7 @@ impl VisualReviewPanel {
         }
         let mut request = None;
         ui.strong("主动看图复核与问题定位");
-        ui.label("先准备单候选的完整证据包，交给实际看图的 Codex 或复核者。这里负责领取、证据绑定和导入观察。");
+        ui.label("为单个候选准备证据包，交给 Codex 或复核者看图。在此领取、绑定证据并导入观察。");
         ui.horizontal_wrapped(|ui| {
             let b = ui.button("读取现有目标对照");
             self.controls["load_comparison_rect"] = rect(b.rect);
@@ -390,15 +390,15 @@ impl VisualReviewPanel {
             });
             if !self.claim_token.is_empty() {
                 ui.small(format!(
-                    "本窗口已领取，截止 {}；关闭、切换底图或候选会清除本窗口令牌。",
+                    "本窗口已领取，有效至 {}。关闭窗口、切换底图或候选会清除本地令牌。",
                     self.expires_at
                 ));
             }
             if recovering {
                 ui.label(if pending_snapshot {
-                    "已有中断提交，原观察已恢复；重新领取后继续提交这份记录。"
+                    "已恢复中断前的观察。重新领取后提交原记录。"
                 } else {
-                    "已有中断提交，请重新领取并导入原来的观察JSON继续恢复。"
+                    "提交中断。请重新领取并导入原观察 JSON。"
                 });
                 ui.small(format!(
                     "原观察校验值：{}",
@@ -442,7 +442,7 @@ impl VisualReviewPanel {
                 .unwrap_or_default();
             if !references.is_empty() {
                 ui.strong("本候选实际使用的图片参考");
-                ui.small("按声明用途评价；不同人的图片只比较风格，不迁移身份。实际看过后在观察JSON填写 observed_reference_ids。");
+                ui.small("按指定用途比较。不同人只看风格，保留本人特征。看过的参考图填入 observed_reference_ids。");
                 for reference in references {
                     let id = s(&reference, "id");
                     ui.label(format!(
@@ -459,7 +459,7 @@ impl VisualReviewPanel {
                         let size = texture.size_vec2();
                         ui.image((texture.id(), size * (240.0 / size.x.max(size.y)).min(1.0)));
                     } else {
-                        ui.colored_label(Color32::YELLOW, "参考小图未加载；请刷新后核对实际图片。");
+                        ui.colored_label(Color32::YELLOW, "参考图未加载，请刷新核对。");
                     }
                     ui.small(format!(
                         "输入像素 SHA256：{}",
@@ -470,7 +470,7 @@ impl VisualReviewPanel {
                     ));
                 }
             }
-            ui.label("导入实际看图后的结构化观察。未查看的细节保留 uninspected；发现瑕疵需填写实际问题区域。");
+            ui.label("导入看图记录。未查处标 uninspected，瑕疵须框出位置。");
             if ui
                 .add_enabled(!pending_snapshot, egui::Button::new("从JSON文件导入观察"))
                 .clicked()
@@ -577,7 +577,7 @@ fn validate_completion(task: &Value, imported: &Completion) -> Result<(), String
         .cloned()
         .collect::<BTreeSet<_>>();
     if viewed != expected || viewed.len() != imported.observed_assets.len() {
-        return Err("已看证据编号必须完整、唯一并精确对应本任务".into());
+        return Err("已看证据编号须齐全、唯一且属于本任务".into());
     }
     let reference_ids = task
         .pointer("/packet/aesthetic_references")
@@ -594,7 +594,7 @@ fn validate_completion(task: &Value, imported: &Completion) -> Result<(), String
     if observed_references != reference_ids
         || observed_references.len() != imported.observed_reference_ids.len()
     {
-        return Err("请实际查看所有已选参考，并填写完整且唯一的 observed_reference_ids".into());
+        return Err("查看全部所选参考，填齐 observed_reference_ids，勿重复".into());
     }
     let goals = task
         .pointer("/packet/objectives")
@@ -602,7 +602,7 @@ fn validate_completion(task: &Value, imported: &Completion) -> Result<(), String
         .cloned()
         .unwrap_or_default();
     if !(1..=16).contains(&imported.observations.len()) {
-        return Err("请提供1到16条真实观察，并覆盖全部目标".into());
+        return Err("请填 1 至 16 条观察，覆盖全部目标".into());
     }
     let mut seen = BTreeSet::new();
     let mut pair_states = BTreeMap::new();
@@ -624,7 +624,7 @@ fn validate_completion(task: &Value, imported: &Completion) -> Result<(), String
             .collect::<BTreeSet<_>>();
         let given = o.evidence_ids.iter().cloned().collect::<BTreeSet<_>>();
         if given != required || given.len() != o.evidence_ids.len() {
-            return Err("每个目标必须绑定其完整、唯一证据编号".into());
+            return Err("每项目标须绑定完整且唯一的证据编号".into());
         }
         if !["improved", "unchanged", "worse", "uninspected"].contains(&o.benefit.as_str())
             || !["passed", "failed", "uninspected"].contains(&o.details.as_str())
@@ -636,20 +636,20 @@ fn validate_completion(task: &Value, imported: &Completion) -> Result<(), String
             .get(&o.objective_id)
             .is_some_and(|previous| !failed || !previous)
         {
-            return Err("同一目标只能登记多处不同的失败位置，不能混入通过结论".into());
+            return Err("同一目标可报多处不同问题，不能同时标通过".into());
         }
         if failed {
-            let position = o.issue_rect.ok_or("发现问题时需填写实际瑕疵的原尺寸区域")?;
+            let position = o.issue_rect.ok_or("请按原尺寸填写瑕疵位置")?;
             if !failed_positions.insert((o.objective_id.clone(), position)) {
-                return Err("同一目标的失败位置不能重复登记".into());
+                return Err("同一目标的瑕疵位置不能重复".into());
             }
         } else if o.issue_rect.is_some() {
-            return Err("只有真实失败观察才能填写瑕疵位置".into());
+            return Err("仅失败观察可填瑕疵位置".into());
         }
         pair_states.insert(o.objective_id.clone(), failed);
         seen.insert(o.objective_id.clone());
         if o.benefit_note.trim().chars().count() < 8 || o.details_note.trim().chars().count() < 8 {
-            return Err("请具体说明改善与细节观察，分别至少8个字".into());
+            return Err("改善与细节观察各写至少 8 字".into());
         }
     }
     let required_goals = goals
@@ -657,7 +657,7 @@ fn validate_completion(task: &Value, imported: &Completion) -> Result<(), String
         .map(|g| s(g, "id").to_string())
         .collect::<BTreeSet<_>>();
     if seen != required_goals {
-        return Err("每个目标都需提供真实观察，未查看的目标请明确标为uninspected".into());
+        return Err("逐目标记录观察，未查标 uninspected".into());
     }
     Ok(())
 }

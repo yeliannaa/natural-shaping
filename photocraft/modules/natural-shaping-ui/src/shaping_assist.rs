@@ -96,7 +96,7 @@ impl ShapingAssistPanel {
             "shaping_confirmations":status["shaping_confirmations"]});
         if !self.scope_snapshot.is_null() && self.scope_snapshot != snapshot {
             self.invalidate();
-            self.message = "方案或确认范围已改变，请重新读取并确认当前方案。".into();
+            self.message = "方案或范围已变，请重读并确认。".into();
         }
         self.scope_snapshot = snapshot;
         self.scope = status.clone();
@@ -204,7 +204,7 @@ impl ShapingAssistPanel {
             && r["selected_treatment"]["confirmed"] == true;
         if !valid {
             self.invalidate();
-            self.message = "对照返回时当前方案已变化，旧对照未打开。".into();
+            self.message = "方案已变，旧对照未打开。".into();
             self.error = true;
         }
         Some(valid)
@@ -306,7 +306,7 @@ impl ShapingAssistPanel {
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
         {
-            return Err("批次编号需为 1–48 个英文字母、数字、下划线或连字符。".into());
+            return Err("批次编号限 1 至 48 位字母、数字、下划线或连字符。".into());
         }
         self.clear_variants();
         self.variant_batch = id.into();
@@ -328,7 +328,7 @@ impl ShapingAssistPanel {
         let comparison_pending = self.comparison_pending.take().is_some();
         if self.pending_variant || comparison_pending {
             self.message = format!(
-                "{message}；请检查暂存版本，使用原批次重试。批次：{}",
+                "{message}。请查暂存版，用原批次 {} 重试。",
                 self.variant_batch
             );
         } else {
@@ -352,7 +352,7 @@ impl ShapingAssistPanel {
     }
     fn import_request(&self) -> Result<Value, String> {
         if s(&self.task, "id").is_empty() || s(&self.task, "source_version") != self.base {
-            return Err("先准备本张照片的看图任务，再导入实际观察。".into());
+            return Err("先准备本图任务，再导入观察。".into());
         }
         let draft: Value =
             serde_json::from_str(&self.draft).map_err(|e| format!("建议文件格式无效：{e}"))?;
@@ -360,7 +360,7 @@ impl ShapingAssistPanel {
         let fields = ["composition", "proposals", "preserve_notes"];
         if object.len() != fields.len() || fields.iter().any(|key| !object.contains_key(*key)) {
             return Err(
-                "建议文件只需 composition、proposals、preserve_notes；源图绑定由当前任务提供。"
+                "仅填 composition、proposals、preserve_notes。任务自动关联源图。"
                     .into(),
             );
         }
@@ -380,7 +380,7 @@ impl ShapingAssistPanel {
             || !self.annotation_ready()
             || s(&self.suggestion, "id").is_empty()
         {
-            return Err("请实际查看本轮原图注释、逐项建议和保护说明，再明确确认。".into());
+            return Err("核对原图注释、每项建议和保护说明后再确认。".into());
         }
         let mut q = self.request("shaping_assist_confirm");
         q["suggestion_id"] = self.suggestion["id"].clone();
@@ -407,7 +407,7 @@ impl ShapingAssistPanel {
             && fence != self.fence()
         {
             self.invalidate();
-            self.message = "草稿或源图已变化，请重新准备并查看当前建议。".into();
+            self.message = "草稿或源图已变，请重新准备并查看建议。".into();
             return;
         }
         let r = &response["result"];
@@ -429,7 +429,7 @@ impl ShapingAssistPanel {
                 || plan["automatic_adoption"] != false
             {
                 self.clear_variants();
-                self.message = "多力度结果与当前确认方案不一致，请重新检查。".into();
+                self.message = "力度候选与确认方案不符，请重查。".into();
                 self.error = true;
                 return;
             }
@@ -439,7 +439,7 @@ impl ShapingAssistPanel {
                     || s(&self.variant_result, "status") != "ready_for_visual_review"
                 {
                     self.clear_variants();
-                    self.message = "对照所属的方案或批次已改变，请重新生成。".into();
+                    self.message = "方案或批次已变，请重做对照。".into();
                     self.error = true;
                     return;
                 }
@@ -447,7 +447,7 @@ impl ShapingAssistPanel {
                 q["treatment_id"] = plan["treatment_id"].clone();
                 q["comparison_id"] = self.variant_result["comparison"]["id"].clone();
                 self.comparison_request = Some(q);
-                self.message = "当前方案与批次已复核，正在读取对照。".into();
+                self.message = "方案和批次已复核，正在读取对照。".into();
                 self.error = false;
                 return;
             }
@@ -456,17 +456,17 @@ impl ShapingAssistPanel {
             if op == "shaping_variants_prepare" {
                 self.variant_result = Value::Null;
                 self.message = if self.recovery_mode {
-                    "当前方案检查通过；旧批次的落盘身份将在恢复时由核心核验。".into()
+                    "方案已核验。恢复时核心会核对旧批次文件。".into()
                 } else {
-                    "检查通过：仅按已确认方案缩小力度，尚未生成候选。".into()
+                    "已通过。仅可减弱确认力度，尚未生成。".into()
                 };
             } else {
                 self.variant_result = r.clone();
                 self.error = s(r, "status") != "ready_for_visual_review";
                 self.message = if self.error {
-                    "部分生成或对照失败；已生成版本仍为暂存，可查看下方错误与恢复状态。".into()
+                    "部分生成或对照失败。已有版本保留暂存，见下方错误和恢复状态。".into()
                 } else {
-                    "候选与对照已暂存，等待逐项人工查看和验收，未自动采用。".into()
+                    "候选和对照已暂存。逐项看图验收后再采用。".into()
                 };
             }
             return;
@@ -516,7 +516,7 @@ impl ShapingAssistPanel {
             && (self.recipe != r["linked_recipe"] || !self.scope_allows(&self.recipe))
         {
             self.invalidate();
-            self.message = "确认方案与当前来源或活动范围不一致，请重新读取。".into();
+            self.message = "方案与来源或范围不符，请重读。".into();
             self.error = true;
             return;
         }
@@ -539,9 +539,9 @@ impl ShapingAssistPanel {
         }
         self.error = false;
         self.message = if op == "shaping_assist_confirm" {
-            "本轮方案已确认，可载入联动编辑器调整并预览。"
+            "方案已确认，可在联动编辑器试调。"
         } else {
-            "建议已更新；请查看本张原图注释、目标与保护关系。"
+            "建议已更新。请查原图注释、目标与保护区。"
         }
         .into();
     }
@@ -549,7 +549,7 @@ impl ShapingAssistPanel {
         self.controls = json!({});
         let mut request = None;
         ui.heading("整体美型辅助");
-        ui.label("先看本张构图与姿态，形成可编辑建议；确认原图注释后，再到联动编辑器试调。");
+        ui.label("看构图和姿态，确认原图注释后到联动编辑器试调。");
         if self.project.is_empty() || self.base.is_empty() {
             ui.label("请先打开照片项目。");
             return None;
@@ -583,7 +583,7 @@ impl ShapingAssistPanel {
         if !s(&self.task, "id").is_empty() {
             ui.small(format!("看图任务：{}", s(&self.task, "id")));
             ui.label(
-                "由实际看图执行者给出观察和坐标。先区分机位、姿态与光线，再决定是否需要几何调整。",
+                "看图标出观察与坐标。先辨别机位、姿态和光线，再决定是否改形。",
             );
             ui.horizontal(|ui| {
                 if ui.button("复制看图任务").clicked() {
@@ -650,7 +650,7 @@ impl ShapingAssistPanel {
                     }
                 }
                 ui.small(format!(
-                    "{}个移动点，{}个稳定锚点；完整关联范围已画在原图。",
+                    "移动点 {} · 稳定锚点 {} · 关联区见原图",
                     p["group"]["drags"].as_array().map_or(0, Vec::len),
                     p["group"]["stable_anchors"].as_array().map_or(0, Vec::len)
                 ));
@@ -693,15 +693,15 @@ impl ShapingAssistPanel {
                     self.annotation_seen = true;
                 }
             } else {
-                ui.colored_label(Color32::YELLOW, "本轮图像尚未加载，请重新读取建议。");
+                ui.colored_label(Color32::YELLOW, "本轮图片未加载，请重读建议。");
                 self.annotation_seen = false;
             }
-            ui.small("未精修。蓝色箭头是拟改方向，绿色是完整关联范围，橙色是保护和固定点。");
+            ui.small("草图中蓝箭头示方向，绿框标关联区，橙色标保护和固定点。");
             let dirty = self.draft_dirty();
             if dirty {
                 ui.colored_label(
                     Color32::YELLOW,
-                    "建议内容已修改，先重新导入生成新注释；当前显示的是上次已导入方案。",
+                    "仍显示上次方案。请重导修改稿以更新注释。",
                 );
             }
             let ready = !dirty && self.annotation_seen && self.annotation_ready();
@@ -709,7 +709,7 @@ impl ShapingAssistPanel {
                 ready,
                 egui::Checkbox::new(
                     &mut self.reviewed,
-                    "已查看本张注释与全部建议，确认这轮美型范围",
+                    "已核对注释和全部建议，确认美型范围",
                 ),
             );
             let b = ui.add_enabled(ready && self.reviewed, egui::Button::new("确认本轮方案"));
@@ -736,10 +736,10 @@ impl ShapingAssistPanel {
         }
         ui.separator();
         ui.strong("已确认方案的多力度对照（真人 / Cos）");
-        ui.small("手办不使用美型；100% 是已确认方案的最大力度，不会比确认方案更强。所有候选仅暂存，需人工对照和验收。 ");
+        ui.small("手办不做美型。100% 为确认力度上限。候选先暂存，须人工对照验收。");
         let enabled = self.variants_ready();
         if !enabled {
-            ui.label("先确认当前源图的完整美型方案，再检查和生成候选。");
+            ui.label("先确认本图完整方案，再检查和生成候选。");
         }
         ui.add_enabled_ui(enabled, |ui| {
             let before = self.variant_count;
@@ -777,11 +777,11 @@ impl ShapingAssistPanel {
                 if ui.button("复制批次编号").clicked() { ui.ctx().copy_text(self.variant_batch.clone()); }
             }
             ui.collapsing("恢复已有批次", |ui| {
-                ui.small("扫描项目内已落盘批次，或粘贴编号，并选择原来的候选数量。历史批次的方案、力度和内容待核心核验，不会自动采用。");
+                ui.small("扫描项目或粘贴批次编号，选择原候选数。核心核验旧方案、力度和内容后仍需手动采用。");
                 if ui.button("查找项目内已有批次").clicked() {
                     match Self::discover_batches(&self.project) {
                         Ok(ids) => {
-                            self.message = format!("找到 {} 个批次编号；仅列出文件名，内容仍需核心核验。", ids.len());
+                            self.message = format!("找到 {} 个批次，仅查了文件名。内容待核验。", ids.len());
                             self.discovered_batches = ids;
                             self.error = false;
                         }
@@ -800,7 +800,7 @@ impl ShapingAssistPanel {
                     let id = self.recovery_batch.clone();
                     match self.recover_batch_request(&id) {
                         Ok(q) => {
-                            self.message = "已输入已有批次；落盘内容待核心核验。".into();
+                            self.message = "批次已填，文件待核验。".into();
                             self.error = false;
                             request = Some(q);
                         }
@@ -842,9 +842,9 @@ impl ShapingAssistPanel {
                     ),
                 );
                 ui.label(if self.variant_result["recovery_scan_complete"] == true {
-                    "恢复扫描完成：上列为已找到的暂存版本，可用相同批次重试。"
+                    "已列出暂存版，可用原批次重试。"
                 } else {
-                    "恢复扫描未完成：部分版本状态未确认；请先检查以下恢复错误。"
+                    "扫描未完成，部分版本状态未知。请查下方恢复错误。"
                 });
                 if let Some(errors) = self.variant_result["recovery_errors"].as_array() {
                     for e in errors {
@@ -870,7 +870,7 @@ impl ShapingAssistPanel {
         });
         ui.collapsing("编辑建议内容", |ui| {
             ui.small(
-                "修改后先重新导入，生成新的原图注释再确认。控制点可在载入后的联动编辑器直接调整。",
+                "修改后重导生成注释再确认。控制点可在联动编辑器调整。",
             );
             if ui
                 .add(

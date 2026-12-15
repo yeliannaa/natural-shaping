@@ -241,20 +241,20 @@ impl TreatmentPanel {
             .iter()
             .any(|o| o.target.trim().chars().count() < 8 || o.acceptance.trim().chars().count() < 8)
         {
-            return Err("每个目标需填写至少 8 个字的改善方向和验收依据".into());
+            return Err("每项目标的改善方向和验收依据各写至少 8 字".into());
         }
         if self.objectives.iter().any(|o| {
             matches!(o.kind.as_str(), "face" | "body" | "hand" | "cord" | "prop")
                 && o.linked.is_empty()
         }) {
-            return Err("请给人物或道具目标框出完整关联区域，再生成确认图".into());
+            return Err("先框出人物或道具的完整关联区，再生成确认图".into());
         }
         let mut q = self.request("treatment_prepare");
         q["style"] = json!(self.style);
         q["objectives"] = json!(self.objectives);
         q["guides"] = json!(self.guides);
         if let Some((project, base, sha))=&self.whole_frame_draft {
-            if project!=&self.project || base!=&self.current {return Err("草稿来源已变化；请重新核对当前图片。".into());}
+            if project!=&self.project || base!=&self.current {return Err("草稿来源已变，请重查图片。".into());}
             q["require_no_existing_plan"]=json!(true);
             q["expected_source_sha256"]=json!(sha);
         } else if let Some(path) = profile.filter(|s| !s.is_empty()) {
@@ -275,27 +275,27 @@ impl TreatmentPanel {
         if !scope_ready || self.texture.is_none() {return Err("请先打开当前母版并刷新图片。".into());}
         if !self.treatment.is_null() || !self.objectives.is_empty() || !self.guides.is_empty() || self.start.is_some()
             || !self.label.trim().is_empty() || self.style!="natural" || self.kind!="face" || self.tool!=Tool::Objective {
-            return Err("已有方案或正在编辑草稿，请沿用当前方案流程。".into());
+            return Err("已有方案或草稿，请继续原流程。".into());
         }
         if status["plans"].as_array().is_none_or(|a|!a.is_empty()) || status["treatments"].as_array().is_none_or(|a|!a.is_empty()) {
-            return Err("项目已有方案，请沿用现有方案流程。".into());
+            return Err("请沿用已有方案。".into());
         }
         let image=status["versions"].as_array().and_then(|a|a.iter().find(|v|s(v,"id")==self.current)).map(|v|&v["image"]).ok_or("当前母版信息不可用。")?;
         let width=image["width"].as_u64().filter(|n|*n>0 && *n<=32768).ok_or("当前母版尺寸不可用。")? as u32;
         let height=image["height"].as_u64().filter(|n|*n>0 && *n<=32768).ok_or("当前母版尺寸不可用。")? as u32;
-        if u64::from(width)*u64::from(height)>24_000_000 {return Err("全图光色快捷流程暂限 2400 万像素；请沿用常规方案流程。".into());}
+        if u64::from(width)*u64::from(height)>24_000_000 {return Err("快捷入口限 2400 万像素，请走常规方案。".into());}
         let sha=s(image,"sha256");
         if [width,height]!=self.current_dimensions || [width,height]!=self.dimensions || super::quality::plan_authority(status,&self.project,&self.current,sha).is_none() {
-            return Err("当前母版来源或方案状态不可核验，请刷新项目。".into());
+            return Err("母版或方案不可核验，请刷新项目。".into());
         }
         Ok((width,height,sha.into()))
     }
     fn seed_whole_frame(&mut self, seed:(u32,u32,String)) {
         self.objectives.push(Objective{id:format!("region-{}",self.next_id),label:"全图光色".into(),kind:"canvas".into(),
             target:"根据本图调整全图光色与氛围".into(),rect:[0,0,seed.0 as i32,seed.1 as i32],linked:vec![],protect:vec![],
-            acceptance:"看图检查光色与细节，按需框选硬保护".into()});
+            acceptance:"检查光色和细节，按需框硬保护".into()});
         self.next_id+=1;self.index=0;self.whole_frame_draft=Some((self.project.clone(),self.current.clone(),seed.2));
-        self.message="已建立全图光色草稿；保护区尚未设置，请看图后按需框选，再生成确认图。".into();self.error=false;
+        self.message="已建光色草稿。尚无保护区，请按需框选再生成确认图。".into();self.error=false;
     }
     #[cfg(test)]
     pub(crate) fn test_seed_whole_frame(&mut self,status:&Value) -> Value {
@@ -480,7 +480,7 @@ impl TreatmentPanel {
         }
         if op == "treatment_repair" {
             self.repair = r.clone();
-            self.message = "局部返修任务已准备，可进入局部回贴。".into();
+            self.message = "返修任务已就绪，可局部回贴。".into();
         }
         let new_roles = assets
             .iter()
@@ -528,10 +528,10 @@ impl TreatmentPanel {
             .get(self.index)
             .ok_or("请选择要评审的目标")?;
         if self.benefit != "uninspected" && self.benefit_note.trim().chars().count() < 8 {
-            return Err("请具体描述至少 8 个字的改善或不足".into());
+            return Err("改善或不足至少写 8 字".into());
         }
         if self.details != "uninspected" && self.details_note.trim().chars().count() < 8 {
-            return Err("请具体描述至少 8 个字的结构与细节观察".into());
+            return Err("结构与细节观察至少写 8 字".into());
         }
         if self.benefit != "uninspected" || self.details != "uninspected" {
             let mut comparisons = vec!["baseline"];
@@ -565,7 +565,7 @@ impl TreatmentPanel {
                 }
                 if required.iter().any(|view| !viewed.contains(*view)) {
                     return Err(format!(
-                        "请先查看并确认{}的整体、原尺寸细节、关联区域和已列出的实际问题位置",
+                        "请确认{}的整图、原尺寸细节、关联区和全部问题位置",
                         if comparison == "repair" {
                             "修复前后"
                         } else {
@@ -582,7 +582,7 @@ impl TreatmentPanel {
         q["observations"] = json!([{"version_id":self.candidate,"objective_id":goal.id,"benefit":self.benefit,"details":self.details,"benefit_note":self.benefit_note,"details_note":self.details_note,"evidence_ids":self.ack}]);
         if self.issue_location {
             if !matches!(self.benefit.as_str(), "unchanged" | "worse") && self.details != "failed" {
-                return Err("问题位置仅用于改善不足、变差或需返修的目标".into());
+                return Err("仅改善不足、变差或需返修时标问题位置".into());
             }
             let [x, y, w, h] = self.issue_rect;
             if x < 0
@@ -592,7 +592,7 @@ impl TreatmentPanel {
                 || i64::from(x) + i64::from(w) > i64::from(self.dimensions[0])
                 || i64::from(y) + i64::from(h) > i64::from(self.dimensions[1])
             {
-                return Err("问题位置需在当前候选画幅内，宽高至少 1 px".into());
+                return Err("问题框须在候选内，宽高至少 1 px".into());
             }
             q["observations"][0]["issue_rect"] = json!(self.issue_rect);
         }
@@ -642,7 +642,7 @@ impl TreatmentPanel {
         });
         if self.view == "design" {
             if !self.treatment.is_null() && s(&self.treatment, "source_version") != self.current {
-                ui.label("这份方案使用原来的稳定底图；可继续查看和评审已有候选。");
+                ui.label("方案沿用原底图，可继续查看和评审候选。");
                 if ui.button("从当前版本另建方案").clicked() {
                     self.objectives.clear();
                     self.guides.clear();
@@ -766,7 +766,7 @@ impl TreatmentPanel {
         let b=ui.add_enabled(seed.is_ok(),egui::Button::new("准备全图光色方案"));
         self.controls["whole_frame_seed_rect"]=rect_value(b.rect);
         if b.clicked() && let Ok(seed)=seed.as_ref() {self.seed_whole_frame(seed.clone());}
-        ui.small("新建全图光色草稿；不会自动保护、确认或修图。请看本图并按需框选硬保护，再生成确认图。");
+        ui.small("只建光色草稿。请按需框选硬保护，再生成确认图。不会自动确认或修图。");
         if let Err(reason)=seed {ui.small(reason);}
         ui.horizontal_wrapped(|ui| {
             let picker = egui::ComboBox::from_id_salt("treatment-style")
@@ -824,7 +824,7 @@ impl TreatmentPanel {
                 let b = ui.add(
                     egui::TextEdit::singleline(&mut goal.target)
                         .desired_width(360.0)
-                        .hint_text("例如整体下颌更利落，颈肩保持自然"),
+                        .hint_text("如下颌更利落，颈肩自然"),
                 );
                 self.controls["target_field_rect"] = rect_value(b.rect);
             });
@@ -833,12 +833,12 @@ impl TreatmentPanel {
                 let b = ui.add(
                     egui::TextEdit::singleline(&mut goal.acceptance)
                         .desired_width(650.0)
-                        .hint_text("例如完整脸型协调，眼妆唇妆保留，头颈连接无压缩"),
+                        .hint_text("如眼唇妆保留，脸型协调，头颈无压缩"),
                 );
                 self.controls["acceptance_field_rect"] = rect_value(b.rect);
             });
             ui.small(format!(
-                "关联 {} 处 · 硬保护 {} 处（保护区像素保持原样）",
+                "关联区 {} · 硬保护 {}（像素不变）",
                 goal.linked.len(),
                 goal.protect.len()
             ));
@@ -851,7 +851,7 @@ impl TreatmentPanel {
                 }
             });
         } else {
-            ui.small("先在照片上框出目标，再填写希望改善和验收依据；关联框标完整连接，硬保护框标不可改部分。");
+            ui.small("框目标，写明改善和验收依据。关联框覆盖完整连接，硬保护框标出不可改处。");
         }
         let b = ui.add_enabled(
             !self.objectives.is_empty(),
@@ -1000,7 +1000,7 @@ impl TreatmentPanel {
         };
         if self.tool == Tool::Objective {
             if self.objectives.len() >= 4 {
-                self.aborted("每个方案最多 4 个明确目标，请合并同类目标或拆成下一轮");
+                self.aborted("每个方案最多 4 个目标，请合并或分轮");
                 return;
             }
             self.objectives.push(Objective {
@@ -1029,7 +1029,7 @@ impl TreatmentPanel {
             if target.len() < 3 {
                 target.push(r);
             } else {
-                self.aborted("每个目标最多 3 个关联框和 3 个保护框");
+                self.aborted("每项目标最多 3 个关联框、3 个保护框");
             }
         }
     }
@@ -1055,7 +1055,7 @@ impl TreatmentPanel {
     }
     fn plan_ui(&mut self, ui: &mut egui::Ui, request: &mut Option<Value>) {
         if self.objectives.iter().all(|o|o.protect.is_empty()) {
-            ui.colored_label(Color32::YELLOW,"本方案尚未设置硬保护；请查看本图，按需返回编辑并框选保护区，再决定是否确认。");
+            ui.colored_label(Color32::YELLOW,"尚无硬保护。请看图，按需返回框选，再确认方案。");
         }
         ui.horizontal_wrapped(|ui| {
             ui.strong(
@@ -1295,7 +1295,7 @@ impl TreatmentPanel {
                 let b = ui.add(
                     egui::TextEdit::singleline(&mut self.benefit_note)
                         .desired_width(700.0)
-                        .hint_text("具体描述整体收益或仍需改善的部位"),
+                        .hint_text("写明整体收益或待改部位"),
                 );
                 self.controls["benefit_note_rect"] = rect_value(b.rect);
                 ui.horizontal_wrapped(|ui| {
@@ -1312,7 +1312,7 @@ impl TreatmentPanel {
                 let b = ui.add(
                     egui::TextEdit::singleline(&mut self.details_note)
                         .desired_width(700.0)
-                        .hint_text("具体描述关联结构、保护区域、材质与融合情况"),
+                        .hint_text("记录关联结构、保护区、材质和融合"),
                 );
                 self.controls["details_note_rect"] = rect_value(b.rect);
                 let failed = matches!(self.benefit.as_str(), "unchanged" | "worse")
@@ -1324,7 +1324,7 @@ impl TreatmentPanel {
                     failed,
                     egui::Checkbox::new(
                         &mut self.issue_location,
-                        "问题位于关联部位，指定实际返修位置",
+                        "在关联部位标出返修位置",
                     ),
                 );
                 self.controls["issue_location_checkbox_rect"] = rect_value(b.rect);
@@ -1359,7 +1359,7 @@ impl TreatmentPanel {
                             self.controls[key] = rect_value(b.rect);
                         }
                     });
-                    ui.small("将位置落在所选目标的关联区域内；返修会同时检查该位置和原目标。");
+                    ui.small("位置须在目标关联区内，返修会同时检查该处和原目标。");
                 }
                 let b = ui.button("保存此目标评审");
                 self.controls["record_button_rect"] = rect_value(b.rect);
@@ -1450,7 +1450,7 @@ impl TreatmentPanel {
     }
     fn display(&mut self, ui: &mut egui::Ui, role: &str, native: bool, evidence_id: Option<&str>) {
         let Some((_, texture)) = self.assets.get(role).cloned() else {
-            ui.label("正在载入对应图片，请读取当前方案或候选。");
+            ui.label("正在载图，请读取当前方案或候选。");
             return;
         };
         let height = 720.0 / ui.ctx().pixels_per_point();

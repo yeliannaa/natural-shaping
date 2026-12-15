@@ -2,14 +2,14 @@
 from .errors import WorkflowError
 
 NOTES = {
-    'target_missed': '有必修点未选中，请核对位置和遮挡。',
-    'band_uncovered': '亮带路径未选全，请检查两端和中间。',
+    'target_missed': '必修点漏选，请查位置和遮挡。',
+    'band_uncovered': '亮带未选全，请查两端和中段。',
     'loop_uncovered': '轮廓有未覆盖段，请检查闭合边。',
-    'protected_target': '目标碰到保护区，请核对目标。保留保护区。',
-    'target_residual': '选中位置的细节与同位参考仍有差异。',
-    'band_break': '亮带局部恢复不足，请检查亮度跳变。',
+    'protected_target': '目标触及保护区。保留保护区，复核目标位置。',
+    'target_residual': '细节与同位参考仍有差异。',
+    'band_break': '亮带局部恢复不足，请查亮度跳变。',
     'loop_break': '轮廓仍有断点，请沿完整一圈复核。',
-    'unmeasured': '缺少有效的同位参考或存在透明像素，需人工核实。',
+    'unmeasured': '缺同位参考或含透明像素，需目检。',
 }
 
 
@@ -193,7 +193,7 @@ def registered_crop(probe, report, base, output, reference, origin, effective, o
             l, t, a, b = area['rect']
             if l <= X < l+a and t <= Y < t+b:
                 area['warnings'].append(dict(code='edge_residual', at=[X,Y],
-                    note=f'边缘仍与同位参考有连续差异，请核对羽化与保护范围 ({X}, {Y})。'))
+                    note=f'边缘与参考连续不符，请查羽化和保护范围 ({X}, {Y})。'))
                 screen = probe['screening']
                 screen.update(status='inspect', codes=sorted(set(screen['codes']) | {'edge_residual'}))
                 return

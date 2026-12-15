@@ -26,7 +26,7 @@ const PATCH_STARTS: &[PatchStart] = &[
     PatchStart { label: "反光微调色", kind: "chroma", feather: 2., opacity: 0.5, needs_source: true },
 ];
 
-const DRAFT_PREVIEW_WARNING: &str = "草稿叠图显示自画标记及可能的默认责任区，可能未显示任务强制保护或可编辑范围限制；另存为新蒙版后，请在该已保存蒙版原尺寸检查。";
+const DRAFT_PREVIEW_WARNING: &str = "草稿只显示手绘和部分默认范围，可能漏显强制保护与编辑限制。另存后请按原尺寸查已保存蒙版。";
 
 fn draft_canvas_height(height: u32, pixels_per_point: f32, remaining: f32, editing_protection: bool) -> f32 {
     let ordinary = (height.clamp(240, 1000) as f32 / pixels_per_point.max(0.5))
@@ -294,7 +294,7 @@ impl PatchProbe {
     }
     fn show(&self,ui:&mut egui::Ui)->Option<&'static str>{
         let [x,y,w,h]=self.crop;
-        ui.small(format!("左侧为底图，右侧为试算。原图坐标 ({x}, {y})，{w} × {h} 像素。"));
+        ui.small(format!("左底图，右试算 · 原图 ({x}, {y}) · {w} × {h} 像素"));
         let scale=((ui.available_width()-ui.spacing().item_spacing.x).max(2.)/(2.*w as f32)).min(2.);
         ui.horizontal(|ui|{
             for tx in &self.images {ui.image((tx.id(),vec2(w as f32*scale,h as f32*scale)));}
@@ -305,7 +305,7 @@ impl PatchProbe {
             })
         });
         if incomplete {
-            ui.label("自动检查未覆盖全部区域。请分块复查其余位置和两端。");
+            ui.label("自动检查未覆盖全区。请分块查余下位置和两端。");
         }
         let mut notes=0;
         let mut suggestion=None;
@@ -316,7 +316,7 @@ impl PatchProbe {
             }
         }
         if !self.structure.is_empty() && self.request["registered_review"]!=true {
-            ui.small("已核对标记的覆盖情况。未做同位参考比较，仍需目视检查亮带和纹样。");
+            ui.small("已查标记覆盖，未做同位对照。请目检亮带和纹样。");
         }
         for a in &self.areas {
             for warning in a["warnings"].as_array().into_iter().flatten(){
@@ -338,20 +338,20 @@ impl PatchProbe {
         }
         if notes>5 {ui.label(format!("另有 {} 条提示，建议分块复查。",notes-5));}
         if notes == 0 && !incomplete {
-            ui.small("本次局部检查未发现异常。请目视复核原有细节和连接后再采用。");
+            ui.small("局部未检出异常。采用前核对原细节与接缝。");
         }
         if notes > 0 && self.request["opacity"].as_f64().is_some_and(|v| v > 0.5)
             && self.areas.iter().any(|a| a["warnings"].as_array().is_some_and(|items|
                 items.iter().any(|item| matches!(s(item, "code"), "chroma_spike" | "highlight_drop" | "flat_detail" | "tint_reversal")))) {
-            ui.small("先核对指示位置。确有色块或发乌时，保留选区，将强度降至 50% 再试算。");
+            ui.small("标记处若有色块或发乌，保留选区，降至 50% 再试。");
         }
         match s(&self.request, "repair_kind") {
-            "chroma" => { ui.small("核对最亮处和暗部的交界。出现孤立蓝斑或色块时减小强度。"); }
-            "gloss" | "relight" => { ui.small("沿反光横向看一遍。网孔、皮纹需连续，亮带两端不能突然断开。"); }
-            "sheer" => { ui.small("对照亮带起止点和下方织纹。检查高光是否覆盖褶面，纱孔与接缝有无变化。"); }
-            "fabric_light" => { ui.small("检查亮带两端和透明叠层。若接缝发白，降低强度或退回薄纱模式。"); }
-            "lettering" => { ui.small("逐字核对来源、字心和边界。无提示仍需检查字符。"); }
-            "fine_light" => { ui.small("对照相邻未选中的亮线。小段明显发乌时先降低强度。"); }
+            "chroma" => { ui.small("查明暗交界。出现孤立蓝斑或色块时降低强度。"); }
+            "gloss" | "relight" => { ui.small("沿反光查网孔、皮纹和亮带两端是否连续。"); }
+            "sheer" => { ui.small("查亮带两端、褶面高光和底纹，留意纱孔与接缝。"); }
+            "fabric_light" => { ui.small("查亮带两端和透明叠层。接缝发白时减弱或改用薄纱模式。"); }
+            "lettering" => { ui.small("无提示也要逐字核对来源、字心和边界。"); }
+            "fine_light" => { ui.small("对照未选中的邻线。局部发乌时降低强度。"); }
             _ => {}
         }
         suggestion.and_then(|(kind,label)| ui.button(label).clicked().then_some(kind))
@@ -780,7 +780,7 @@ impl QualityPanel {
         self.clear_review();
         self.preview_version.clear();
         let note=if r["intersects_protection"]==true {"有保护区相交，核对边缘和遮挡。"}
-            else if trace.iter().any(|t| t!="pins" && t!="traced") {"部分路径沿用标记，请检查低对比区域。"}
+            else if trace.iter().any(|t| t!="pins" && t!="traced") {"部分路径沿用标记，请查低对比处。"}
             else if r["route"]=="quick" {"单个小点可直接试算并目视确认。"}
             else {"保存后建议先预查选区遗漏。"};
         Some(format!("已加 {} 笔草稿，尚未保存。{}",expected,note))
@@ -936,7 +936,7 @@ impl QualityPanel {
         if op=="quality_selection_draft" {
             let note=self.accept_selection(&response["result"]);
             self.error=note.is_none();
-            self.message=note.unwrap_or_else(||"未加入笔画，请检查当前草稿、保护区和标记位置。".into());
+            self.message=note.unwrap_or_else(||"未加笔画。请查当前草稿、保护区和标记位置。".into());
             return;
         }
         if op == "quality_coverage_check" {
@@ -945,7 +945,7 @@ impl QualityPanel {
                 self.coverage_notes(&q,&response["result"]).map(|notes| (q,Some(notes)))
             });
             self.error=self.coverage.is_none();
-            self.message=if self.error {"覆盖结果与当前选区或标记不一致，请重新检查。"}
+            self.message=if self.error {"选区或标记已变，请重查覆盖。"}
                 else {"覆盖预查完成，未改动选区。"} .into();
             return;
         }
@@ -954,7 +954,7 @@ impl QualityPanel {
                 .filter(|q| *q==self.probe_binding() && !self.mask_dirty)
                 .and_then(|q| PatchProbe::read(q, &response["result"], self, ctx));
             self.error = self.probe.is_none();
-            self.message = if self.error {"试算结果与当前选区、参数或底图不一致，请重试。"}
+            self.message = if self.error {"选区、参数或底图已变，请重试算。"}
                 else {"试算完成，尚未生成版本。"} .into();
             return;
         }
@@ -980,7 +980,7 @@ impl QualityPanel {
             || s(&r["report"], "id").is_empty()
             || s(&r["report"], "reference_version").is_empty()) {
             self.clear_review();
-            self.aborted("对照结果与当前所选版本不一致或信息缺失，请重新生成对照。");
+            self.aborted("对照版本不符或信息不全，请重做对照。");
             return;
         }
         let locator_asset = assets
@@ -1003,7 +1003,7 @@ impl QualityPanel {
                 }))
         {
             self.clear_source_locator();
-            self.aborted("缩略底图与当前母版不一致，已丢弃；请重新加载。");
+            self.aborted("缩略图与母版不符，已清除。请重载。");
             return;
         }
         if r.get("report").is_some() {
@@ -1043,7 +1043,7 @@ impl QualityPanel {
                 self.personal_loaded = None;
                 self.response = Value::Null;
                 self.error = true;
-                self.message = "个人配方与当前选择不一致，请重新载入。".into();
+                self.message = "配方与选择不符，请重载。".into();
                 return;
             }
             self.preset_label = s(preset, "label").into();
@@ -1153,7 +1153,7 @@ impl QualityPanel {
             self.followup = Some(q);
         } else if self.pipeline == "save" && op == "plan_preview" {
             self.pipeline.clear();
-            self.message = "修改范围已保存，可在“模型与任务”中生成候选。".into();
+            self.message = "范围已保存，可到“模型与任务”生成候选。".into();
         } else {
             self.message = "质量操作完成".into();
         }
@@ -1392,9 +1392,9 @@ impl QualityPanel {
             .id_salt("ns-quality-protection-rect-editor")
             .open(self.pending_protection_example.map(|_| true))
             .show(ui, |ui| {
-                ui.small("仅调整本图未保存草稿中自己画的矩形；改动会更新橙色叠图并需重新保存。已保存蒙版及已确认硬保护不会被改动。");
+                ui.small("仅改本图草稿的手绘矩形。橙色叠图会更新，需重存。已保存蒙版和已确认硬保护不变。");
                 if let Some(index)=self.pending_protection_example {
-                    ui.colored_label(Color32::YELLOW,format!("保护框 {} 等示例不是自动识别。请在本图检查并调整全部保护框，确认前不能生成草图或保存；更改任一标记后需再次检查。",index+1));
+                    ui.colored_label(Color32::YELLOW,format!("保护框 {} 等仅为示例。逐框校准并确认后才能出草图或保存。改标记后须复查。",index+1));
                     let ready=source_bound && self.pending_start.is_none() && self.drawing_start.is_none()
                         && self.active_stroke.is_none() && self.polygon.is_empty();
                     let confirm=ui.add_enabled(ready,egui::Button::new("已检查本图全部示例保护框"));
@@ -1406,7 +1406,7 @@ impl QualityPanel {
                 let mut rows = Vec::new();
                 for (index, label, before) in rects {
                     if !super::protection_rect::valid(before, self.dimensions) {
-                        ui.colored_label(Color32::YELLOW, format!("保护框 {} 的范围无效，不能调整；请重画。", index + 1));
+                        ui.colored_label(Color32::YELLOW, format!("保护框 {} 无效，请重画。", index + 1));
                         continue;
                     }
                     let mut rect = before;
@@ -1607,10 +1607,10 @@ impl QualityPanel {
         }
         let section1=egui::CollapsingHeader::new("1 · 在原片上标出修改与保护范围").default_open(true).show(ui,|ui|{
             if self.plan_authority.is_none() {
-                ui.colored_label(Color32::YELLOW,"方案状态不完整，草图预览已停用；可能存在尚未完成的记录，请刷新状态或检查项目恢复情况。");
+                ui.colored_label(Color32::YELLOW,"方案记录不全，草图预览暂停。请刷新状态或检查项目恢复。");
             }
             if self.saved_snapshot {
-                ui.colored_label(Color32::YELLOW,"当前是已保存蒙版快照，可检查或用于操作；标记并不代表完整栅格，不能在此续画。新建空白草稿不会修改原蒙版。");
+                ui.colored_label(Color32::YELLOW,"已保存蒙版只可查看或使用，标记不含全部像素，无法续画。新建草稿保留原蒙版。");
                 let blank=ui.button("新建空白草稿");
                 self.controls["new_blank_draft"]=json!([blank.rect.min.x,blank.rect.min.y,blank.rect.max.x,blank.rect.max.y]);
                 if blank.clicked(){self.new_blank_draft();}
@@ -1642,18 +1642,18 @@ if ui.button("适合窗口").clicked(){self.zoom=1.0;self.pan=Vec2::ZERO;}ui.add
                         self.registered_candidate=None;
                     }
                 });
-                ui.small("用多边形工具点选目标后另存为验收标记。仅本次会话使用，标记不写入蒙版。");
+                ui.small("用多边形选目标，另存为本会话验收标记。标记不写入蒙版。");
                 let suggestion=self.selection_request();
                 if ui.add_enabled(suggestion.is_some(),egui::Button::new("由标记生成选区草稿")).clicked()
                     && let Some(q)=suggestion {
                     self.selection_pending=Some((self.plan_scope(),q.clone()));
                     request=Some(q);
                 }
-                ui.small("先确认方案，保留保护区，使用 1–96 像素笔刷半径。已有修改笔画时请先撤回。");
+                ui.small("确认方案，撤回已有修改笔画并保留保护区。笔刷半径 1 至 96 像素。");
             }
             self.protection_rect_editor(ui,source_bound);
             });
-            ui.small("左键绘制；中键或“平移”工具拖动。滚轮围绕鼠标缩放。坐标始终为母版像素，橙色保护区优先于所有蓝色修改区。");
+            ui.small("左键画，中键或“平移”拖动，滚轮绕指针缩放。坐标用母版像素。橙色保护优先于蓝色修改。");
             let examples_safe=self.example_protection_indices.is_empty() || (source_bound && self.example_ready());
             if !self.saved_snapshot {ui.colored_label(Color32::YELLOW,DRAFT_PREVIEW_WARNING);}
             if !self.saved_snapshot && self.mask_id.is_empty() && self.polygon.is_empty()
@@ -1672,9 +1672,9 @@ if ui.button("适合窗口").clicked(){self.zoom=1.0;self.pan=Vec2::ZERO;}ui.add
                 {
                     let mut selected = None;
                     if rows.is_empty() {
-                        ui.small("附近未检出连续的高反差长边。仍需检查短笔画与遮挡。");
+                        ui.small("未检出连续高反差长边。请查短笔画和遮挡。");
                     } else {
-                        ui.small("粉线标出可能漏选的窄边。加入草稿后请核对范围，再保存蒙版。");
+                        ui.small("粉线提示窄边漏选。加入草稿后核对再保存。");
                         for (i, hint) in rows.iter().enumerate() {
                             let pixels = hint["extra_pixels"].as_u64().unwrap_or(0);
                             let region = hint["region_index"].as_u64().unwrap_or(0).saturating_add(1);
@@ -1698,8 +1698,8 @@ if ui.selectable_label(self.mask_id==s(mask,"id"),s(mask,"id")).clicked(){self.r
                 self.controls["load_source_locator"]=json!([b.rect.min.x,b.rect.min.y,b.rect.max.x,b.rect.max.y]);
                 if b.clicked(){let mut q=self.request("quality_source_preview");q["max_side"]=json!(2048);request=Some(q);}
             }
-            if self.source_is_locator {ui.colored_label(Color32::YELLOW,"缩略图仅用于范围定位，坐标仍为原图像素；不能用于原尺寸边缘检查。");}
-            if self.source_is_locator && self.source_assumed_srgb {ui.colored_label(Color32::YELLOW,"原图未标注 ICC，定位预览按 sRGB 假定；原始色彩无法确认。");}
+            if self.source_is_locator {ui.colored_label(Color32::YELLOW,"缩略图按原图坐标定位。查边缘请看原尺寸。");}
+            if self.source_is_locator && self.source_assumed_srgb {ui.colored_label(Color32::YELLOW,"缺 ICC，按 sRGB 预览。原色无法确认。");}
             ui.add_enabled_ui(!self.saved_snapshot,|ui|self.canvas(ui,height));
             ui.horizontal_wrapped(|ui|{ui.label("上下文边距");for n in &mut self.padding{ui.add(egui::DragValue::new(n).range(0..=4096));}ui.add(egui::DragValue::new(&mut self.long_edge).range(128..=4096).prefix("输入长边 "));});
             if !self.mask_id.is_empty(){ui.label(format!("蒙版 {}{}",self.mask_id,if self.mask_dirty{"（标记已改，需重新保存）"}else{""}));}
@@ -1713,11 +1713,11 @@ if ui.selectable_label(self.mask_id==s(mask,"id"),s(mask,"id")).clicked(){self.r
                     request=Some(q);
                 }
                 if let Some((_,Some(notes)))=&self.coverage {
-                    if notes.is_empty() {ui.small("已标位置均在选区内。仍需核对边缘和实际回贴效果。");}
+                    if notes.is_empty() {ui.small("标记均在选区内。请查边缘和回贴效果。");}
                     for note in notes {ui.colored_label(Color32::YELLOW,note);}
                 }
             }
-            ui.small("先生成草图、确认计划，再保存区域和准备生成输入。");
+            ui.small("先出草图、确认方案，再保存区域并准备输入。");
             let record_plan=ui.button("记录区域精修计划");
             #[cfg(test)] {self.controls["test_record_plan"]=json!([record_plan.rect.min.x,record_plan.rect.min.y,record_plan.rect.max.x,record_plan.rect.max.y]);}
             if record_plan.clicked(){let mut q=self.request("plan");q["summary"]=json!(if self.preset_prompt.trim().is_empty(){"按责任区草图局部精修，保护标记区域，验收接缝与结构。"}else{&self.preset_prompt});q["risks"]=self.recipe()["risks"].clone();request=Some(q);}
@@ -1767,12 +1767,12 @@ if ui.selectable_label(self.mask_id==s(mask,"id"),s(mask,"id")).clicked(){self.r
                     self.preview_version.clear();
                 }
                 if self.keep_patch_color {
-                    ui.small("跳过色调匹配，保留对齐和向内羽化。适合补回丢失的面料。请检查材质和亮边。");
+                    ui.small("缺面料时跳过调色，保留对齐和内羽化。查材质与亮边。");
                 } else {
-                    ui.small("分区匹配亮度和色调，沿选区内侧柔化。底图材质错误时可保留素材颜色。");
+                    ui.small("分区匹配光色，向内羽化。底图材质有误时可保留素材颜色。");
                     let previous = (self.repair_kind, self.sample_offset);
                     egui::CollapsingHeader::new("按问题选处理方式").show(ui,|ui|{
-                        ui.small("载入起始参数会替换方式、取样偏移、细节框、羽化和强度。保留选区与候选对齐。调光、调色请先选同图候选。");
+                        ui.small("载入会替换方式、取样偏移、细节框、羽化和强度，保留选区与对齐。调光调色请先选同图候选。");
                         ui.horizontal_wrapped(|ui| {
                             for &start in PATCH_STARTS {
                                 let label = format!("{} · {:.0}px · {:.0}%", start.label, start.feather, start.opacity * 100.);
@@ -1782,11 +1782,11 @@ if ui.selectable_label(self.mask_id==s(mask,"id"),s(mask,"id")).clicked(){self.r
                                 }
                             }
                         });
-                        ui.small("孤立去点可直接预览。反光、交叉线或刺绣建议先试算，再看亮度和连接。");
-                        ui.small("平滑底上多出的笔画与孤立暗点可用去散发。发丝跨过衣边时，先试淡化交叉亮丝。");
-                        ui.small("双亮边选合并反光。只调明暗且要留住皮纹，选保纹理调光。");
-                        ui.small("刺绣缺线选线纹与字样，只选受损部分。白线还在但太锐时，选柔化白线。");
-                        ui.small("同图取样需要干净邻区。只改偏色可选仅匹配颜色。");
+                        ui.small("孤立点可直接预览。反光、交叉线和刺绣先试算，查亮度和连接。");
+                        ui.small("平滑底的多余笔画或暗点选「去散发」。发丝跨衣边选「淡化交叉亮丝」。");
+                        ui.small("双亮边选「合并反光」。保留皮纹只改亮度选「保纹理调光」。");
+                        ui.small("刺绣缺线只选破损段，用「线纹与字样」。白线过锐用「柔化白线」。");
+                        ui.small("同图取样选干净邻区。偏色用「仅匹配颜色」。");
                     });
                     ui.horizontal_wrapped(|ui| {
                         for (key, label) in [("", "常规"), ("strand", "去散发"), ("gloss", "合并反光"),
@@ -1798,28 +1798,28 @@ if ui.selectable_label(self.mask_id==s(mask,"id"),s(mask,"id")).clicked(){self.r
                         }
                     });
                     if self.repair_kind == "two_tone" {
-                        ui.small("仅供深底浅纹且明暗分明的图案。沿用候选轮廓和母版配色，需对照原图检查粘连、细线与负形。请勿用于文字保真或署名恢复。");
+                        ui.small("仅限深底高反差浅纹。用候选轮廓、母版配色，对照原图查粘连、细线和负形。勿用于文字保真或署名恢复。");
                     }
                     if self.repair_kind == "sample" {
-                        ui.small("以当前母版为准，输入取样点减去目标点的像素差。忽略外部候选和平移缩放。");
+                        ui.small("填母版上取样点减目标点的像素差。忽略外部候选、平移和缩放。");
                         ui.horizontal(|ui| {
                             ui.add(egui::DragValue::new(&mut self.sample_offset[0]).prefix("X "));
                             ui.add(egui::DragValue::new(&mut self.sample_offset[1]).prefix("Y "));
                         });
                     } else if self.repair_kind == "strand" {
-                        ui.small("仅用于平滑背景上的细散发。沿发丝勾窄选区，从母版周围补底。");
+                        ui.small("仅限平滑背景细散发。沿发丝窄选，用母版邻区补底。");
                     } else if self.repair_kind == "fine_light" {
-                        ui.small("只减弱细亮线，保留交叉关系。刺绣只选碎亮点，避开眼神光和金属轮廓。");
+                        ui.small("减弱细亮线，保留交叉。刺绣只选碎亮点，避开眼神光和金属轮廓。");
                     } else if self.repair_kind == "soft_print" {
-                        ui.small("从母版略微加宽白色印线。检查窄间隙是否粘连。");
+                        ui.small("略加宽母版白线，查窄缝粘连。");
                     } else if self.repair_kind == "relight" {
-                        ui.small("借候选的反光走势，保留母版皮纹。检查反光端点。");
+                        ui.small("借候选反光、留母版皮纹，查亮带两端。");
                     } else if self.repair_kind == "sheer" {
-                        ui.small("只提亮。织纹吻合时按局部亮度恢复，否则只借宽亮带。请复查反光位置、强度和细纱纹路。");
+                        ui.small("只提亮。织纹吻合时恢复局部亮度，否则只借宽亮带。查位置、强度和纱纹。");
                     } else if self.repair_kind == "fabric_light" {
-                        ui.small("仅在两段织纹同时吻合时扩大取样偏移。重画过的织纹只参考大范围亮度，补光偏强，检查折线和亮带末端。");
+                        ui.small("两段织纹都吻合才扩大偏移。重绘处仅借大范围亮度。补光较强，查折线和亮带末端。");
                     } else if self.repair_kind == "lettering" {
-                        ui.small("用同图原署名，保留手动对齐，禁用自动平移和调色。紧贴细笔时外留一像素，从羽化 1 开始逐字核对。");
+                        ui.small("用同图原署名，手动对齐，禁用自动平移和调色。细笔外留 1 像素，羽化从 1 起逐字查。");
                     }
                     if previous != (self.repair_kind, self.sample_offset) {
                         self.detail_mode = false;
@@ -1833,17 +1833,17 @@ if ui.selectable_label(self.mask_id==s(mask,"id"),s(mask,"id")).clicked(){self.r
                         self.preview_version.clear();
                     }
                     if self.detail_mode {
-                        ui.small("留空只融合细节。要修正明确的点或笔画，填入母版坐标，每个框依次为左、上、宽、高。");
+                        ui.small("留空仅融细节。修点或笔画时按母版像素填左、上、宽、高。");
                         let edit = egui::TextEdit::singleline(&mut self.repair_cores)
                             .hint_text("[[100,80,6,5],[128,80,6,5]]");
                         if ui.add(edit).changed() {
                             self.clear_review();
                             self.preview_version.clear();
                         }
-                        ui.small("小框必须位于可编辑区内部，四周留出过渡空间。预览后检查笔画和高光。");
+                        ui.small("小框置于可编辑区内，四周留过渡。预览查笔画和高光。");
                     }
                 }
-                ui.small("手动平移或缩放时保留手动对齐。请复核字迹、遮挡和边界。");
+                ui.small("平移或缩放后保留手动对齐。查字迹、遮挡和边界。");
             } else {
                 ui.checkbox(&mut self.tone_enabled, "边缘亮度与颜色融合");
                 if self.tone_enabled {ui.horizontal_wrapped(|ui|{ui.add(egui::Slider::new(&mut self.tone_strength,0.0..=1.0).text("融合强度"));ui.add(egui::DragValue::new(&mut self.tone_max_shift).range(0.0..=32.0).prefix("单通道最大偏移 "));});}
@@ -1851,7 +1851,7 @@ if ui.selectable_label(self.mask_id==s(mask,"id"),s(mask,"id")).clicked(){self.r
             let bad_focus = self.detail_mode && !self.repair_cores.trim().is_empty()
                 && serde_json::from_str::<Vec<[u32;4]>>(&self.repair_cores).map_or(true, |v|
                     v.is_empty() || v.len() > 128 || v.iter().any(|r| !(1..=256).contains(&r[2]) || !(1..=256).contains(&r[3])));
-            if bad_focus { ui.label("请按示例填写小框，宽高应为 1 到 256 像素。"); }
+            if bad_focus { ui.label("按示例填框，宽高各 1 至 256 像素。"); }
             let local = matches!(self.repair_kind, "strand" | "sample" | "fine_light" | "soft_print");
             let ready = (local || !self.selected_candidate.is_empty())
                 && (self.repair_kind.is_empty() || !self.mask_id.is_empty())
@@ -1874,7 +1874,7 @@ if ui.selectable_label(self.mask_id==s(mask,"id"),s(mask,"id")).clicked(){self.r
             }
             if can_probe && !local && !self.review_tracks.is_empty() {
                 let mut checked=self.registered_candidate.as_ref()==Some(&self.selected_candidate);
-                if ui.checkbox(&mut checked,"素材与底图已逐像素对齐，按原亮度核对细节").changed(){
+                if ui.checkbox(&mut checked,"素材已逐像素对齐，按原亮度核对细节").changed(){
                     self.registered_candidate=checked.then(||self.selected_candidate.clone());
                     self.probe_pending=None;
                 }
@@ -1909,16 +1909,16 @@ if ui.selectable_label(self.mask_id==s(mask,"id"),s(mask,"id")).clicked(){self.r
                 request = Some(self.patch_request());
             }
             if local {
-                ui.small("本图取材，无需外部候选。生成后需看图验收，不自动采用。");
+                ui.small("取材自本图。生成后看图验收，再手动采用。");
             } else {
-                ui.small("只生成待验收版本，不自动采用。选择与当前责任区同一局部任务的候选。对齐和融合均需看图验收。");
+                ui.small("选同一局部任务的候选。回贴后检查对齐和融合，再手动采用。");
             }
             if let Some(d)=self.response.pointer("/result/diagnostics"){
                 if let Some(total) = d.pointer("/effect/warnings").and_then(Value::as_u64) {
                     if total > 0 {
-                        ui.label(format!("{total} 个区域变化很弱、未变化或无法测量。请检查目标是否仍在。"));
+                        ui.label(format!("{total} 区变化弱、无变化或无法测量。请查目标是否仍在。"));
                     } else {
-                        ui.small("选区有可见像素变化。请核对目标、纹理与接缝。");
+                        ui.small("选区像素已变，请核对目标、纹理和接缝。");
                     }
                 }
                 let before=d.get("seam_before").and_then(Value::as_f64).unwrap_or(0.0);
@@ -1926,10 +1926,10 @@ if ui.selectable_label(self.mask_id==s(mask,"id"),s(mask,"id")).clicked(){self.r
                 if let Some(local) = d.get("adaptive") {
                     let count = local["components"].as_array().map_or(0, Vec::len);
                     let moved = local["translated"].as_u64().unwrap_or(0);
-                    ui.label(format!("局部融合 {count} 区，其中 {moved} 区自动平移。其余沿用输入位置。"));
+                    ui.label(format!("融合 {count} 区，自动平移 {moved} 区，其余留在原位。"));
                 }
                 ui.label(format!("候选边界像素差异：{before:.2} → {after:.2}"));
-                ui.small("比较候选融合前后的责任区内缘；计算发生在羽化与回贴强度之前。");
+                ui.small("对照融合前后的选区内缘。测量早于羽化和强度调整。");
                 if let Some(count)=self.response.pointer("/result/report/metrics/changed_pixels").and_then(Value::as_u64){ui.label(format!("本轮改变像素数：{count}"));}
                 egui::CollapsingHeader::new("详细参数").show(ui,|ui|{ui.monospace(serde_json::to_string_pretty(d).unwrap_or_default());});
             }
@@ -2122,7 +2122,7 @@ if ui.selectable_label(self.mask_id==s(mask,"id"),s(mask,"id")).clicked(){self.r
                             }
                         });
                         if s(&issue, "version_id") != self.base {
-                            ui.small("需先将该问题所属版本设为母版，再准备返修任务。");
+                            ui.small("先将问题所在版本设为母版，再准备返修。");
                         }
                     });
                 }
@@ -2173,7 +2173,7 @@ if ui.selectable_label(self.mask_id==s(mask,"id"),s(mask,"id")).clicked(){self.r
                     request = Some(q);
                 }
             });
-            if self.local_task_draft {ui.small("当前是个人或组合草稿；请在上方使用‘记录区域精修计划’，不会套用其他已保存配方。");}
+            if self.local_task_draft {ui.small("个人或组合草稿请用“记录区域精修计划”。不会套用其他已保存配方。");}
             ui.horizontal_wrapped(|ui| {
                 ui.label("预设标识");
                 ui.text_edit_singleline(&mut self.preset_id);
@@ -2220,8 +2220,8 @@ if ui.selectable_label(self.mask_id==s(mask,"id"),s(mask,"id")).clicked(){self.r
             }
             ui.separator();
             ui.strong("跨项目个人基础配方");
-            ui.small("保存提示词、保护说明和回贴参数；不包含光色参数或完整流程。不复用旧图位移、蒙版或坐标。");
-            ui.small("真人与手办分开保留当前表单草稿；切换类别会恢复各自草稿。草稿需保存后才可跨项目使用。");
+            ui.small("仅存提示词、保护说明和回贴参数。光色、旧位移、蒙版和坐标不随配方保存。");
+            ui.small("真人与手办分别保留草稿，切换时恢复。跨项目使用前先保存。");
             ui.horizontal_wrapped(|ui| {
                 if ui.selectable_label(self.personal_subject_kind == "portrait", "真人／Cos").clicked() {
                     self.switch_personal_subject("portrait");
@@ -2231,7 +2231,7 @@ if ui.selectable_label(self.mask_id==s(mask,"id"),s(mask,"id")).clicked(){self.r
                 }
             });
             if self.personal_subject_kind == "figurine" {
-                ui.small("手办：不变形，不含旧图坐标；仅作已选任务与回贴的基础配方。");
+                ui.small("手办配方仅用于所选任务和回贴，不变形、不带旧坐标。");
             }
             let presets = self.state.get("personal_presets").and_then(Value::as_array).cloned().unwrap_or_default();
             ui.horizontal_wrapped(|ui| {
@@ -2589,7 +2589,7 @@ if ui.selectable_label(self.mask_id==s(mask,"id"),s(mask,"id")).clicked(){self.r
             self.controls["comparison_provenance"] = json!({"text": versions, "same_version": same});
             ui.small(versions);
             if same {
-                ui.colored_label(Color32::YELLOW, "参照和待验收是同一版本，对照不会显示版本之间的变化；请改选待验收版本或重新生成适用对照。");
+                ui.colored_label(Color32::YELLOW, "参照与待验收为同版。请换待验收版本或重做对照。");
             }
         }
         let crop_count = self
@@ -2624,12 +2624,12 @@ if ui.selectable_label(self.mask_id==s(mask,"id"),s(mask,"id")).clicked(){self.r
             .find(|(r, _, _)| r == &after_role)
             .map(|(_, _, t)| t);
         let (Some(before), Some(after)) = (before, after) else {
-            ui.small("运行复核后，在固定高度窗口查看全图和原尺寸裁片。");
+            ui.small("复核后查看整图和原尺寸裁片。");
             return;
         };
         if self.compare_mode == "切换" {
             if before.size() != after.size() {
-                ui.small("修前和修后尺寸不一致，不能在同画布切换；请重新生成对照。");
+                ui.small("前后尺寸不同，无法同画布切换。请重做对照。");
                 return;
             }
             ui.horizontal(|ui| {
@@ -2642,7 +2642,7 @@ if ui.selectable_label(self.mask_id==s(mask,"id"),s(mask,"id")).clicked(){self.r
                 }
                 ui.label(if self.compare_show_before { "修前（参照）" } else { "修后（待验收）" });
             });
-            ui.small("画布同位置切换；全图预览尚未验证完整色彩管理，请结合原图检查色调。 ");
+            ui.small("同位置切换。预览色彩管理仍待验证，请对照原图查色调。");
         }
         let h = height.clamp(240, 1000) as f32 / ui.ctx().pixels_per_point().max(0.5);
         let width = ui.available_width().max(120.0);

@@ -156,7 +156,7 @@ impl OneClick {
         if let Some(plan) = &self.prepared {
             ui.label(format!("已按草图裁切 {} × {}，原图裁框 {}",
                 plan["dimensions"][0], plan["dimensions"][1], plan["crop"]));
-            ui.label("将裁片与提示词交给当前会话的 Image。请先核对候选与原片对位。");
+            ui.label("将裁片和提示词交给本会话的 Image。回贴前核对候选与原片。");
             ui.monospace(plan["input"].as_str().unwrap_or_default());
             if ui.button("复制修图提示词").clicked() {
                 ui.ctx().copy_text(plan["prompt"].as_str().unwrap_or_default().to_owned());
@@ -164,7 +164,7 @@ impl OneClick {
             let photos = ["jpg", "jpeg", "png", "webp"];
             let mut changed = pick_file(ui, "整图候选", &mut self.candidate, &photos);
             changed |= pick_file(ui, "可选灰度蒙版", &mut self.mask, &["png"]);
-            ui.small("白色采用候选，黑色还原原片。留空时采用整幅候选，方案的硬保护始终生效。");
+            ui.small("白用候选，黑留原片。留空用整幅候选，方案硬保护始终优先。");
             changed |= ui.add(egui::Slider::new(&mut self.feather, 0..=256).text("向内羽化 px")).changed();
             if changed {
                 self.job = None;
@@ -182,7 +182,7 @@ impl OneClick {
                 self.reset_plan();
             }
         } else {
-            ui.label("使用已经确认的草图和方案。这里按原图像素裁切，不会自动上传或调用模型。");
+            ui.label("按已确认草图和方案在本机裁原图，不上传、不调用模型。");
             let photos = ["jpg", "jpeg", "png", "webp"];
             let mut changed = pick_file(ui, "原片", &mut self.source, &photos);
             changed |= pick_file(ui, "草图", &mut self.sketch, &photos);
@@ -233,9 +233,9 @@ impl OneClick {
                 ui.label(note);
             }
             if self.background.is_some() {
-                ui.small("光色预览已就绪，正在后台检查局部候选。");
+                ui.small("光色可预览，正在检查局部候选。");
             } else if self.repair_failed {
-                ui.small("局部候选未通过校验，首版光色仍可使用。");
+                ui.small("局部校验失败，可用首版光色。");
             }
             if let Some(path) = &self.saved {
                 ui.small(format!("已另存到 {path}"));
@@ -274,7 +274,7 @@ impl OneClick {
                 return None;
             }
             if result["comparison_sha256"].as_object().is_none_or(|pages| pages.len() < 2) {
-                ui.small("部分对照未生成，预览仍可打开和另存。");
+                ui.small("部分对照缺失，预览可打开和另存。");
             }
             self.review.toolbar(ui, &mut self.controls, image, result, "局部");
             self.review.show(ui, &mut self.controls);
@@ -297,7 +297,7 @@ impl OneClick {
         let instruction = ui.add(egui::TextEdit::singleline(&mut self.instruction)
             .hint_text("选填，例如「冷一点，脸提亮，妆发别动」").char_limit(300).desired_width(530.0));
         self.controls["instruction"] = coordinates(instruction.rect);
-        ui.small("Codex 分析本图的缩略图。需要局部修复时，Image 只接收对应裁片。");
+        ui.small("Codex 分析缩略图。需要局部修复时，仅将裁片发给 Image。");
         ui.horizontal_wrapped(|ui| {
             let run = ui.add_enabled(Path::new(self.source.trim()).is_absolute(), egui::Button::new("生成预览"));
             self.controls["generate"] = coordinates(run.rect);

@@ -189,7 +189,7 @@ impl Default for HarmonyPanel {
             strategy_candidate: String::new(),
             strategy_parameters: zero_tones(),
             result_comparison: String::new(),
-            cancel_reason: "本轮未获得可用候选，取消并保留问题待后续处理".into(),
+            cancel_reason: "无可用候选，取消本轮并保留问题".into(),
             strategy_finished: false,
             staged_version: String::new(),
             assets: BTreeMap::new(),
@@ -340,17 +340,17 @@ impl HarmonyPanel {
         self.fast_copy=scope_ready.then(||fast.clone());
     }
     fn fast_copy_parameters(&self) -> Result<Value, &'static str> {
-        if self.lighting_templates.guide_active() {return Err("请先完成或取消当前分区画区引导，再复制全局数值。");}
-        let fast=self.fast_copy.as_ref().ok_or("请选中当前母版并等待当前操作完成；来源未验证或已变化时，请刷新项目并重新载入常用起点。")?;
+        if self.lighting_templates.guide_active() {return Err("先完成或取消分区引导，再复制全局值。");}
+        let fast=self.fast_copy.as_ref().ok_or("选当前母版，等操作完成。来源不明或已变时刷新项目，重载常用起点。")?;
         if self.project.is_empty() || self.base.is_empty() || s(fast,"project")!=self.project || s(fast,"expected_version")!=self.base || s(fast,"kind")!="tone" {
-            return Err("请先在当前母版的快速调参中选择光色。");
+            return Err("在当前母版的快速调参中选光色。");
         }
         if !matches!(s(fast,"subject_kind"),"portrait"|"figurine") || s(fast,"subject_kind")!=self.lighting_templates.subject() {
-            return Err("请在分区光色参数模板中，将真人／手办类别切换为与快速调参一致。");
+            return Err("分区模板与快速调参须选同类主体（真人或手办）。");
         }
         let parameters=&fast["adjustments"];
         if !parameters.as_object().is_some_and(|o|o.len()==TONES.len() && TONES.iter().all(|(key,_,_,_)|o.contains_key(*key))) || check_tones(parameters).is_err() || check_tones(&self.global).is_err() {
-            return Err("快速调参或本面板光色数值无效，请检查后重试。");
+            return Err("请检查快速调参与此处的光色值。");
         }
         Ok(parameters.clone())
     }
@@ -358,7 +358,7 @@ impl HarmonyPanel {
         let parameters=self.fast_copy_parameters()?;
         let changed=TONES.iter().any(|(key,_,_,_)|self.global.get(*key).and_then(Value::as_f64).unwrap_or(0.0)!=parameters[*key].as_f64().unwrap_or(0.0));
         if changed {self.global=parameters;self.invalidate_pixels();}
-        self.message=if changed {"已复制快速调参七项数值到本面板全局；尚未修改照片。"} else {"本面板全局数值与快速调参相同；预览保留。"}.into();
+        self.message=if changed {"已将七项光色复制到全局，照片未改。"} else {"两处全局值相同，保留预览。"}.into();
         self.error=false;
         Ok(changed)
     }
@@ -428,7 +428,7 @@ impl HarmonyPanel {
     fn lighting_request(&self) -> Result<Value, String> {
         if self.treatment["confirmed"] != true || s(&self.treatment, "source_version") != self.base
         {
-            return Err("请先读取并确认当前底图的全图方案。".into());
+            return Err("先确认当前底图的全图方案。".into());
         }
         check_tones(&self.global)?;
         let zones = validate_zones(&self.zones, self.dimensions)?;
@@ -455,7 +455,7 @@ impl HarmonyPanel {
                 .iter()
                 .any(|(id, _)| id == &self.selective_mask)
         {
-            return Err("请选择当前母版上已保存的责任蒙版。".into());
+            return Err("选当前母版已保存的责任蒙版。".into());
         }
         let mut q = self.request("selective_color_preview");
         q["mask_id"] = json!(self.selective_mask);
@@ -486,7 +486,7 @@ impl HarmonyPanel {
         q["detail_regions"] = validate_regions(&self.regions, self.dimensions)?;
         if !self.repair_alignment_job.is_empty() {
             if self.repair_alignment_mask.is_empty() {
-                return Err("返修对齐缺少本轮保护蒙版，请重新准备。".into());
+                return Err("缺本轮保护蒙版，请重做对齐准备。".into());
             }
             q["mask_id"] = json!(self.repair_alignment_mask);
         } else if !self.mask.is_empty() {
@@ -498,13 +498,13 @@ impl HarmonyPanel {
         if self.registration["applicable"] != true
             || s(&self.registration, "source_version") != self.base
         {
-            return Err("请先取得当前候选可用的对齐建议。".into());
+            return Err("先获取当前候选的对齐建议。".into());
         }
         if !self.repair_alignment_job.is_empty()
             && (s(&self.registration, "job_id") != self.repair_alignment_job
                 || s(&self.registration, "mask_id") != self.repair_alignment_mask)
         {
-            return Err("该对齐建议不属于当前返修任务和保护范围。".into());
+            return Err("对齐建议与本轮任务或保护范围不符。".into());
         }
         let mut q = self.request("registration_preview");
         q["registration_id"] = self.registration["id"].clone();
@@ -534,7 +534,7 @@ impl HarmonyPanel {
             || s(&self.strategy, "job_id").is_empty()
             || s(&self.strategy, "mask_id").is_empty()
         {
-            return Err("请先准备带明确任务和保护范围的锚点返修。".into());
+            return Err("先建锚点返修任务，标明保护范围。".into());
         }
         self.repair_alignment_job = s(&self.strategy, "job_id").into();
         self.repair_alignment_mask = s(&self.strategy, "mask_id").into();
@@ -555,7 +555,7 @@ impl HarmonyPanel {
         .iter()
         .any(|v| v.trim().is_empty())
         {
-            return Err("请选择实际失败评审、版本、目标与具体问题。".into());
+            return Err("选失败评审、版本、目标和具体问题。".into());
         }
         let mut q = self.request(op);
         for (key, value) in [
@@ -576,7 +576,7 @@ impl HarmonyPanel {
                     == Some(true)
             {
                 return Err(
-                    "请选择允许的返修方法；被停止的同路试修需先更换方法或回查稳定源。".into(),
+                    "请选择可用方法。当前路线已停止时，先换方法或回查底图。".into(),
                 );
             }
             q["strategy_id"] = json!(self.choice);
@@ -592,7 +592,7 @@ impl HarmonyPanel {
         match op {
             "repair_strategy_cancel" => {
                 if self.strategy_finished || self.cancel_reason.trim().chars().count() < 8 {
-                    return Err("仅能取消未登记结果的轮次，并填写具体原因。".into());
+                    return Err("只可取消未登记结果的轮次。请填写原因。".into());
                 }
                 q["reason"] = json!(self.cancel_reason.trim());
             }
@@ -610,7 +610,7 @@ impl HarmonyPanel {
             }
             "repair_strategy_record" => {
                 if self.staged_version.is_empty() || self.result_comparison.is_empty() {
-                    return Err("请先完成暂存版的实际看图评审，再选择对应评审登记。".into());
+                    return Err("先看图评审暂存版，再选对应评审登记。".into());
                 }
                 q["version_id"] = json!(self.staged_version);
                 q["comparison_id"] = json!(self.result_comparison);
@@ -764,7 +764,7 @@ impl HarmonyPanel {
             self.assets.insert(role, (p.path, tex));
         }
         if handles_response(op) {
-            self.message = "已更新；暂存版请检查全图、妆造和连接细节后再采用。".into();
+            self.message = "采用暂存版前检查整图、妆造和接缝。".into();
             self.error = false;
         }
     }
@@ -848,12 +848,12 @@ impl HarmonyPanel {
         if let Some(q)=q { *request=Some(q); }
         ui.strong("一轮协调全图与分区增量");
         let copy_ready=self.fast_copy_parameters();
-        let button=ui.add_enabled(copy_ready.is_ok() && request.is_none(),egui::Button::new("将快速调参七项数值复制到本光色面板（替换全局）"));
+        let button=ui.add_enabled(copy_ready.is_ok() && request.is_none(),egui::Button::new("用快速调参替换全局七项光色"));
         self.controls["copy_fast_tones_rect"]=rect(button.rect);
         if button.clicked() {let _=self.copy_fast_tones();}
-        ui.small("只复制七项全局数值，不复制快速调参的查看范围、蒙版或保护，也不修改照片。处理范围和路径不同，画面需重新检查。");
+        ui.small("只复制数值，保留本图和范围设置。蒙版与保护不随参数复制，请重新检查效果。");
         if let Err(reason)=copy_ready {ui.small(reason);}
-        ui.label("全局参数先作用，再叠加脸、颈、手、服装和背景的分区增量。保色度只约束分区调色。");
+        ui.label("先调全局，再叠加脸、颈、手、服装和背景增量。保色度仅限分区。");
         ui.horizontal_wrapped(|ui| {
             let b = ui.button("读取当前确认方案");
             self.controls["treatment_load_rect"] = rect(b.rect);
@@ -900,7 +900,7 @@ impl HarmonyPanel {
         changed |= tones_ui(ui, &mut self.global, "全局", &mut self.controls);
         ui.separator();
         ui.strong("分区增量");
-        ui.small("每个区域单独调整光色；坐标均为原图像素。责任蒙版需先在质量与返修中保存，同一母版的蒙版才能使用。默认不修改几何。");
+        ui.small("坐标用原图像素。在质量与返修中保存同母版的责任蒙版。默认保留几何。");
         changed |= zones_editor_ui(
             ui,
             &mut self.zones,
@@ -914,7 +914,7 @@ impl HarmonyPanel {
             .id_salt("harmony-zones-json")
             .show(ui, |ui| {
                 ui.small(
-                    "保留原有 JSON 方式；结构编辑和本输入共用同一份数据。格式无效时先修正此处。",
+                    "与分区编辑共用数据，格式错误请在此修正。",
                 );
                 let b = ui.add(
                     egui::TextEdit::multiline(&mut self.zones)
@@ -928,8 +928,8 @@ impl HarmonyPanel {
         let material_section = egui::CollapsingHeader::new("妆容与材质软保护（可选）")
             .id_salt("harmony-material-protection")
             .show(ui, |ui| {
-                ui.label("以当前底图为参照，提亮同时保留唇妆颜色和原尺寸纹理。坐标需要按照片校正。");
-                ui.small("color_preservation 保源色度；texture_preservation 保亮度细节；texture_radius 是原图像素半径。纹理也包含噪声，原图噪点多时降低纹理力度。");
+                ui.label("提亮保留唇色和纹理。请按底图校准坐标。");
+                ui.small("color_preservation 保色度，texture_preservation 保亮度细节，texture_radius 用原图像素。噪点多时减弱纹理。");
                 ui.horizontal_wrapped(|ui| {
                     let b = ui.small_button("填入坐标格式示例");
                     self.controls["material_example_rect"] = rect(b.rect);
@@ -948,7 +948,7 @@ impl HarmonyPanel {
                     .font(egui::TextStyle::Monospace).desired_width(f32::INFINITY).desired_rows(5));
                 self.controls["material_zones_rect"] = rect(b.rect);
                 changed |= b.changed();
-                ui.small("空数组关闭。示例位置不代表自动识别；完整冻结区仍以确认方案中的硬保护为准。");
+                ui.small("空数组关闭。示例需手动定位，完全冻结以方案硬保护为准。");
             });
         self.controls["material_section_rect"] = rect(material_section.header_response.rect);
         let mut mask_changed = false;
@@ -1007,7 +1007,7 @@ impl HarmonyPanel {
                 }
             });
         }
-        ui.small("硬保护区域与透明像素沿用当前方案。预览不会自动采用，也不会改变人物几何。");
+        ui.small("沿用方案硬保护和透明区。预览不改几何，需手动采用。");
     }
     fn selective_color_ui(
         &mut self,
@@ -1016,16 +1016,16 @@ impl HarmonyPanel {
         request: &mut Option<Value>,
     ) {
         ui.strong("蒙版内调色");
-        ui.label("先在质量与返修中保存当前母版的责任蒙版，标记要保护的区域。");
+        ui.label("先在质量与返修标出保护区，保存当前母版的责任蒙版。");
         let previous_mode = self.use_hsl;
         ui.horizontal_wrapped(|ui| {
             ui.selectable_value(&mut self.use_hsl, false, "暖色压低");
             ui.selectable_value(&mut self.use_hsl, true, "色相 / 饱和度 / 明度");
         });
         if self.use_hsl {
-            ui.small("蒙版内所有颜色都会调整。精修道具时注意避开手指、标志与反光。");
+            ui.small("蒙版内所有颜色都会变，注意避开手指、标志和反光。");
         } else {
-            ui.colored_label(Color32::YELLOW, "相近颜色的皮肤和金饰也可能受影响，请检查蒙版边界。");
+            ui.colored_label(Color32::YELLOW, "查边界，避免误调近色皮肤和金饰。");
         }
         let masks = current_scope_masks(status, &self.base);
         let before = self.selective_mask.clone();
@@ -1052,7 +1052,7 @@ impl HarmonyPanel {
             ui.small("当前母版没有已保存的责任蒙版。");
         }
         if !before.is_empty() && !masks.iter().any(|(id, _)| id == &before) {
-            ui.colored_label(Color32::LIGHT_RED, "所选蒙版不属于当前母版，请重新选择。");
+            ui.colored_label(Color32::LIGHT_RED, "请重选当前母版的蒙版。");
         }
         if self.use_hsl {
             for (i, label) in ["色相 °", "饱和度", "明度"].iter().enumerate() {
@@ -1092,7 +1092,7 @@ impl HarmonyPanel {
                 Err(e) => self.aborted(&e),
             }
         }
-        ui.small("仅生成可回退的暂存版，不自动采用；请比较原图、完整画面和原尺寸局部。");
+        ui.small("暂存后对照原图、整图和原尺寸局部，再决定是否采用。");
     }
     fn alignment_ui(
         &mut self,
@@ -1101,8 +1101,8 @@ impl HarmonyPanel {
         selected_version: &str,
         request: &mut Option<Value>,
     ) {
-        ui.strong("用保留锚点校准候选，检查实际回贴边界");
-        ui.small("source 是原图原尺寸坐标；candidate 是候选文件实际像素坐标。至少3个非共线保留锚点；美型允许变化点标 authorized_change。");
+        ui.strong("用保留锚点对齐，检查回贴边界");
+        ui.small("source 用原图像素，candidate 用候选像素。至少 3 个不共线保留点，可变点标 authorized_change。");
         if !self.repair_alignment_job.is_empty() {
             ui.small(format!(
                 "当前返修任务 {} · 保护蒙版 {}",
@@ -1132,7 +1132,7 @@ impl HarmonyPanel {
         );
         self.controls["anchors_rect"] = rect(b.rect);
         let mut changed = b.changed() || old != self.candidate;
-        ui.label("细节检查区（preserve 检查细节，authorized_change 允许设计变化）");
+        ui.label("细节区（preserve 保留，authorized_change 允许变化）");
         let b = ui.add(
             egui::TextEdit::multiline(&mut self.regions)
                 .font(egui::TextStyle::Monospace)
@@ -1221,10 +1221,10 @@ impl HarmonyPanel {
                 Err(e) => self.aborted(&e),
             }
         }
-        ui.small("风险是检查线索；不把合理美型差异直接判为失败。对齐和融合均先暂存。");
+        ui.small("风险提示供复核，允许设计内的变化。对齐与融合先暂存。");
     }
     fn strategy_ui(&mut self, ui: &mut egui::Ui, status: &Value, request: &mut Option<Value>) {
-        ui.strong("失败原因决定下一步，减少同路重复尝试");
+        ui.strong("按失败原因选下一步");
         let mut changed = false;
         ui.horizontal_wrapped(|ui| {
             ui.label("当前版已有问题");
@@ -1362,7 +1362,7 @@ impl HarmonyPanel {
                 .inner;
             self.controls[format!("strategy_option_{}_rect", s(strategy, "id"))] = rect(b.rect);
             if strategy["blocked"] == true {
-                ui.small("本方法连续两轮未改善，请回查稳定源并更换方法。");
+                ui.small("连续两轮无改善，请回查底图并换方法。");
             }
             if self.choice == s(strategy, "id") {
                 ui.label(s(strategy, "guidance"));
@@ -1423,14 +1423,14 @@ impl HarmonyPanel {
                     }
                 }
             } else if s(&self.strategy, "method") == "registration" {
-                ui.label("本轮先使用对齐与接缝预检页，显式指定保留锚点；不把未配准候选直接回贴。");
+                ui.label("先在对齐与接缝预检页标保留锚点，对齐后再回贴。");
                 if ui.button("打开锚点对齐").clicked()
                     && let Err(e) = self.start_strategy_alignment()
                 {
                     self.aborted(&e);
                 }
             } else {
-                ui.small("生成路线沿用模型与任务页的显式提交；完成后只选择本轮job候选。");
+                ui.small("在模型与任务页提交。完成后只选本轮 job 候选。");
                 if ui.button("打开模型与任务").clicked() {
                     self.navigate = Some("models".into());
                 }
@@ -1501,7 +1501,7 @@ impl HarmonyPanel {
                 self.navigate = Some("treatment".into());
             }
         });
-        ui.small("只读取已记录的真实复核结果。连续无改善时停止同路重试，回查稳定源或换方法。");
+        ui.small("以复核记录为准。连续无改善时暂停此法，回查底图或换方法。");
     }
     fn full_comparison_ui(&mut self, ui: &mut egui::Ui) {
         ui.horizontal_wrapped(|ui| {
@@ -1525,7 +1525,7 @@ impl HarmonyPanel {
                     self.navigate = Some("review".into());
                 } else {
                     self.clear_review_handoff();
-                    self.message = "当前对照来源不可核验，请刷新项目后重新打开对照。".into();
+                    self.message = "对照来源不可核验。刷新项目后重开对照。".into();
                     self.error = true;
                 }
             }
@@ -1534,10 +1534,10 @@ impl HarmonyPanel {
             ui.colored_label(Color32::LIGHT_RED, &self.message);
         }
         ui.small(format!(
-            "参照当前底图 {} · 暂存 {} · 全图限高720物理像素",
+            "底图 {} · 暂存 {} · 整图限高 720 物理像素",
             self.base, self.preview_version
         ));
-        ui.small("处理前是本步输入，不一定是相机原片；按钮在同一画布切换处理前后。滑杆可查看叠图。");
+        ui.small("处理前显示本步输入，可能已有修改。按钮切换前后，滑杆看叠图。");
         let (Some(a), Some(b)) = (&self.full_before, &self.full_after) else {
             ui.label("正在准备完整对照，请稍候。");
             return;
@@ -1556,7 +1556,7 @@ impl HarmonyPanel {
             uv,
             Color32::WHITE.gamma_multiply(self.full_blend),
         );
-        ui.small("完整看脸身与背景协调；返回后逐处检查原尺寸风险。尚未采用为母版。");
+        ui.small("先看脸、身体与背景，再返回查原尺寸细节。暂存版尚未采用。");
     }
     fn preflight_ui(&mut self, ui: &mut egui::Ui) {
         ui.strong("原尺寸风险与细节");
@@ -1567,7 +1567,7 @@ impl HarmonyPanel {
             .cloned()
             .unwrap_or_default();
         if risks.is_empty() {
-            ui.label("未发现自动风险线索；仍需查看妆造、连接和全图协调。");
+            ui.label("未检出风险。仍需查妆造、接缝和整体协调。");
         }
         for risk in &risks {
             let note = if s(risk, "label").is_empty() {
@@ -1806,7 +1806,7 @@ fn zones_editor_ui(
     let Ok(mut zones) = editable_zones(text) else {
         ui.colored_label(
             Color32::LIGHT_RED,
-            "分区数据暂时无法显示。请在下方高级 JSON 中修正格式，原数据不会被清空。",
+            "分区无法显示。请修正下方高级 JSON，原数据已保留。",
         );
         return false;
     };
@@ -1820,7 +1820,7 @@ fn zones_editor_ui(
     if add.clicked() && append_empty_zone(&mut zones) {
         changed = true;
     }
-    ui.small("新增分区从左上角 1×1 像素开始，请按本张照片设置范围；不会自动识别主体。");
+    ui.small("新分区从左上角 1×1 像素起，请手动定位。");
     let mut remove = None;
     for (index, zone) in zones.iter_mut().enumerate() {
         ui.push_id(("harmony-zone", index), |ui| {
@@ -1900,14 +1900,14 @@ fn zones_editor_ui(
                     changed = true;
                 }
                 if !selected.is_empty() && !masks.iter().any(|(id,_)| id == &selected) {
-                    ui.colored_label(Color32::LIGHT_RED, "蒙版不属于当前确认方案或母版；请重新保存或选择当前方案的蒙版。");
+                    ui.colored_label(Color32::LIGHT_RED, "请重选或保存当前方案和母版的蒙版。");
                 }
                 if !zone.get("mask_id").and_then(Value::as_str).unwrap_or("").is_empty() {
                     let mut mf = zone.get("mask_feather").and_then(Value::as_f64).unwrap_or(0.0);
                     let b = ui.add(egui::DragValue::new(&mut mf).range(0.0..=256.0).prefix("蒙版内侧羽化 ").suffix(" px"));
                     controls[format!("zone_{index}_mask_feather_rect")] = rect(b.rect);
                     if b.changed() { zone["mask_feather"] = json!(mf); changed = true; }
-                    ui.small("只在蒙版内部羽化；此分区不影响蒙版外和硬保护区。全局参数或其他分区仍可影响蒙版外。");
+                    ui.small("仅向蒙版内羽化，本区不改蒙版外和硬保护区。全局或其他分区仍可改蒙版外。");
                 }
                 let mut params = zone.get("parameters").cloned().unwrap_or_else(|| json!({}));
                 if tones_ui(ui, &mut params, &format!("分区{}", index+1), controls) {
@@ -1924,7 +1924,7 @@ fn zones_editor_ui(
         if let Ok(serialized) = serde_json::to_string(&zones) {
             *text = serialized;
         } else {
-            ui.colored_label(Color32::LIGHT_RED, "分区数据无法保存，本轮修改未生效。");
+            ui.colored_label(Color32::LIGHT_RED, "分区保存失败，本轮未生效。");
             return false;
         }
     }
@@ -1986,7 +1986,7 @@ fn validate_zones(text: &str, dimensions: [u32; 2]) -> Result<Value, String> {
         // Core defaults apply only when a field is omitted; explicit null is
         // invalid even though serde Option<T> deserializes it as None.
         if ["feather", "shape", "color_preservation"].iter().any(|key| z.get(key).is_some_and(Value::is_null)) {
-            return Err("分区羽化、保色度或形状不能为 null；可省略以使用默认值".into());
+            return Err("羽化、保色度和形状可省略取默认值，不能填 null".into());
         }
         if z.get("mask_id").is_some_and(|v| !v.is_string())
             || z.get("mask_feather").is_some_and(|v| !v.is_number())
@@ -2037,7 +2037,7 @@ fn validate_material_zones(text: &str, dimensions: [u32; 2]) -> Result<Value, St
             || z.shape
                 .is_some_and(|s| !matches!(s.as_str(), "ellipse" | "rect"))
         {
-            return Err("妆材软保护力度、纹理半径、羽化或形状无效".into());
+            return Err("检查妆材软保护力度、纹理半径、羽化和形状".into());
         }
     }
     parse_json(text)

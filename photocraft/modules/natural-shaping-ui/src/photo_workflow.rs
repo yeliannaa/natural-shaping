@@ -128,7 +128,7 @@ fn read_preview(ui: &Ui, path: &str, expected_sha256: Option<&str>) -> Result<Pr
     let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
     let sha256 = format!("{:x}", Sha256::digest(&bytes));
     if expected_sha256.is_some_and(|expected| expected != sha256) {
-        return Err("方案与原片不匹配。请确认原片文件没有被替换。".into());
+        return Err("方案与原片不符，请检查文件是否被替换。".into());
     }
     let image_reader = image::ImageReader::new(Cursor::new(&bytes)).with_guessed_format().map_err(|e| e.to_string())?;
     let mut decoder = image_reader.into_decoder().map_err(|e| e.to_string())?;
@@ -383,7 +383,7 @@ impl PhotoWorkflow {
                 }
             }
         });
-        ui.small(if self.subject=="figurine" {"载入常用手办预设，处理裁切与原片光色。"} else {"载入常用真人预设，按本图划定需要处理和保护的位置。"});
+        ui.small(if self.subject=="figurine" {"用手办预设调整裁切和原片光色。"} else {"用真人预设，在本图标出修改区和保护区。"});
         let old_source = self.source.clone();
         let (source_rect, browse, selected) = input(ui,"原片",&mut self.source,IMAGES);
         self.controls["source"] = coords(source_rect);
@@ -449,7 +449,7 @@ impl PhotoWorkflow {
                 }
                 if self.target.is_some() {
                     let context = ui.selectable_value(&mut self.tool,Tool::ImageContext,"Image 参考裁片")
-                        .on_hover_text("手动画框后，只把框内像素交给 Image。留出桌沿等对位参照。");
+                        .on_hover_text("只发送框内像素给 Image。请留出桌沿等对位参照。");
                     self.controls["image_context_tool"] = coords(context.rect);
                     if context.clicked() { self.first_corner = None; }
                     if self.image_context.is_some() && ui.button("撤回参考裁片").clicked() {
@@ -512,7 +512,7 @@ impl PhotoWorkflow {
                     for index in 1..=1+self.extra_targets.len() {
                         let mut enabled = self.gentle_darkening.contains(&index);
                         let control = ui.checkbox(&mut enabled, format!("{index} 号区"))
-                            .on_hover_text("限制此区的平均压暗幅度，其他区域沿用原回贴。");
+                            .on_hover_text("限制框内平均压暗量，框外保留原回贴。");
                         self.controls[format!("gentle_darkening_{index}")] = coords(control.rect);
                         if control.changed() {
                             if enabled {
@@ -528,7 +528,7 @@ impl PhotoWorkflow {
                 });
             }
             let prep = ui.horizontal_wrapped(|ui| {
-                let approved = ui.checkbox(&mut self.reviewed,"已核对本张照片的构图和处理范围");
+                let approved = ui.checkbox(&mut self.reviewed,"已核对本图构图和处理范围");
                 self.controls["confirm"] = coords(approved.rect);
                 ui.add_enabled(self.reviewed,egui::Button::new(if self.target.is_some() {
                     "载入常用预设并准备模型输入"

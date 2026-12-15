@@ -67,7 +67,7 @@ def series_match(reference_before, reference_after, before_sha256=None, after_sh
     params, first, last, mean = _fit(before, after)
     warnings = []
     if last > 10 or (first > 1 and last > first*.8):
-        warnings.append("参考片的差异较多来自局部调整或画面位移，建议逐张复核。")
+        warnings.append("参考差异多来自局部调整或位移，请逐张核对。")
     if project is not None:
         p = Project(project)
         with project_lock(p.root):
@@ -77,9 +77,9 @@ def series_match(reference_before, reference_after, before_sha256=None, after_sh
             image = p._version()["image"]
             target, _ = checked_image(p.root/image["asset"], image["sha256"])
         if target.info.get("icc_profile") != before.info.get("icc_profile"):
-            warnings.append("当前图片和参考图的色彩配置不同，请核对肤色。")
+            warnings.append("色彩配置不同，请对照参考核对肤色。")
         if abs(ImageStat.Stat(target.convert("L")).mean[0]-mean) > 30:
-            warnings.append("两张照片明暗差别较大，建议重新校准曝光。")
+            warnings.append("明暗差异大，请重新校准曝光。")
     return dict(parameters=params, before_sha256=src, after_sha256=dst, color=color,
                 project=project, expected_version=expected_version, revision=revision, session_id=session_id,
                 metric="held_out_rgb_mae_capped_at_40", before_error=first, after_error=last,

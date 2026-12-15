@@ -58,7 +58,7 @@ def _material_checks(before, after, valid, kind, cv, np):
         peak = float(np.percentile(shifts, 95))
         metrics["chroma_shift_p95"] = round(peak, 2)
         if peak >= 40 and (shifts >= 40).sum() >= 4:
-            flags.append(("chroma_spike", "局部颜色偏移集中，查看亮带末端与暗底是否出现色斑。"))
+            flags.append(("chroma_spike", "局部偏色，查亮带末端和暗底色斑。"))
         # A coherent cool/warm reflection can turn muddy with a modest RGB
         # change. Only test a consistent highlight against its own prior hue.
         lum = before.mean(axis=2)
@@ -76,7 +76,7 @@ def _material_checks(before, after, valid, kind, cv, np):
                 metrics["highlight_tint_retained"] = round(float(np.median(current)/norm), 3)
                 if (np.percentile(prior, 15) > .65*norm and
                         np.median(current) < .3*norm and (current < 0).mean() > .1):
-                    flags.append(("tint_reversal", "部分反光转为相反色，检查亮斑与周围皮革的冷暖衔接。"))
+                    flags.append(("tint_reversal", "反光局部转为补色，查亮斑与皮革的冷暖过渡。"))
     else:
         a, b = before.mean(axis=2), after.mean(axis=2)
         if kind == "fine_light":
@@ -84,7 +84,7 @@ def _material_checks(before, after, valid, kind, cv, np):
             dim = float((a[valid] - b[valid]).mean())
             metrics.update(peak_drop=round(fall, 2), mean_drop=round(dim, 2))
             if fall > 45 and dim > 15:
-                flags.append(("highlight_drop", "亮点与整段同时变暗，查看金线转角或发束是否发乌。"))
+                flags.append(("highlight_drop", "亮点和整段都变暗，查金线转角或发束发乌。"))
             # Thin crossing hairs are meant to disappear. Only flag texture
             # flattening where there is a genuinely two-dimensional interior.
             core = cv.erode(valid.astype(np.uint8), np.ones((5,5),np.uint8)) > 0
@@ -102,7 +102,7 @@ def _material_checks(before, after, valid, kind, cv, np):
                 old, new = energy(a), energy(b)
                 metrics["core_texture_ratio"] = round(new/max(old,.1), 3)
                 if old > 5 and new < old*.55 and dim > 8:
-                    flags.append(("flat_detail", "亮斑减弱的同时内部纹理变平，核对金结、珠面和刺绣。"))
+                    flags.append(("flat_detail", "亮斑和纹理同时减弱，查金结、珠面与刺绣。"))
         else:
             def residual(z):
                 return (z - cv.GaussianBlur(z, (5, 5), 1.))[valid]
@@ -114,7 +114,7 @@ def _material_checks(before, after, valid, kind, cv, np):
                 same = float(np.clip(np.sum(old * new) / denom, -1., 1.))
                 metrics["texture_similarity"] = round(same, 4)
                 if same < .90 and float(np.mean(np.abs(old-new))) > 3:
-                    flags.append(("texture_shift", "细纹位置发生变化，检查亮带下的孔眼或皮纹是否接得上。"))
+                    flags.append(("texture_shift", "细纹移位，查亮带下的孔眼或皮纹能否接上。"))
     return metrics, flags
 
 
@@ -127,20 +127,20 @@ def _area(before, after, rect, valid, available, kind, feather, effective, cv, n
     if np.percentile(strength, 95) <= 3 and strength.max() <= 10:
         mark("weak", "变化很弱，检查目标是否仍在。")
     if effective[valid].max() < 95 * opacity and feather > 0:
-        mark("attenuated", "最高覆盖不足设定强度的四成，复核羽化与蒙版。")
+        mark("attenuated", "最高覆盖低于设定强度的四成，查羽化和蒙版。")
     point = None
     if kind == "strand":
         point = _tail(before, after, valid, available, cv, np)
         if point:
             point = [point[0]+x-6, point[1]+y-6]
-            mark("possible_tip", "边界外仍有相近细线。核对端点和保护区，避免切断原线。")
+            mark("possible_tip", "边界外有相近细线。查端点和保护区，避免断线。")
     if kind in ("strand", "gloss", "pattern", "two_tone", "relight", "sheer"):
         def texture(a):
             luma = a.mean(axis=2).astype(np.float32)
             return float(np.mean(np.abs(luma - cv.GaussianBlur(luma, (5, 5), 1.))[valid]))
         old, new = texture(before), texture(after)
         if old > 2. and new < old*.64 and kind != "strand":
-            mark("texture_loss", "细节衰减明显，检查皮纹、毛边与纹样的清晰度。")
+            mark("texture_loss", "细节损失明显，查皮纹、毛边与纹样。")
     if kind=="strand" and max(w,h)>32:
         # Large changes straddling a sharp colour boundary are particularly
         # susceptible to an inpainted bridge. Prefer attenuation for crossings.
@@ -148,11 +148,11 @@ def _area(before, after, rect, valid, available, kind, feather, effective, cv, n
         if ring.any():
             q = np.percentile(before[ring], [10,90], axis=0)
             if np.max(q[1]-q[0])>55:
-                mark("crossing", "细线跨过不同底色。需保留交叉关系时可改用淡化交叉亮丝。")
+                mark("crossing", "细线跨底色。要保留交叉关系，可试「淡化交叉亮丝」。")
     if kind in ("pattern","two_tone"):
         rim = _rim(valid, cv, np)
         if rim.any() and np.mean(np.max(np.abs(before-after),axis=2)[rim]>20)>.25:
-            mark("ink_edge", "边缘变化偏强。核对轮廓，完好的金边可留在选区外。")
+            mark("ink_edge", "边缘变化强。查轮廓，避开完好的金边。")
     metrics, cues = _material_checks(before, after, valid, kind, cv, np)
     for code, note in cues:
         mark(code, note)
@@ -193,7 +193,7 @@ def _reference_cues(area, component, a, b, valid, kind, reference, origin, opaci
         errors = int((np.max(np.abs(b-expected), axis=2)[core] > .51).sum())
         metrics.update(ink_core=int(core.sum()), ink_changed=errors)
         if errors:
-            area["warnings"].append(dict(code="ink_fade", note="内部笔画未达到指定覆盖率。检查细笔、羽化和蒙版强度。"))
+            area["warnings"].append(dict(code="ink_fade", note="笔画覆盖不足。查细笔、羽化和蒙版强度。"))
         return
     if kind not in ("relight", "sheer"):
         return
@@ -209,7 +209,7 @@ def _reference_cues(area, component, a, b, valid, kind, reference, origin, opaci
     ratio = 1. - error(b)/before
     metrics.update(reference_mae=round(before, 3), light_recovery=round(ratio, 4))
     if ratio < .25*opacity:
-        area["warnings"].append(dict(code="low_recovery", note="两侧织纹吻合，恢复的亮度仍偏少。检查纱褶暗块与反光。"))
+        area["warnings"].append(dict(code="low_recovery", note="两侧织纹吻合，亮度恢复不足。查纱褶暗块与反光。"))
 
 
 def inspect(base, output, selected, effective, kind, feather, components=(), opacity=1.,
@@ -223,7 +223,7 @@ def inspect(base, output, selected, effective, kind, feather, components=(), opa
     for rect, part, _ in _components(selected, cv, np):
         x, y, w, h = rect
         if len(areas) >= 32 or w*h > 600_000:
-            areas.append(dict(rect=list(rect), warnings=[dict(code="unmeasured",note="选区过大或过多，余下部分请分块复查。")]))
+            areas.append(dict(rect=list(rect), warnings=[dict(code="unmeasured",note="选区过大或过多，请分块复查余下区域。")]))
             break
         box = x-6,y-6,x+w+6,y+h+6
         orig = np.asarray(base.crop(box))
@@ -252,7 +252,7 @@ def inspect(base, output, selected, effective, kind, feather, components=(), opa
                 area["metrics"]["goal_status"] = "outside_cores"
             if area["metrics"].get("goal_status") not in ("measured", "outside_cores"):
                 area["warnings"].append(dict(code="unmeasured",
-                    note="当前选区或参考范围不足以核对所选目标，请查看原尺寸局部。"))
+                    note="选区或参考不足，按原尺寸复核目标。"))
         if len(areas) < len(components):
             _reference_cues(area, components[len(areas)], a[6:-6,6:-6], b[6:-6,6:-6],
                             part, kind, reference, origin, opacity, cv, np, lettering_rect)
@@ -264,7 +264,7 @@ def inspect(base, output, selected, effective, kind, feather, components=(), opa
                 area["metrics"].update(reference_lift_p90=requested, actual_lift_p90=round(lift,3))
                 if requested > 36 and lift < min(12., requested*.22)*opacity:
                     area["warnings"].append(dict(code="missing_light",
-                        note="参考图有明显受光，输出提亮有限。检查亮带位置与长度，薄纱可试保纹提亮。"))
+                        note="参考亮、输出暗。查亮带位置和长度，薄纱可试「保纹提亮」。"))
         if kind == "relight" and len(areas) < len(components):
             component = components[len(areas)]
             match = component.get("alignment", {})
@@ -273,7 +273,7 @@ def inspect(base, output, selected, effective, kind, feather, components=(), opa
                     match.get("peak", 1.) < MIN_MATCH_PEAK):
                 area["metrics"]["alignment_peak"] = match["peak"]
                 area["warnings"].append(dict(code="uncertain_reflection",
-                    note="反光素材匹配较弱。先对照原照核实亮带的位置、长度和暗部过渡。"))
+                    note="反光匹配弱。对照原图查亮带位置、长度和暗部过渡。"))
         areas.append(area)
     if lettering_rect is not None and not any("lettering_rect" in a.get("metrics", {}) for a in areas):
         raise WorkflowError("invalid_rectangle", "Keep the exact lettering core inside one measured selection.")

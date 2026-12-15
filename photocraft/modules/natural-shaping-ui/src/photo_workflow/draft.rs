@@ -86,12 +86,12 @@ impl Draft {
         let has_details = !plan.extra_targets.is_empty() || !plan.protect.is_empty()
             || !plan.direction.trim().is_empty() || !plan.gentle_darkening.is_empty() || plan.image_context.is_some();
         if self.subject_kind == "figurine" && (has_details || plan.target.is_some() || !plan.tone_regions.is_empty()) {
-            return Err("手办方案只接受裁切、原片光色和检查区域。".into());
+            return Err("手办仅支持裁切、原片光色和检查区。".into());
         }
         if (has_details && plan.target.is_none()) || plan.extra_targets.len() >= MAX_TARGETS
             || plan.protect.len() > 12 || plan.direction.chars().count() > 600
         {
-            return Err("方案的修复范围、保护框或本图要求无效。".into());
+            return Err("修复区、保护框或本图要求无效。".into());
         }
         let count = usize::from(plan.target.is_some()) + plan.extra_targets.len();
         let mut seen = [false; MAX_TARGETS];
@@ -107,7 +107,7 @@ impl Draft {
             .chain(plan.tone_regions.iter()).chain(&plan.image_context) {
             let [left, top, right, bottom] = pixel_box(*rect, size)?;
             if left < crop[0] || top < crop[1] || right > crop[2] || bottom > crop[3] {
-                return Err("方案的修复、保护和对照范围须在最终取景内。".into());
+                return Err("修复、保护和对照区须在最终取景内。".into());
             }
         }
         if let Some(context) = plan.image_context {
@@ -147,7 +147,7 @@ fn pixel_box(rect: Box4, size: [u32; 2]) -> Result<[u32; 4], String> {
     }
     let native = std::array::from_fn(|i| (rect[i] * f64::from(size[i % 2])).round_ties_even() as u32);
     if native[2].saturating_sub(native[0]) < 4 || native[3].saturating_sub(native[1]) < 4 {
-        return Err("方案中的范围太小或边界顺序有误。".into());
+        return Err("区域过小或边界顺序有误。".into());
     }
     Ok(native)
 }
@@ -159,7 +159,7 @@ fn resolve_photo(draft: &Path, photo: &Path) -> Result<PathBuf, String> {
     } else if matches!(components.next(), Some(Component::Normal(_))) && components.next().is_none() {
         draft.with_file_name(photo)
     } else {
-        return Err("请选择本机原片，或将原片和方案放在同一文件夹。".into());
+        return Err("请选本机原片，或将原片和方案放在同一目录。".into());
     };
     #[cfg(windows)]
     if !matches!(resolved.components().next(), Some(Component::Prefix(prefix))

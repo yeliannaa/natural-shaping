@@ -63,8 +63,8 @@ footer{font-size:11px}
  <nav id="mode" aria-label="选择范围"><button id="whole">看整图</button><button id="face">看脸部</button><button id="compare" title="空格切换参照">切到原片</button></nav>
 </div>
 <main id="grid" data-ready="loading"></main>
-<p id="error" role="alert">图片载入失败或尺寸发生变化。请核对本地文件后重新生成这一页。</p>
-<footer><div id="note"></div><p>左右键换组，空格在原片与所选版本之间切换。点开文件查原尺寸。页面始终读取本地文件，生成时已记下各版本摘要，后续对文件的修改不会被锁定。展示不能代替逐张验收。</p></footer>
+<p id="error" role="alert">图片加载失败或尺寸已变。请查本地文件并重建此页。</p>
+<footer><div id="note"></div><p>← → 换组，空格切换原片与选中版。点原尺寸逐张验收。此页读取本地文件，摘要只记录生成时的版本。</p></footer>
 <script id="spec" type="application/json">%%SERIES%%</script>
 <script>
 'use strict';
@@ -113,7 +113,7 @@ function render(){
     checks.push(img.decode().then(()=>{if(img.naturalWidth!==f.size[0]||img.naturalHeight!==f.size[1])throw Error('dimensions')}));
     warm(r.files[0]);warm(r.files[prior]);
  }
- $('note').textContent=!g.focus?'有画幅或标注尚未核准，本组只看整图。':face?'每张图按原稿指定的同一区域等比放大。各张原片的框不同，不用于推算脸型和身份。':'本组可切换脸部范围，先看神态，再回到整图检查光线和动作。';
+ $('note').textContent=!g.focus?'画幅或标注待核准，仅看整图。':face?'同图各版按同一框放大。不同原片框选各异，勿据此推算脸型或身份。':'切到脸部看神态，回整图查光线与动作。';
  Promise.all(checks).then(()=>{if(seq===ticket){resize();grid.dataset.ready='true'}}).catch(()=>{if(seq===ticket)grid.dataset.ready='error'});
 }
 function openGroup(n){

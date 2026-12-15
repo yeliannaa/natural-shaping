@@ -68,7 +68,7 @@ impl EdgeReturn {
 
     pub fn ui(&mut self, ui: &mut Ui, last: &Value) -> (Option<Value>, Option<String>) {
         ui.heading("边缘回贴");
-        ui.label("用已保存的母版和同构图候选，自动对齐保留区、羽化右缘、匹配接缝亮度并导出样张。");
+        ui.label("用已保存母版和同构图候选对齐保留区、羽化右缘、匹配亮度，导出样张。");
         let base = file_field(ui, "母版", &mut self.base, false);
         let candidate = file_field(ui, "候选", &mut self.candidate, false);
         let destination = file_field(ui, "样张", &mut self.destination, true);

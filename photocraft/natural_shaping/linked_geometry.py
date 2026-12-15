@@ -30,16 +30,16 @@ ROLE_KINDS = {"face": "face", "hair": "hair", "neck_shoulder": "body",
 TEMPLATES = [
     {"kind": "face_head", "label": "脸型、假发与颈肩联动", "scope": "face",
      "required_roles": ["face", "hair", "neck_shoulder"],
-     "review": "联看全脸轴线、发量、耳颈和肩线；稳定锚点应放在要保留的位置。"},
+     "review": "对照脸轴、发量、耳颈和肩线。锚点设在要保留的位置。"},
     {"kind": "waist_hip", "label": "腰髋与衣装联动", "scope": "body",
      "required_roles": ["waist_hip", "cloth"],
-     "review": "联看胸腰髋轮廓与衣料走向，保留衣缝、饰件和真实受力。"},
+     "review": "联看胸腰髋和布料走向，保留衣缝、饰件与受力。"},
     {"kind": "expression", "label": "神情、眼睑、面颊与唇缝联动", "scope": "face",
      "required_roles": ["face", "eyelid", "cheek", "lip_seam"],
-     "review": "分别标记唇缝和上颊或可见眼睑的控制点，可用稳定锚点保持已认可的位置。"},
+     "review": "分标唇缝与上颊或可见眼睑，已认可位置可设稳定锚点。"},
     {"kind": "leg_balance", "label": "腿、膝踝与接地联动", "scope": "body",
      "required_roles": ["leg", "knee_ankle", "ground"],
-     "review": "联看髋膝踝、脚底接触和地板线，稳定接地点应明确设为锚点。"},
+     "review": "联看髋膝踝、脚底与地板线，接地点设稳定锚点。"},
 ]
 _TEMPLATES = {item["kind"]: item for item in TEMPLATES}
 

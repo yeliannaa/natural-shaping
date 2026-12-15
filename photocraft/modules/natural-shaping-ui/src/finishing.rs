@@ -218,7 +218,7 @@ impl FinishingPanel {
             || self.target[1] == 0
             || u64::from(self.target[0]) * u64::from(self.target[1]) > 40_000_000
         {
-            return Err("尺寸需为正整数，总输出不得超过4000万像素。".into());
+            return Err("尺寸须为正整数，总计不超过 4000 万像素。".into());
         }
         let mut q = self.request("resize_prepare");
         q["target_size"] = json!(self.target);
@@ -261,7 +261,7 @@ impl FinishingPanel {
             || !self.resize_pixels_ready()
             || self.notes.trim().is_empty()
         {
-            return Err("请实际查看整图及每一对原尺寸裁片，逐图确认并填写观察说明。".into());
+            return Err("逐一查看整图和原尺寸对照，确认并填写观察。".into());
         }
         let mut q = self.request("resize_review");
         q["resize_id"] = json!(s(&self.resize, "id"));
@@ -300,7 +300,7 @@ impl FinishingPanel {
     }
     fn export_request(&self) -> Result<Value, String> {
         if s(&self.resize, "id").is_empty() || self.export_directory.trim().is_empty() {
-            return Err("请先准备尺寸候选并选择一个新的输出目录。".into());
+            return Err("先准备尺寸候选并选新输出目录。".into());
         }
         let mut q = self.request("resize_export");
         q["resize_id"] = json!(s(&self.resize, "id"));
@@ -321,7 +321,7 @@ impl FinishingPanel {
             && fence != self.noise_recipe()
         {
             self.clear_noise();
-            self.message = "分区参数已改变，未显示旧参数的降噪结果；请按当前草稿重新预览。".into();
+            self.message = "参数已改变，旧降噪结果已隐藏。请预览当前草稿。".into();
             self.error = false;
             return;
         }
@@ -330,7 +330,7 @@ impl FinishingPanel {
             && fence != self.resize_recipe()
         {
             self.clear_resize();
-            self.message = "尺寸参数已改变，未载入旧参数的派生图；请按当前草稿重新准备。".into();
+            self.message = "参数已改变。请按当前草稿重做尺寸候选。".into();
             self.error = false;
             return;
         }
@@ -349,7 +349,7 @@ impl FinishingPanel {
         if op == "finishing_preview" {
             self.clear_noise();
             if s(&r["report"], "reference_version") != self.base {
-                self.aborted("降噪结果与当前底图不同，请重新读取。");
+                self.aborted("降噪底图不符，请重读。");
                 return;
             }
             self.preview_version = s(&r["version"], "id").into();
@@ -373,7 +373,7 @@ impl FinishingPanel {
         }
         if matches!(op, "resize_prepare" | "resize_preview" | "resize_review") {
             if s(&r["resize"], "source_version") != self.base {
-                self.aborted("尺寸派生物对应的底图已改变，请重新准备。");
+                self.aborted("底图已变，请重做尺寸候选。");
                 return;
             }
             let changed = s(&r["resize"], "id") != s(&self.resize, "id")
@@ -409,7 +409,7 @@ impl FinishingPanel {
                 .iter()
                 .all(|k| self.assets.get(*k).is_some_and(|(_, t)| t.size() == d))
             {
-                self.aborted("本轮降噪对照图未成功解码，旧候选已清除。");
+                self.aborted("降噪对照解码失败，已清除旧候选。");
                 return;
             }
             self.comparison = true;
@@ -433,12 +433,12 @@ impl FinishingPanel {
         {
             self.observed.clear();
             self.error = true;
-            self.message = "尺寸输出的整图或细节未成功解码，请重新读取后再复核。".into();
+            self.message = "整图或细节解码失败，请重读后复核。".into();
             return;
         }
         if handles_response(op) {
             self.error = false;
-            self.message = "已更新，请检查全图观感与原尺寸纹理。".into();
+            self.message = "请检查整图和原尺寸纹理。".into();
         }
     }
     pub fn ui(
@@ -510,7 +510,7 @@ impl FinishingPanel {
     }
     fn noise_editor(&mut self, ui: &mut egui::Ui, request: &mut Option<Value>) {
         ui.small(
-            "在原图框选皮肤、假发、暗衣或背景；分区从同一底图保边处理，眼唇与布纹需看原尺寸。",
+            "在原图分区框选皮肤、假发、暗衣或背景。同底图保边降噪，按原尺寸查眼唇和布纹。",
         );
         ui.horizontal_wrapped(|ui| {
             let b = ui.checkbox(&mut self.host, "显式使用已配置的 PhotoCraft CPU 滤镜");
@@ -592,7 +592,7 @@ impl FinishingPanel {
         });
     }
     fn resize_editor(&mut self, ui: &mut egui::Ui, request: &mut Option<Value>) {
-        ui.small("等比派生输出；原项目画布继续保留，细节看源图与输出各自的1:1裁片。");
+        ui.small("等比输出，保留原画布。对照两图各自的 1:1 裁片。");
         let mut changed = false;
         ui.horizontal_wrapped(|ui| {
             let b = ui.add(
@@ -658,7 +658,7 @@ impl FinishingPanel {
             }
         });
         ui.small(format!(
-            "自选{}处原尺寸细节；未框选时检查上、中、下三个区域。",
+            "已选 {} 处细节。未选时看上、中、下三处。",
             self.details.len()
         ));
         let b = ui.button("准备尺寸候选");
@@ -756,7 +756,7 @@ impl FinishingPanel {
                 self.clear_noise();
             } else if self.view == "resize" && self.details.len() < 12 {
                 if rect[2] > 1024 || rect[3] > 1024 {
-                    self.message = "原尺寸细节框每边最多1024px，请缩小范围。".into();
+                    self.message = "细节框每边最多 1024 px，请缩小。".into();
                     self.error = true;
                 } else {
                     self.details.push(rect);
@@ -824,7 +824,7 @@ impl FinishingPanel {
         ) else {
             ui.colored_label(
                 Color32::LIGHT_RED,
-                "本处原尺寸裁片未成功解码，无法确认复核。",
+                "裁片解码失败，无法确认。",
             );
             return;
         };
@@ -946,7 +946,7 @@ impl FinishingPanel {
             self.controls["resize_whole_rect"] = rect(b.rect);
             self.track_visible("resize-whole", b.rect, ui.clip_rect());
         }
-        self.observed_checkbox(ui, "resize-whole", "已看完整输出的光色、整体锐度与边缘");
+        self.observed_checkbox(ui, "resize-whole", "已看整图光色、锐度和边缘");
         let crops = self.resize["crops"].as_array().cloned().unwrap_or_default();
         self.detail_picker(ui, &crops, "resize");
         self.pair(ui, "resize", self.crop_index, true);
@@ -957,7 +957,7 @@ impl FinishingPanel {
                 if side == "before" {
                     "已看此处源图原尺寸纹理"
                 } else {
-                    "已看此处输出原尺寸纹理、光晕和边缘"
+                    "已按原尺寸查纹理、光晕和边缘"
                 },
             );
         }
@@ -969,7 +969,7 @@ impl FinishingPanel {
         });
         let b = ui.add(
             egui::TextEdit::multiline(&mut self.notes)
-                .hint_text("写下实际看到的发丝、睫毛、蕾丝、锐度与边缘情况")
+                .hint_text("记录发丝、睫毛、蕾丝和边缘的清晰度")
                 .desired_rows(3)
                 .desired_width(f32::INFINITY),
         );
@@ -1003,7 +1003,7 @@ impl FinishingPanel {
         });
         let b = ui.checkbox(
             &mut self.accepted_source,
-            "按已验收源版导出派生图（同时检查源版与尺寸独立复核）",
+            "核对源版和尺寸验收后导出",
         );
         self.controls["accepted_source_rect"] = rect(b.rect);
         let b = ui.add_enabled(

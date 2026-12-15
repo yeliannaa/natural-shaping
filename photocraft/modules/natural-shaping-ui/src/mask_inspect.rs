@@ -434,7 +434,7 @@ impl MaskInspectPanel {
         if !same {
             self.invalidate();
             self.error = true;
-            self.message = "检查返回与当前源图、已保存蒙版或裁框不一致，已丢弃。".into();
+            self.message = "与源图、已保存蒙版或裁框不符，结果已弃用。".into();
             return;
         }
         self.clear();
@@ -455,7 +455,7 @@ impl MaskInspectPanel {
         }
         self.result = r.clone();
         self.error = false;
-        self.message = "已加载保存快照；请滚动查看全部原尺寸图。".into();
+        self.message = "快照已加载。滚动查看全部原尺寸图。".into();
     }
     fn sample(&self, x: usize, y: usize) -> Option<(u8, u8)> {
         if x >= self.rect[2] as usize || y >= self.rect[3] as usize {
@@ -478,9 +478,9 @@ impl MaskInspectPanel {
     pub(crate) fn apply_recovery_crop(&mut self, crop: Option<[u32;4]>) {
         if let Some(rect)=crop {
             if rect!=self.rect {self.rect=rect;self.invalidate();}
-            self.message="已返回待恢复裁框；请读取已保存蒙版后核对并原样重试。".into();self.error=false;
+            self.message="已找回裁框。读取已保存蒙版，核对后原样重试。".into();self.error=false;
         } else {
-            self.message="待恢复记录与当前源、蒙版或方案不匹配，记录已保留。".into();self.error=true;
+            self.message="待恢复记录与源图、蒙版或方案不符，已保留记录。".into();self.error=true;
         }
     }
     pub fn inspect(&self) -> Value {
@@ -489,12 +489,12 @@ impl MaskInspectPanel {
     fn locator_ui(&mut self, ui: &mut egui::Ui, controls: &mut Value, locator: Option<&TextureHandle>, may_change_crop: bool) -> Option<Value> {
         let mut request=None;
         if let Some(tex)=locator.filter(|_|self.binding.is_some()) {
-            ui.small("点击缩略图定位裁框；滚轮缩放，中键拖动平移。缩略图用于定位，细节请读取原尺寸裁片。");
+            ui.small("点缩略图定位，滚轮缩放，中键平移。细节看原尺寸裁片。");
             let native=self.binding.as_ref().and_then(|b|b["native_size"].as_array()).and_then(|a|Some([u32::try_from(a.first()?.as_u64()?).ok()?,u32::try_from(a.get(1)?.as_u64()?).ok()?]));
             if let Some(native)=native.filter(|n|n[0]>0&&n[1]>0) {
                 if ui.button("定位图适合窗口").clicked() {self.locator_zoom=1.0;self.locator_pan=egui::Vec2::ZERO;}
                 if self.rect[2]==0 || self.rect[3]==0 || self.rect[2]>1024 || self.rect[3]>1024 || self.rect[2]>native[0] || self.rect[3]>native[1] {
-                    ui.colored_label(Color32::YELLOW,"请先将裁片宽高调整到原图范围内，且每边不超过 1024 像素。");
+                    ui.colored_label(Color32::YELLOW,"裁片须在原图内，每边最多 1024 像素。");
                 }
                 let (viewport,response)=ui.allocate_exact_size(vec2(ui.available_width().max(120.0),220.0),egui::Sense::click_and_drag());
                 controls["mask_locator_canvas"]=json!([viewport.min.x,viewport.min.y,viewport.max.x,viewport.max.y]);
@@ -531,13 +531,13 @@ impl MaskInspectPanel {
     pub fn ui(&mut self, ui: &mut egui::Ui, controls: &mut Value, locator: Option<&TextureHandle>, may_change_crop: bool, may_read_crop: bool) -> Option<Value> {
         let mut request = None;
         let header=egui::CollapsingHeader::new("已保存蒙版 · 原尺寸检查").id_salt("saved-mask-inspection").show(ui,|ui|{
-            ui.label("仅检查已保存的修改与保护灰度快照；不代表后续操作的最终有效范围。");
-            ui.small("先载入当前源图对应的已保存任务与蒙版，草稿变更后须先保存。裁框使用原图像素，每边不超过 1024。");
-            if self.binding.is_none(){ui.colored_label(Color32::YELLOW,"请选择当前已保存蒙版；未完成的绘制或未保存的草稿不可检查。");}
+            ui.label("只查已保存的修改和保护灰度，最终范围由操作决定。");
+            ui.small("载入本图已保存任务和蒙版，先保存草稿。原图裁框每边最多 1024 像素。");
+            if self.binding.is_none(){ui.colored_label(Color32::YELLOW,"请选择已保存蒙版。未画完或未保存的草稿无法检查。");}
             let old=self.rect;
             ui.add_enabled_ui(may_change_crop, |ui| ui.horizontal_wrapped(|ui|{ for (i,label) in ["X ","Y ","宽 ","高 "].iter().enumerate(){ui.add(egui::DragValue::new(&mut self.rect[i]).range(if i<2 {0..=u32::MAX}else{1..=1024}).prefix(*label));} }));
             if self.rect!=old {self.invalidate();}
-            if !may_change_crop {ui.colored_label(Color32::YELLOW,"当前笔画或待恢复请求尚未处理，裁框暂不能改变。");}
+            if !may_change_crop {ui.colored_label(Color32::YELLOW,"请先处理当前笔画或待恢复请求。");}
             if !may_change_crop && may_read_crop {
                 let button=ui.button("返回待恢复裁框");
                 controls["mask_inspect_recover_crop"]=json!([button.rect.min.x,button.rect.min.y,button.rect.max.x,button.rect.max.y]);
@@ -550,7 +550,7 @@ impl MaskInspectPanel {
             if !self.message.is_empty(){ui.colored_label(if self.error{Color32::LIGHT_RED}else{ui.visuals().text_color()},&self.message);}
             if !self.result.is_null() {
                 ui.small(format!("源版本 {} · 任务 {} · 蒙版 {} · 裁框 {:?}",s(&self.result,"source_version"),s(&self.result,"job_id"),s(&self.result,"mask_id"),self.rect));
-                if s(&self.result,"color_policy")=="untagged_assumed_srgb" {ui.colored_label(Color32::YELLOW,"原图未标注 ICC，原图裁片按 sRGB 假定；原始色彩无法确认。");}
+                if s(&self.result,"color_policy")=="untagged_assumed_srgb" {ui.colored_label(Color32::YELLOW,"缺 ICC，按 sRGB 显示，原色无法确认。");}
                 if self.textures.contains_key("mask-inspect-source") && self.textures.contains_key("mask-inspect-saved_overlay") {
                     ui.horizontal_wrapped(|ui| {
                         let compare=ui.button(if self.compare_original {"返回保存范围叠图"} else {"对照看原图"});
@@ -560,7 +560,7 @@ impl MaskInspectPanel {
                     });
                     let role=if self.compare_original {"mask-inspect-source"} else {"mask-inspect-saved_overlay"};
                     if let Some(tex)=self.textures.get(role) {
-                        ui.small("此对照只切换同一原尺寸裁片的显示，不修改或确认蒙版。");
+                        ui.small("仅切换同一裁片的显示，蒙版状态不变。");
                         egui::ScrollArea::both().id_salt("mask-inspect-compare-scroll").max_height(360.0).show(ui,|ui| {
                             let ppp=ui.ctx().pixels_per_point().max(f32::MIN_POSITIVE);
                             let size=vec2(self.rect[2] as f32/ppp,self.rect[3] as f32/ppp);
@@ -571,7 +571,7 @@ impl MaskInspectPanel {
                         });
                     }
                 }
-                ui.small("1 个图像像素 = 1 个物理屏幕像素；系统缩放会改变逻辑尺寸。画面不足时滚动，不缩小。蓝色为保存的修改灰度，橙色突出所有非零保护；透明处请看独立灰度图。将指针放在任一图片上可读取原始灰度值。");
+                ui.small("一图像像素对应一物理像素，放不下时滚动查看。蓝色为修改灰度，橙色为非零保护。透明处看灰度图，悬停读原值。");
                 let mut hovered=None;
                 egui::ScrollArea::both().id_salt("mask-inspect-scroll").max_height(360.0).show(ui,|ui|{
                     ui.horizontal_top(|ui|{for (role,label) in ROLES {if let Some(tex)=self.textures.get(&format!("mask-inspect-{role}")){ui.vertical(|ui|{

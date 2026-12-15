@@ -589,7 +589,7 @@ impl Workbench {
         write_root: Option<&Path>,
     ) -> Result<(), String> {
         if id == "naturalShaping.configure" {
-            return Err("自动化不能更改自然美型的核心程序或配置；请通过设置菜单配置".into());
+            return Err("自动化无权修改核心或配置，请用设置菜单".into());
         }
         if id == "naturalShaping.inspect" {
             if !self.project.is_empty() {
@@ -618,23 +618,23 @@ impl Workbench {
             return Err("取消文件由自然美型内部管理".into());
         }
         if request.get("profile_read_root").is_some() {
-            return Err("审美参考读取范围由自然美型内部指定".into());
+            return Err("审美参考范围由工作台指定".into());
         }
         let op = request
             .get("op")
             .and_then(Value::as_str)
             .ok_or("缺少核心操作")?;
         if op == face_preview::OP {
-            return Err("人脸液化请在工作台选择母图、标记和预览目录。".into());
+            return Err("在工作台选母图、标记和液化预览目录。".into());
         }
         if op == edge_return::OP {
-            return Err("边缘回贴请通过工作台，选择已保存的母版、候选和新的样张路径。".into());
+            return Err("在工作台选已保存母版、候选和新样张路径。".into());
         }
         if matches!(op, edge_workflow::PREPARE | edge_workflow::READ | edge_workflow::RENDER | edge_workflow::ACCEPT) {
-            return Err("扩图任务请通过工作台选择文件并确认运行。".into());
+            return Err("在工作台选文件并确认扩图。".into());
         }
         if matches!(op, photo_workflow::PREPARE | photo_workflow::READ | photo_workflow::RENDER) {
-            return Err("预设修图请通过工作台选择类别、原片和本图方案。".into());
+            return Err("在工作台选预设类别、原片和本图方案。".into());
         }
         if op=="read_session_favorite" {
             if params.get("request").is_some() && params.as_object().is_none_or(|m|m.len()!=1) {return Err("仅允许常用起点请求".into());}
@@ -679,7 +679,7 @@ impl Workbench {
                 .as_object()
                 .is_some_and(|r| r.keys().any(|key| !allowed.contains(&key.as_str())))
             {
-                return Err("美型自动化仅接受控制点、关联区域和项目内蒙版编号".into());
+                return Err("美型仅接收控制点、关联区和项目内蒙版编号".into());
             }
         }
         if treatment::handles_response(op) {
@@ -714,7 +714,7 @@ impl Workbench {
                 .as_object()
                 .is_some_and(|r| r.keys().any(|key| !allowed.contains(&key.as_str())))
             {
-                return Err("方案评审仅接受项目内方案、候选和证据编号；审美档案由设置限定".into());
+                return Err("评审仅接收项目内方案、候选和证据编号。审美档案由设置限定".into());
             }
         }
         if execution::handles_response(op)
@@ -744,7 +744,7 @@ impl Workbench {
                 })
             })
         {
-            return Err("蒙版检查仅接受当前项目、任务、蒙版和原图裁框".into());
+            return Err("仅可检查本项目、任务、蒙版和原图裁框".into());
         }
         if is_model_operation(op) {
             return self.authorize_model_automation(op, request, read_root, write_root);
@@ -918,7 +918,7 @@ impl Workbench {
                 || resolved_path(Path::new(path))?
                     != resolved_path(Path::new(&self.settings.aesthetic_profile_path))?
             {
-                return Err("自动化仅可读取设置中已启用的个人审美档案".into());
+                return Err("仅可读取设置中已启用的个人审美档案".into());
             }
             require_within(Path::new(path), read)?;
             require_within(Path::new(path).parent().ok_or("审美档案缺少父目录")?, read)?;
@@ -1019,7 +1019,7 @@ impl Workbench {
             })
         }) {
             return Err(
-                "执行与复核仅接受当前任务、项目内候选和结构化观察；不允许外部路径或配置字段".into(),
+                "仅接收当前任务、项目内候选和结构化观察。禁止外部路径和配置字段".into(),
             );
         }
         let project = request
@@ -1033,7 +1033,7 @@ impl Workbench {
             let model_root = request
                 .get("model_root")
                 .and_then(Value::as_str)
-                .ok_or("提交生成必须指定已配置的模型目录")?;
+                .ok_or("提交时须指定已配置的模型目录")?;
             if resolved_path(Path::new(model_root))?
                 != resolved_path(Path::new(&self.settings.model_root))?
             {
@@ -1059,7 +1059,7 @@ impl Workbench {
         write_root: Option<&Path>,
     ) -> Result<(), String> {
         if op == "model_config_save" {
-            return Err("自动化不能更改模型配置；请通过模型配置菜单修改".into());
+            return Err("自动化无权改模型配置，请用模型配置菜单".into());
         }
         if ![
             "model_config_get",
@@ -1081,9 +1081,9 @@ impl Workbench {
         let root = request
             .get("model_root")
             .and_then(Value::as_str)
-            .ok_or("模型操作必须指定可信模型数据目录")?;
+            .ok_or("请指定可信的模型数据目录")?;
         if resolved_path(Path::new(root))? != resolved_path(Path::new(&self.settings.model_root))? {
-            return Err("自动化不能选择其他模型数据目录".into());
+            return Err("自动化无权切换模型数据目录".into());
         }
         let read = read_root.ok_or("未设置自动化读取目录")?;
         let write = write_root.ok_or("未设置自动化写入目录")?;
@@ -1107,12 +1107,12 @@ impl Workbench {
             if matches!(op, "generation_enqueue" | "generation_status")
                 && request.get("project").and_then(Value::as_str).is_none()
             {
-                return Err("生成提交与状态操作必须指定当前项目".into());
+                return Err("提交与查询状态须指定当前项目".into());
             }
             if let Some(task_id) = request.get("task_id").and_then(Value::as_str)
                 && !self.models.known_task(task_id, &self.project)
             {
-                return Err("任务不属于当前已加载的项目队列；请先刷新当前项目任务".into());
+                return Err("任务不在当前队列，请刷新项目任务".into());
             }
             if let Some(image) = request.get("image").and_then(Value::as_str) {
                 require_within(Path::new(image), Path::new(&self.settings.project_root))?;
@@ -1150,7 +1150,7 @@ impl Workbench {
         self.error = true;
     }
     fn model_favorite_scope(&self,subject:&str)->Result<ModelFavoriteScope,String> {
-        if self.workflow.model_favorite_subject()!=Some(subject) {return Err("请先由用户明确选择本会话主体类别。".into());}
+        if self.workflow.model_favorite_subject()!=Some(subject) {return Err("请用户明确选择本会话主体类别。".into());}
         let base=self.current();
         if self.project.is_empty() || self.project!=self.loaded_project || base.is_empty() || self.selected_version!=base {return Err("请先打开并选中当前项目母版。".into());}
         let source=fast_source_snapshot(&self.status,&self.project,&base).ok_or("当前项目或母版身份不可核验。")?;
@@ -1284,15 +1284,15 @@ impl Workbench {
             self.active_presets_root.as_deref(),
         )?;
         if !Path::new(&self.settings.core_executable).is_file() {
-            return Err("请在“设置”中指定自然美型核心程序".into());
+            return Err("在设置中指定自然美型核心程序".into());
         }
         if s(&request, "op") == "patch_preview" && patch_binding::normalized(&request).is_none() {
-            return Err("回贴请求参数无效，未运行核心或生成版本。".into());
+            return Err("回贴参数无效，核心未运行。".into());
         }
         let workflow_source=if matches!(s(&request,"op"),"workflow_preset_load" | "workflow_preset_favorite_load") {
             let project=s(&request,"project");let base=s(&request,"expected_version");
             if project!=self.loaded_project {return Err("请先刷新当前项目，再载入组合。".into());}
-            Some(fast_source_snapshot(&self.status,project,base).ok_or("当前项目或母版信息不完整；请刷新后载入组合。")?)
+            Some(fast_source_snapshot(&self.status,project,base).ok_or("项目或母版信息不全，刷新后再载入组合。")?)
         } else {None};
         if let Some(project) = request.get("project").and_then(Value::as_str) {
             if self.loaded_project != project {
@@ -1410,7 +1410,7 @@ impl Workbench {
                         && done.status.as_ref().is_some_and(|status|self.model_candidate_scope_matches(&scope,status)) => {
                             self.apply_model_candidate(&scope);
                         }
-                    _ => self.fail("当前项目、母版或模型候选已变化或无法核验；未进入回贴，请刷新后重试。"),
+                    _ => self.fail("项目、母版或候选已变或无法核验。未回贴，请刷新重试。"),
                 }
                 ctx.request_repaint();return;
             }
@@ -1435,11 +1435,11 @@ impl Workbench {
                                 self.textures=textures;self.preview_paths=scope.paths.clone();
                                 self.preview_version=scope.candidate.clone();self.compare_base_version=scope.base.clone();
                                 if let Some(status)=done.status {self.status=status;}
-                                self.message="已载入所选暂存版与它的本步输入；尚未认可或采用。".into();self.error=false;
-                            } else {self.fail("对照来源不可核验，已保留当前草稿；请刷新后重试。");}
+                                self.message="已载入暂存版和本步输入，尚未认可或采用。".into();self.error=false;
+                            } else {self.fail("来源不可核验。保留当前草稿，请刷新重试。");}
                         }
-                    Err(_)=>self.fail("未能安全载入对照：请确认候选技术检查已通过、核心支持版本核验且项目来源未变化。草稿已保留。"),
-                    _=>self.fail("项目、版本或光色草稿已变化，未载入旧对照；请刷新后重试。"),
+                    Err(_)=>self.fail("对照加载失败，已保留草稿。查候选技术检查、核心版本核验能力和项目来源。"),
+                    _=>self.fail("项目、版本或光色已变。旧对照未载入，请刷新。"),
                 }
                 ctx.request_repaint();return;
             }
@@ -1447,15 +1447,15 @@ impl Workbench {
                 Err(e) => {
                     if self.busy_label=="read_session_favorite" {
                         self.model_favorite_pending=None;self.model_favorite_result=None;
-                        self.fail("常用起点不可读取，请检查本会话类别与常用设置。");ctx.request_repaint();return;
+                        self.fail("常用起点读取失败，请查会话类别和常用设置。");ctx.request_repaint();return;
                     }
                     if whole_frame_prepare.is_some() {
-                        self.treatment.aborted("未能生成确认图；当前草稿已保留，请刷新项目并检查是否已有方案。");
-                        self.fail("未能生成确认图；当前草稿已保留，请刷新项目并检查是否已有方案。");
+                        self.treatment.aborted("确认图生成失败，保留当前草稿。请刷新查看已有方案。");
+                        self.fail("确认图生成失败，保留当前草稿。请刷新查看已有方案。");
                         ctx.request_repaint();return;
                     }
                     if quick_lighting.is_some() {
-                        self.fail("全图光色暂存失败；请检查当前确认方案、项目状态和图像格式，高位深图像需编辑器处理。");
+                        self.fail("暂存失败。检查确认方案、项目和格式，高位深请用编辑器处理。");
                         ctx.request_repaint();return;
                     }
                     if self.busy_label.starts_with("lighting_template_") {
@@ -1463,7 +1463,7 @@ impl Workbench {
                         self.last_response = Value::Null;
                         // The core error can include private library paths or labels;
                         // the workbench message is visible to authorized automation.
-                        self.fail("分区光色模板操作失败；请检查预设库和输入后重试。");
+                        self.fail("分区光色模板操作失败，请查预设库和输入。");
                         ctx.request_repaint();
                         return;
                     }
@@ -1478,11 +1478,11 @@ impl Workbench {
                         self.workflow.aborted();
                         self.last_response = Value::Null;
                         if self.busy_label == "workflow_preset_favorite_save" {
-                            self.fail("无法确认常用组合是否保存；请读取组合核对，并检查任务文字、名称和预设库。");
+                            self.fail("无法确认保存。重读组合，检查任务文字、名称和预设库。");
                         } else if self.busy_label == "workflow_preset_favorite_delete" {
-                            self.fail("无法确认组合是否删除；请重新读取组合核对，已变化的条目不会被删除。");
+                            self.fail("无法确认删除。请重读组合，已变条目会保留。");
                         } else if self.busy_label.starts_with("workflow_preset_favorite_") {
-                            self.fail("常用组合未设置、已失效或预设库不可用；请在组合预设中检查后重试。");
+                            self.fail("请查常用组合是否设置、失效或预设库不可用。");
                         } else { self.fail(&e); }
                         ctx.request_repaint();
                         return;
@@ -1541,8 +1541,8 @@ impl Workbench {
                             && done.status.as_ref().and_then(|status|fast_source_snapshot(status,&s.project,&s.base)).as_ref()==Some(&s.source))
                             .and_then(|s|workflow_presets::favorite_starting_point(&done.response,&s.subject,&s.base));
                         if let (Some(scope),Some(value))=(scope,result) {
-                            self.model_favorite_result=Some((scope,value));self.message="已读取本会话类别的常用起点；尚未修改草稿或照片。".into();self.error=false;
-                        } else {self.model_favorite_result=None;self.fail("常用起点不可读取，请检查本会话类别与当前项目。");}
+                            self.model_favorite_result=Some((scope,value));self.message="已读本会话类别的常用起点，草稿和照片未改。".into();self.error=false;
+                        } else {self.model_favorite_result=None;self.fail("常用起点读取失败，请查会话类别和项目。");}
                         ctx.request_repaint();return;
                     }
                     if let Some(request)=whole_frame_prepare.as_ref() {
@@ -1551,9 +1551,9 @@ impl Workbench {
                             || !self.treatment.shortcut_draft_matches(request)
                             || !done.treatment_previews.iter().any(|(role,_)|role==&format!("plan-{treatment_id}-annotation"))
                             || done.status.as_ref().is_none_or(|status|!whole_frame_prepare_response_matches(request,&done.response,status)) {
-                            self.treatment.aborted("草稿或来源已变化，未覆盖当前编辑；核心可能已生成确认图，请读取方案核对。");
+                            self.treatment.aborted("草稿或来源已变，保留当前编辑。确认图可能已生成，请读方案核对。");
                             self.last_response=Value::Null;
-                            self.fail("草稿或来源已变化，未覆盖当前编辑；核心可能已生成确认图，请读取方案核对。");
+                            self.fail("草稿或来源已变，保留当前编辑。确认图可能已生成，请读方案核对。");
                             ctx.request_repaint();return;
                         }
                     }
@@ -1569,12 +1569,12 @@ impl Workbench {
                             || quick_authority.as_ref().is_none_or(|authority| done.status.as_ref().is_none_or(|st| !quick_lighting_status_matches(request,&done.response,st,authority)))
                             || !quick_lighting_response_matches(request,&done.response) {
                             self.last_response=Value::Null;
-                            self.fail("暂存结果或当前选择已变化，未自动打开；核心可能已生成候选，请刷新项目核对。");
+                            self.fail("结果或选择已变，未自动打开。候选可能已生成，请刷新核对。");
                             ctx.request_repaint();return;
                         }
                         if !quick_lighting_previews_ready(&done) {
                             self.last_response=Value::Null;
-                            self.fail("已生成暂存，但对照预览未完整加载；保留原预览，请刷新项目检查。");
+                            self.fail("已暂存。对照未载全，保留原预览。请刷新项目。");
                             ctx.request_repaint();return;
                         }
                     }
@@ -1583,7 +1583,7 @@ impl Workbench {
                             || done.status.as_ref().is_none_or(|st| s(st,"current_version") != done.expected_version)) {
                         self.harmony.lighting_template_aborted();
                         self.last_response = Value::Null;
-                        self.fail("项目母版已改变或无法确认；未载入分区光色模板，请刷新项目。");
+                        self.fail("母版已变或无法确认。分区模板未载入，请刷新。");
                         ctx.request_repaint();
                         return;
                     }
@@ -1592,7 +1592,7 @@ impl Workbench {
                             || done.status.as_ref().is_none_or(|st| s(st,"current_version") != done.expected_version)) {
                         self.workflow.aborted();
                         self.last_response = Value::Null;
-                        self.fail("项目母版已改变或无法确认；未载入组合预设，请刷新项目。");
+                        self.fail("母版已变或无法确认。组合未载入，请刷新。");
                         ctx.request_repaint();
                         return;
                     }
@@ -1600,7 +1600,7 @@ impl Workbench {
                         && workflow_source.as_ref().is_none_or(|snapshot| done.status.as_ref().and_then(|status|fast_source_snapshot(status,&done.project,&done.expected_version)).as_ref()!=Some(snapshot)) {
                         self.workflow.aborted();
                         self.last_response=Value::Null;
-                        self.fail("载入期间项目或母版来源已变化；保留当前草稿，请刷新后重试。");
+                        self.fail("项目或母版已变，保留当前草稿。请刷新重试。");
                         ctx.request_repaint();
                         return;
                     }
@@ -1608,7 +1608,7 @@ impl Workbench {
                         && workflow_draft.as_ref().is_none_or(|(quality,fast)| quality != &self.quality.workflow_draft_identity() || fast != &self.fast.workflow_identity()) {
                         self.workflow.aborted();
                         self.last_response=Value::Null;
-                        self.fail("载入期间任务或光色草稿已改变；已保留当前草稿，请重新载入组合。");
+                        self.fail("任务或光色已变，保留当前草稿。请重载组合。");
                         ctx.request_repaint();
                         return;
                     }
@@ -1616,14 +1616,14 @@ impl Workbench {
                         || patch_request.as_ref().is_none_or(|request| done.status.as_ref().is_none_or(|status| !patch_binding::matches(request, &done.response, status)))) {
                         self.last_response = Value::Null;
                         self.quality.clear_review();
-                        self.quality.aborted("回贴结果无法匹配提交请求和当前状态，未显示；核心可能已生成待核查版本。");
-                        self.fail("回贴结果无法匹配提交请求和当前状态，未显示；核心可能已生成待核查版本。");
+                        self.quality.aborted("回贴结果与请求或状态不符，未显示。可能已生成待查版本。");
+                        self.fail("回贴结果与请求或状态不符，未显示。可能已生成待查版本。");
                         return;
                     }
                     if self.busy_label == mixed_preflight::OP {
                         let valid_core=guarded_core_identity(&self.settings).ok()==done.guarded_refine_core && done.guarded_refine_core.is_some();
                         if done.project!=self.project || !valid_core || done.status.is_none() {
-                            self.linked_geometry.preflight_failed("项目、核心或状态已变化，旧预检结果已丢弃；草稿保留。");
+                            self.linked_geometry.preflight_failed("项目、核心或状态已变。旧预检失效，保留草稿。");
                         } else if let Some(status)=done.status.as_ref() {
                             self.linked_geometry.preflight_completed(&done.response,status);
                         }
@@ -1636,7 +1636,7 @@ impl Workbench {
                     if matches!(self.busy_label.as_str(), "workflow_preset_favorite_save" | "workflow_preset_favorite_delete") {
                         if direct_management.as_ref().is_none_or(|r| s(r,"op")!=self.busy_label || !workflow_presets::direct_management_response_matches(r,&done.response)) {
                             self.workflow.aborted();self.last_response=Value::Null;
-                            self.fail("无法确认组合操作结果，核心可能已写入；请重新读取组合核对。");
+                            self.fail("无法确认结果，可能已写入。请重读组合。");
                             ctx.request_repaint();return;
                         }
                         self.workflow.completed(&self.busy_label, &done.response);
@@ -1688,9 +1688,9 @@ impl Workbench {
                     if pinned_refine_response
                         && (done.guarded_refine_core.is_none() || done.guarded_refine_core != current_core)
                     {
-                        self.quality.aborted("核心设置已改变，待恢复请求保留；请切回原核心核对。");
+                        self.quality.aborted("核心已变，保留待恢复请求。请切回原核心核对。");
                         self.last_response = Value::Null;
-                        self.fail("核心设置已改变，未套用旧核心结果；待恢复请求保留。");
+                        self.fail("核心已变，未用旧结果。保留待恢复请求。");
                         return;
                     }
                     // A treatment_state response requested by shaping is tied to its source.
@@ -1710,10 +1710,10 @@ impl Workbench {
                             self.reconcile_selected_lighting_template();
                         }
                         self.shaping_assist
-                            .aborted("底图已改变或状态不可用，旧对照未打开");
+                            .aborted("底图已变或状态不可用，旧对照未打开");
                         self.sync_geometry();
                         self.last_response = Value::Null;
-                        self.fail("底图已改变或状态不可用，旧对照未打开；请重新读取当前方案。");
+                        self.fail("底图已变或状态不可用，旧对照未打开。请重读方案。");
                         return;
                     }
                     if matches!(
@@ -1737,7 +1737,7 @@ impl Workbench {
                         }
                         self.quality.invalidate_mask_inspection();
                         self.last_response = Value::Null;
-                        self.fail("母版已改变或状态不可用，已丢弃旧预览。");
+                        self.fail("母版已变或状态不可用，已清除旧预览。");
                         return;
                     }
                     if connection_finish::handles_response(&self.busy_label)
@@ -1756,9 +1756,9 @@ impl Workbench {
                             self.connection_authority_blocked = false;
                             self.sync_execution();
                         }
-                        self.harmony.aborted("当前来源或项目状态不可核验，请重新读取连接证据。");
+                        self.harmony.aborted("来源或状态不可核验，请重读连接处对照。");
                         self.last_response = Value::Null;
-                        self.fail("当前来源或项目状态不可核验，已丢弃旧连接结果。");
+                        self.fail("来源或状态不可核验，旧连接结果已失效。");
                         return;
                     }
                     if (execution::handles_response(&self.busy_label)
@@ -1784,7 +1784,7 @@ impl Workbench {
                         }
                         self.sync_execution();
                         self.last_response = Value::Null;
-                        self.fail("当前底图已改变，未套用旧底图的执行或看图结果；请重新读取方案。");
+                        self.fail("底图已变，未用旧结果。请重读方案。");
                         return;
                     }
                     if self.busy_label == "quality_mask_inspect" {
@@ -1942,8 +1942,8 @@ impl Workbench {
                         );
                     }
                     if self.busy_label == "prop_state" && !prop_status_available {
-                        self.props.aborted("任务恢复需要最新项目状态；旧结果未采用。");
-                        self.fail("任务恢复需要最新项目状态；旧结果未采用。");
+                        self.props.aborted("旧结果未采用。刷新项目后恢复任务。");
+                        self.fail("旧结果未采用。刷新项目后恢复任务。");
                         return;
                     }
                     if prop_completion::handles_response(&self.busy_label) {
@@ -1984,7 +1984,7 @@ impl Workbench {
                             Some(false) => {
                                 self.last_response = Value::Null;
                                 self.fail(
-                                    "当前方案或批次已变化，旧对照未打开。请重新读取当前方案。",
+                                    "方案或批次已变。旧对照未打开，请重读方案。",
                                 );
                                 return;
                             }
@@ -2061,12 +2061,12 @@ impl Workbench {
                             self.harmony.sync_comparison(&self.preview_version,&self.compare_base_version,self.textures[0].as_ref(),self.textures[1].as_ref());
                             if self.harmony.open_loaded_comparison() {
                                 self.tab="harmony".into();
-                                self.message=if changed {"已按点击时的光色生成暂存；之后的调参未包含。请切换查看前后，再决定是否采用。"} else {"已生成全图光色暂存；请切换查看前后，再决定是否采用。"}.into();
+                                self.message=if changed {"按点击时的光色暂存，未含后续调整。切换前后再采用。"} else {"全图光色已暂存。切换前后再采用。"}.into();
                             } else {
-                                self.error=true;self.message="已生成暂存，但无法打开对照；请刷新项目检查。".into();
+                                self.error=true;self.message="已暂存。对照打开失败，请刷新项目。".into();
                             }
                         } else {
-                            self.message=if changed {"已按点击时的光色生成暂存；之后的调参未包含。可在光色页查看对照。"} else {"已生成全图光色暂存；可在光色页查看对照。"}.into();
+                            self.message=if changed {"按点击时的光色暂存，未含后续调整。到光色页对照。"} else {"全图光色已暂存。到光色页对照。"}.into();
                         }
                     }
                 }
@@ -2509,7 +2509,7 @@ impl Workbench {
             && self.selected_version==current && self.quality.workflow_scope_matches(&self.project,&current);
         let stage = if scope_ready {quick_lighting_request(&self.status,&self.project,&self.selected_version,&quality_draft,&fast_draft,&self.fast.inspect())}
             else {Err("请先打开项目并选中当前母版。".into())};
-        let stage=stage.and_then(|q|if shown_treatment.is_some_and(|shown|shown!=s(&q,"treatment_id")) {Err("请先读取当前母版的最新确认方案。".into())} else {Ok(q)});
+        let stage=stage.and_then(|q|if shown_treatment.is_some_and(|shown|shown!=s(&q,"treatment_id")) {Err("先读取本版最新确认方案。".into())} else {Ok(q)});
         let b=ui.add_enabled(self.pending.is_none() && !self.host_busy && stage.is_ok(),egui::Button::new("按当前光色生成全图暂存"));
         #[cfg(test)] {self.workflow_stage_rect=Some([b.rect.min.x,b.rect.min.y,b.rect.max.x,b.rect.max.y]);}
         if b.clicked() && let Ok(request)=stage.as_ref() {
@@ -2523,8 +2523,8 @@ impl Workbench {
             }
             return true;
         }
-        ui.small("作用于全图，遵守当前确认方案的硬保护；快速调参查看矩形不限制全尺寸范围。已选局部蒙版时请用原有蒙版流程。任务文字不会自动执行，不自动采用。");
-        ui.small("此快捷入口暂限 2400 万像素，非内存保障；沿用核心 8 位限制与 ICC 处理。快速预览和暂存仍需看图比较。");
+        ui.small("全图调色遵守方案硬保护，预览框不限范围。已选蒙版请走蒙版流程。任务文字不自动执行，结果需手动采用。");
+        ui.small("快捷入口限 8 位、2400 万像素以内，仍可能内存不足。沿用核心 ICC 处理，请对照预览和暂存图。");
         if let Err(reason)=stage {ui.small(reason);}
         false
     }
@@ -2923,13 +2923,13 @@ impl Workbench {
         if !self.settings.aesthetic_profile_enabled
             || self.settings.aesthetic_profile_path.is_empty()
         {
-            return Err("请先在设置中启用本地审美档案，再选择图片参考".into());
+            return Err("在设置中启用本地审美档案后再选参考图".into());
         }
         let path = Path::new(&self.settings.aesthetic_profile_path);
         let parent = path
             .parent()
             .filter(|p| !p.as_os_str().is_empty())
-            .ok_or("审美档案缺少明确的参考读取目录")?;
+            .ok_or("请指定审美档案的参考目录")?;
         request["profile_path"] = json!(path);
         request["profile_read_root"] = json!(parent);
         Ok(())
@@ -2944,10 +2944,10 @@ impl Workbench {
     fn start_restore_comparison(&mut self, ctx:&egui::Context) -> Result<(),String> {
         if let Some(scope)=self.pending_restore_comparison.as_mut() {scope.valid=false;}
         if self.pending.is_some() || self.host_busy || self.project!=self.loaded_project || self.harmony.is_comparison() {
-            return Err("请等待当前操作完成并返回调整页面。".into());
+            return Err("等操作完成后返回调整页。".into());
         }
         let mut scope=comparison_restore_scope(&self.status,&self.project,&self.selected_version)
-            .ok_or("请选择当前母版直接生成、画幅一致的暂存版本。")?;
+            .ok_or("选当前母版直接生成的同幅暂存版。")?;
         scope.draft=self.harmony.restore_draft_identity();scope.tab=self.tab.clone();
         let settings=self.settings.clone();let worker_scope=scope.clone();let repaint=ctx.clone();
         let cancelled=Arc::new(AtomicBool::new(false));self.cancel=Some(Arc::clone(&cancelled));
@@ -2973,11 +2973,11 @@ impl Workbench {
                     self.fail(error);
                 }
             });
-            ui.small("选择当前母版直接生成且技术检查通过的暂存版；只查看该版本和它的父版本，不会认可或采用。旧核心不支持安全核验时不可用。");
+            ui.small("仅对照当前母版与技术检查通过的直接暂存版，不会认可或采用。旧核心缺核验能力时不可用。");
             if self.selected_version!=self.current() && !self.selected_version.is_empty()
                 && self.versions().iter().find(|v|s(v,"id")==self.selected_version)
                     .is_some_and(|v|s(&v["reviews"]["technical"],"state")!="passed") {
-                ui.colored_label(Color32::YELLOW,"所选版本尚未通过技术检查或缺少检查记录；请在验收页检查该版本后再恢复对照。");
+                ui.colored_label(Color32::YELLOW,"技术检查未通过或缺记录。先到验收页检查，再恢复对照。");
             }
         }
         // A template binding canvas must show this project's current input,
@@ -3018,14 +3018,14 @@ impl Workbench {
                 if self.review_handoff_matches(&handoff) {
                     self.selected_version = handoff.candidate;
                     self.tab = tab;
-                    self.message = "已选中刚才对照的暂存版本；请分别检查并决定是否认可或采用。".into();
+                    self.message = "已选中刚对照的版本。分别决定是否认可、采用。".into();
                     self.error = false;
                 } else {
-                    self.fail("对照版本或项目来源已变化，未切换验收目标；请刷新项目并重新打开对照。");
+                    self.fail("版本或项目来源已变，未切换验收目标。刷新后重开对照。");
                 }
             }
             (Some(tab), None) => self.tab = tab,
-            (_, Some(_)) => self.fail("无法确认当前对照的验收目标；请刷新项目并重新打开对照。"),
+            (_, Some(_)) => self.fail("无法确认验收目标。刷新后重开对照。"),
             (None, None) => {}
         }
         if let Some(request) = request {
@@ -3103,7 +3103,7 @@ impl Workbench {
             self.checkpoint_button_rect=Some([checkpoint.rect.min.x,checkpoint.rect.min.y,checkpoint.rect.max.x,checkpoint.rect.max.y]);
             if checkpoint.clicked(){self.checkpoint_action(false,host);}
         });
-        ui.label("画布快照包含未保存的图层修改；不会覆盖原图或改变当前文档的保存位置。");
+        ui.label("快照含未保存的图层修改，原图和保存位置不变。");
         ui.horizontal(|ui| {
             ui.label("版本备注");
             ui.add(egui::TextEdit::singleline(&mut self.note).desired_width(650.0));
@@ -3112,13 +3112,13 @@ impl Workbench {
         ui.strong("构图与精修计划");
         ui.add(
             egui::TextEdit::multiline(&mut self.plan)
-                .hint_text("构图、美型、光线、背景、保留区域与本次修改范围")
+                .hint_text("构图、美型、光线、背景、保留区和修改范围")
                 .desired_rows(3)
                 .desired_width(f32::INFINITY),
         );
         ui.add(
             egui::TextEdit::multiline(&mut self.risks)
-                .hint_text("本图验收重点，每行一个，例如：眼妆保留；手腕与袖口连接")
+                .hint_text("每行一项，如保留眼妆、手腕与袖口衔接")
                 .desired_rows(2)
                 .desired_width(f32::INFINITY),
         );
@@ -3278,15 +3278,15 @@ impl Workbench {
     fn open_model_candidate(&mut self, task_id: &str, ctx:&egui::Context) {
         if self.pending.is_some() || self.host_busy || self.project.is_empty()
             || self.project != self.loaded_project || self.selected_version != self.current() {
-            self.fail("当前项目或母版尚未就绪；请刷新后再进入候选回贴。");
+            self.fail("项目或母版未就绪。刷新后再回贴。");
             return;
         }
         let Some(scope)=self.model_candidate_scope(task_id) else {
-            self.fail("无法确认候选与当前项目、母版及任务一致；请刷新并核对后重试。");
+            self.fail("无法确认候选属于本项目、母版及任务。请刷新核对。");
             return;
         };
         if !self.model_candidate_scope_matches(&scope,&self.status) || !Path::new(&self.settings.core_executable).is_file() {
-            self.fail("当前项目或核心不可核验；请刷新后重试。");return;
+            self.fail("项目或核心不可核验，请刷新重试。");return;
         }
         let settings=self.settings.clone();let project=scope.project.clone();let repaint=ctx.clone();
         let cancelled=Arc::new(AtomicBool::new(false));self.cancel=Some(Arc::clone(&cancelled));
@@ -3299,7 +3299,7 @@ impl Workbench {
             let _=tx.send(result);repaint.request_repaint();
         });
         self.pending=Some(rx);self.pending_model_candidate=Some(scope);self.busy_label="model_candidate_handoff".into();
-        self.message="正在核验当前母版及候选关联信息；尚未回贴。".into();self.error=false;ctx.request_repaint();
+        self.message="正在核验母版与候选，尚未回贴。".into();self.error=false;ctx.request_repaint();
     }
     fn apply_model_candidate(&mut self, scope:&ModelCandidateHandoffScope) {
         // Never retain another task's file paths, crop plan or blending values.
@@ -3324,7 +3324,7 @@ impl Workbench {
             project:scope.project.clone(), project_id:scope.source.0.clone(), base:scope.base.clone(),
             task_id:scope.task_id.clone(), job:scope.job.clone(), candidate:scope.candidate.clone(),
         });
-        self.message = "已定位此任务的候选；请选择并核对本图蒙版，尚未回贴。".into();
+        self.message = "已找到候选。回贴前请选择并核对蒙版。".into();
         self.error = false;
     }
 
@@ -3406,7 +3406,7 @@ impl Workbench {
                 self.selected_candidate = candidate;
                 self.tab = "quality".into();
                 self.message = format!(
-                    "接缝返修来源：{source}。先核对当前工作母版，再框选连接点准备局部任务。"
+                    "返修来源 {source}。核对母版后框选接缝，准备局部任务。"
                 );
             }
             return;
@@ -3415,7 +3415,7 @@ impl Workbench {
     }
     fn patch_legacy_ui(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         ui.strong("1 · 准备带上下文的局部输入");
-        ui.label("坐标使用当前母版像素；padding 保留周边上下文，回贴只影响有效蒙版。");
+        ui.label("坐标用母版像素。padding 留出周边，仅回贴有效蒙版内。");
         if ui.button("刷新当前母版预览").clicked() {
             self.run(json!({"op":"preview","project":self.project,"version_id":self.current(),"max_height":self.settings.compare_height}), ctx);
         }
@@ -3501,13 +3501,13 @@ impl Workbench {
                 self.candidate_path = path.to_string_lossy().into_owned();
             }
         });
-        ui.label("若比例不符，可先查看建议裁切；只裁边，不拉伸。候选文件变化后需重新检查。比例一致不代表内容已对齐，回贴前仍需检查。 ");
+        ui.label("比例不符时按建议裁边，避免拉伸。同比例也要检查对齐，更换候选须重查。");
         if let Some(limits) = self.last_response.pointer("/result/crop_plan")
             .and_then(|plan| candidate_crop_offset_limits(plan, &self.selected_job, &self.current(), &self.candidate_path)) {
-            ui.label(format!("上次检查的可调偏移（候选像素）：横向 {} 至 {}，纵向 {} 至 {}。修改后须重新检查；文件内容变化也须重新检查。",
+            ui.label(format!("可偏移范围（候选像素）横向 {} 至 {}，纵向 {} 至 {}。改偏移或文件后须重查。",
                 limits[0].0, limits[0].1, limits[1].0, limits[1].1));
             if (0..2).any(|i| i64::from(self.candidate_crop_offset[i]) < limits[i].0 || i64::from(self.candidate_crop_offset[i]) > limits[i].1) {
-                ui.colored_label(egui::Color32::YELLOW, "当前偏移超出上次检查的范围，请调整后重新检查。");
+                ui.colored_label(egui::Color32::YELLOW, "偏移超出范围，请调整后重查。");
             }
         }
         ui.horizontal(|ui| {
@@ -3527,8 +3527,8 @@ impl Workbench {
         let crop_plan = self.last_response.pointer("/result/crop_plan").cloned();
         if let Some(plan) = crop_plan.filter(|p| crop_plan_matches(p, &self.selected_job, &self.current(), &self.candidate_path, self.candidate_crop_offset)) {
             let field = |name: &str| plan.get(name).map(Value::to_string).unwrap_or_else(|| "未知".into());
-            ui.label(format!("候选尺寸 {}；任务尺寸 {}；裁框 [左,上,宽,高] {}；四边裁去 [左,上,右,下] {}", field("source_size"), field("target_size"), field("crop_rect"), field("discarded_edges")));
-            ui.label(format!("色彩：{}；坐标为方向归正后的候选像素。", s(&plan,"color_policy")));
+            ui.label(format!("候选 {} · 任务 {} · 裁框 [左,上,宽,高] {} · 裁去 [左,上,右,下] {}", field("source_size"), field("target_size"), field("crop_rect"), field("discarded_edges")));
+            ui.label(format!("色彩 {} · 坐标用转正后的候选像素", s(&plan,"color_policy")));
             let asset = &plan["preview_asset"];
             let preview_sha = s(asset, "sha256");
             if self.candidate_crop_preview_sha != preview_sha || self.candidate_crop_texture.is_none() {
@@ -3545,7 +3545,7 @@ impl Workbench {
             }
             let mut frame_valid = false;
             if let Some(texture) = &self.candidate_crop_texture {
-                ui.label("红框内保留；修改偏移后须重新检查。");
+                ui.label("保留红框内。偏移后重查。");
                 frame_valid = paint_candidate_crop_preview(ui, texture, &plan);
                 if !frame_valid { ui.colored_label(egui::Color32::RED, "裁框坐标无效，请重新检查候选。"); }
             }
@@ -3601,7 +3601,7 @@ impl Workbench {
             let candidate_summary=candidates.iter().position(|candidate|s(candidate,"id")==self.selected_candidate)
                 .map(|index|format!("候选{}",index+1)).unwrap_or_else(||"候选未选择".into());
             ui.small(format!("当前：{job_summary} · {candidate_summary}"));
-            ui.colored_label(Color32::YELLOW, "请为本图选择并核对蒙版；未沿用其他任务的蒙版。默认蒙版不等于已确认的保护范围。");
+            ui.colored_label(Color32::YELLOW, "请为本图重选并核对蒙版。未沿用其他任务，默认范围需确认。");
             let default_mask = jobs.iter().find(|job| s(job,"id")==self.selected_job)
                 .map(|job| s(job,"mask_path")).unwrap_or("");
             let choose_default = ui.add_enabled(!default_mask.is_empty(), egui::Button::new("选择本任务默认蒙版"));
@@ -3623,7 +3623,7 @@ impl Workbench {
         if composite.clicked() {
             self.run(json!({"op":"composite","project":self.project,"candidate_id":self.selected_candidate,"mask":self.mask_path,"feather":self.feather,"opacity":self.opacity,"expected_version":self.current()}),ctx);
         }
-        ui.label("回贴先生成候选版本；通过验收后再设为母版。过期任务不会套用到另一母版。");
+        ui.label("回贴先生成候选，验收后再设为母版。旧任务不能跨母版。");
         self.patch_controls["handoff_state"] = json!({"job_id":self.selected_job,"candidate_id":self.selected_candidate,
             "mask_selected":!self.mask_path.trim().is_empty(),"mask_requires_selection":self.model_handoff_mask_pending,
             "crop_offset":self.candidate_crop_offset,"has_candidate_file":!self.candidate_path.is_empty(),
@@ -3671,12 +3671,12 @@ impl Workbench {
             ui.add(egui::Slider::new(&mut self.blend, 0.0..=1.0).text("结果不透明度"));
         }
         ui.small(format!(
-            "对照最高 {} px；窗口较小时适配。放大后可滚动查看细节。",
+            "对照限高 {} px，随窗口缩放。放大后可滚动。",
             self.settings.compare_height
         ));
         self.compare_ui(ui);
         ui.separator();
-        ui.strong("分开记录技术检查、视觉检查、用户认可和训练授权");
+        ui.strong("分记技术、视觉、用户认可和训练授权");
         if ui.button("运行所选版本技术检查").clicked() {
             self.run(
                 json!({"op":"verify","project":self.project,"version_id":self.selected_version}),
@@ -3733,7 +3733,7 @@ impl Workbench {
 
     fn compare_ui(&self, ui: &mut egui::Ui) {
         if self.textures.iter().any(Option::is_none) {
-            ui.label("加载后可并排查看或叠图检查。预览默认限高 720 px。");
+            ui.label("并排或叠图对照，默认限高 720 px。");
             return;
         }
         // Keep the entire image visible at fit zoom, including on a high-DPI display.
@@ -3795,7 +3795,7 @@ impl Workbench {
     fn selection_ui(&mut self, ui: &mut egui::Ui) {
         let current = self.current();
         if self.preview_version != current {
-            ui.label("请刷新当前母版预览，再拖动选择区域。");
+            ui.label("刷新母版预览后再框选。");
             return;
         }
         let dimensions = self
@@ -3814,7 +3814,7 @@ impl Workbench {
         let Some(Some(tex)) = self.textures.get(1) else {
             return;
         };
-        ui.label("在母版预览中拖动选择区域；下方数值可继续微调。");
+        ui.label("在母版预览拖选，再微调下方数值。");
         let fit = (ui.available_width().min(620.0) / tex.size_vec2().x)
             .min(360.0 / tex.size_vec2().y)
             .min(1.0);
@@ -3883,7 +3883,7 @@ impl Workbench {
                 self.export_path = parent.join(leaf).to_string_lossy().into_owned();
             }
         });
-        ui.small("填写尚不存在的文件夹；其中同时保存成图和交付记录。");
+        ui.small("填写新目录名，成图和交付记录一起保存。");
         ui.horizontal(|ui| {
             ui.selectable_value(&mut self.export_format, "PNG".into(), "PNG");
             ui.selectable_value(&mut self.export_format, "JPEG".into(), "JPEG");
@@ -3901,7 +3901,7 @@ impl Workbench {
             };
             self.run(request, ctx);
         }
-        ui.label("原始文件、母版、候选和终稿分别保存；导出不会覆盖项目中的素材。");
+        ui.label("原片、母版、候选、终稿分存。导出不覆盖项目素材。");
         ui.separator();
         if let Some((path, candidate)) = completed_delivery_path(self) {
             ui.label(format!("{}：{path}", if candidate {"候选导出位置"} else {"交付位置"}));
@@ -3951,12 +3951,12 @@ impl Workbench {
                 self.settings.shared_presets_dir = p.to_string_lossy().into_owned();
             }
         });
-        ui.small("留空使用当前版本的预设库。选择已有的绝对目录；保存设置后重启生效，不会复制或合并已有预设。");
+        ui.small("留空用本版预设库。也可填已有目录的绝对路径，保存重启生效。旧预设不会自动复制或合并。");
         if let Some(parent) = self.settings_file.parent() {
             ui.small(format!("当前版本默认预设库：{}", parent.join("personal-presets").display()));
         }
         if std::env::var_os("NATURAL_SHAPING_PRESETS_DIR").is_some() {
-            ui.small("当前启动环境指定了预设库目录，优先使用启动环境中的目录。");
+            ui.small("优先使用启动环境指定的预设库。");
         }
         ui.add(
             egui::Slider::new(&mut self.settings.compare_height, 480..=1080)
@@ -3973,7 +3973,7 @@ impl Workbench {
             &mut self.settings.aesthetic_profile_path,
             false,
         );
-        ui.small("档案缺失时使用通用复核规则。内容留在本机，不写入预设、导出图片或软件包。");
+        ui.small("无档案时按通用规则复核。档案仅留本机，不写入预设、导出图或软件包。");
         if ui.button("保存设置").clicked() {
             if !self.settings.shared_presets_dir.is_empty() {
                 let mut check = json!({"op":"tone_preset_list"});
@@ -3990,7 +3990,7 @@ impl Workbench {
                     self.settings.core_arguments = args;
                     match self.save_settings() {
                         Ok(()) => {
-                            self.message = "设置已保存；共享预设库目录将在重启后生效".into();
+                            self.message = "已保存。共享预设库重启生效".into();
                             self.error = false;
                         }
                         Err(e) => self.fail(e),
@@ -4001,7 +4001,7 @@ impl Workbench {
         }
         ui.small(format!("配置：{}", self.settings_file.display()));
         ui.separator();
-        ui.label("模型生成保持独立。第一批功能处理项目、候选回贴、验收和交付，无需加载本地模型。");
+        ui.label("项目、回贴、验收和交付无需加载本地模型。");
         egui::CollapsingHeader::new("高级 · JSON 核心操作").show(ui, |ui| {
             ui.add(
                 egui::TextEdit::multiline(&mut self.advanced)
@@ -4096,32 +4096,32 @@ fn quick_lighting_request(status:&Value, project:&str, selected:&str, quality:&V
     let base=s(status,"current_version");
     if project.is_empty() || base.is_empty() || selected!=base {return Err("请先打开项目并选中当前母版。".into());}
     if s(fast,"project")!=project || s(fast,"expected_version")!=base || s(fast,"kind")!="tone" {
-        return Err("请先在当前母版的快速调参中选择光色。".into());
+        return Err("在当前母版的快速调参中选光色。".into());
     }
     if !matches!(s(quality,"subject_kind"),"portrait"|"figurine") || s(fast,"subject_kind")!=s(quality,"subject_kind") {
-        return Err("任务与光色调参的主体类别须一致。".into());
+        return Err("任务与光色调参须选同类主体。".into());
     }
     let mask=fast_view.get("mask_id").and_then(Value::as_str).ok_or("无法核对当前蒙版。")?;
-    if !mask.is_empty() {return Err("已选择局部蒙版，不能使用全图快捷入口；请用原有蒙版流程。".into());}
+    if !mask.is_empty() {return Err("已选局部蒙版，请用蒙版流程。".into());}
     let parameters=&fast["adjustments"];
     if parameters.as_object().is_none_or(|o|o.len()!=7) || harmony::check_tones(parameters).is_err() {
-        return Err("当前光色参数无效，请检查快速调参。".into());
+        return Err("光色值无效，请查快速调参。".into());
     }
     if !parameters.as_object().is_some_and(|p|p.values().any(|v|v.as_f64().is_some_and(|n|n!=0.0))) {
-        return Err("当前光色参数均为零，无需生成暂存。".into());
+        return Err("光色均为零，无需暂存。".into());
     }
     let versions=status["versions"].as_array().ok_or("请刷新项目状态。")?;
     let version=versions.iter().find(|v|s(v,"id")==base).ok_or("请刷新当前母版。")?;
     let image=&version["image"];
     let w=image["width"].as_u64().filter(|n|*n>0).ok_or("母版尺寸不可用。")?;
     let h=image["height"].as_u64().filter(|n|*n>0).ok_or("母版尺寸不可用。")?;
-    if w.checked_mul(h).is_none_or(|pixels|pixels>24_000_000) {return Err("此快捷入口暂限 2400 万像素；可使用原有流程。".into());}
+    if w.checked_mul(h).is_none_or(|pixels|pixels>24_000_000) {return Err("快捷入口限 2400 万像素。请用常规流程。".into());}
     let authority=quality::plan_authority(status,project,base,s(image,"sha256")).ok_or("请刷新项目并确认当前全图方案。")?;
     let treatment_id=s(&authority,"treatment_id");
     let treatment=status["treatments"].as_array().and_then(|a|a.iter().rev().find(|t|s(t,"source_version")==base));
     let treatment=treatment.filter(|t|!treatment_id.is_empty() && s(t,"id")==treatment_id).ok_or("请先确认当前母版的全图方案。")?;
     if !treatment["objectives"].as_array().is_some_and(|a|a.iter().any(|o|s(o,"kind")=="canvas" && o["rect"]==json!([0,0,w,h]))) {
-        return Err("当前确认方案没有覆盖全画幅的目标。".into());
+        return Err("确认方案缺少全幅目标。".into());
     }
     Ok(json!({"op":"lighting_preview","project":project,"expected_version":base,"treatment_id":treatment_id,
         "global_parameters":parameters,"zones":[],"material_zones":[]}))
@@ -4340,7 +4340,7 @@ fn candidate_crop_offset_limits(plan: &Value, job: &str, version: &str, path: &s
 fn candidate_crop_core_error(op: &str, error: &str) -> String {
     if op == "inspect_candidate_crop" && error.starts_with("invalid_argument:")
         && error.contains("unexpected keyword argument") && error.contains("frame_in_ui") {
-        return format!("当前核心不支持新版裁幅预览，请使用配套的界面与核心版本。{error}");
+        return format!("裁幅预览需配套的界面与核心版本。{error}");
     }
     error.to_owned()
 }
@@ -4412,20 +4412,20 @@ fn bind_explicit_personal_presets_root(
         return Ok(());
     }
     let Some(value) = override_root else { return Ok(()); };
-    let raw = value.to_str().ok_or("个人预设库路径不是有效的文本路径。")?;
+    let raw = value.to_str().ok_or("个人预设库路径须为有效文本。")?;
     if raw.trim().is_empty() {
-        return Err("个人预设库路径为空；请指定已有的绝对目录。".into());
+        return Err("预设库路径为空。请填已有目录的绝对路径。".into());
     }
     let path = Path::new(raw);
     if !path.is_absolute() {
-        return Err("个人预设库必须使用已有目录的绝对路径。".into());
+        return Err("请填已有预设库目录的绝对路径。".into());
     }
     if !path.is_dir() {
-        return Err("指定的个人预设库目录不存在或无法访问；未使用其他目录。".into());
+        return Err("预设库不存在或无法访问，未改用其他目录。".into());
     }
     let root = std::fs::canonicalize(path)
-        .map_err(|_| "无法解析个人预设库目录；未使用其他目录。".to_string())?;
-    let root = root.to_str().ok_or("个人预设库路径不是有效的文本路径。")?;
+        .map_err(|_| "预设库路径解析失败，未改用其他目录。".to_string())?;
+    let root = root.to_str().ok_or("个人预设库路径须为有效文本。")?;
     request["library_root"] = json!(root);
     Ok(())
 }
@@ -4696,7 +4696,7 @@ fn require_within(path: &Path, root: &Path) -> Result<(), String> {
     if allowed {
         Ok(())
     } else {
-        Err("自动化路径超出允许的项目或读写目录".into())
+        Err("路径超出允许的项目或读写目录".into())
     }
 }
 
@@ -4906,7 +4906,7 @@ fn guarded_core_identity(settings: &Settings) -> Result<GuardedCoreIdentity, Str
     let path = Path::new(&settings.core_executable);
     if !path.is_absolute() || !path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.eq_ignore_ascii_case("natural-shaping-core.exe"))
         || settings.core_arguments != ["request"] {
-        return Err("大图实验需要固定的核心可执行文件；草稿已保留。".into());
+        return Err("大图实验需固定核心程序，已保留草稿。".into());
     }
     let canonical = path.canonicalize().map_err(|_| "无法确认大图实验核心文件。")?;
     let mut file = std::fs::File::open(&canonical).map_err(|_| "无法读取大图实验核心文件。")?;
@@ -4958,7 +4958,7 @@ const USER_ERASE_RUNTIME_BINDING_READY: bool = false;
 
 fn checked_user_erase_core<I, C>(runtime_binding_ready: bool, mut identity: I, mut capabilities: C) -> Result<GuardedCoreIdentity, String>
 where I: FnMut() -> Result<GuardedCoreIdentity, String>, C: FnMut() -> Result<Value, String> {
-    let unavailable = "保护擦除核心能力不可确认；本次未提交，原有待恢复记录和草稿保留。";
+    let unavailable = "保护擦除能力未确认，未提交。保留待恢复记录和草稿。";
     if !runtime_binding_ready { return Err(unavailable.into()); }
     let initial = identity().map_err(|_| unavailable)?;
     let response = capabilities().map_err(|_| unavailable)?;
@@ -4969,10 +4969,10 @@ where I: FnMut() -> Result<GuardedCoreIdentity, String>, C: FnMut() -> Result<Va
 }
 
 fn run_mixed_preflight_task(settings:&Settings,request:&Value,cancelled:&Arc<AtomicBool>)->Result<Completed,String> {
-    let core=guarded_core_identity(settings).map_err(|_|"请使用已配置的隔离自然美型核心；预检草稿保留。")?;
+    let core=guarded_core_identity(settings).map_err(|_|"请选已配置的隔离核心，保留预检草稿。")?;
     let capabilities=run_core(settings,&json!({"op":"capabilities"}),cancelled)?;
     if !mixed_preflight_capabilities(&capabilities) || guarded_core_identity(settings).ok().as_ref()!=Some(&core) {
-        return Err("当前核心不支持该只读预检，或核心已变化；草稿保留。".into());
+        return Err("核心已变或不支持只读预检。保留草稿。".into());
     }
     let project=s(request,"project");let version=s(request,"expected_version");
     let context_request=json!({"op":"mixed_material_preflight_context","project":project,"expected_version":version});
@@ -4984,7 +4984,7 @@ fn run_mixed_preflight_task(settings:&Settings,request:&Value,cancelled:&Arc<Ato
         || identity["source_sha256"]!=request["source_sha256"] || !mixed_preflight::is_sha256(&identity["source_sha256"])
         || s(identity,"expected_plan_id").is_empty() || !mixed_preflight::is_sha256(&identity["expected_plan_sha256"]) || !treatment_pair
         || identity["snapshot_only"]!=true || identity["future_preflight_rechecks_authority"]!=true {
-        return Err("当前底图与预检草稿不一致；请刷新项目。".into());
+        return Err("底图与预检草稿不符。请刷新项目。".into());
     }
     let mut q=request.clone();q["op"]=json!("mixed_material_preflight");q.as_object_mut().ok_or("预检请求无效")?.remove("source_sha256");
     for key in ["expected_plan_id","expected_plan_sha256","expected_treatment_id","expected_treatment_sha256"] {
@@ -4993,12 +4993,12 @@ fn run_mixed_preflight_task(settings:&Settings,request:&Value,cancelled:&Arc<Ato
     let response=run_core(settings,&q,cancelled)?;
     let result_identity=&response["result"]["identity"];
     for (expected,actual) in [("expected_plan_id","plan_id"),("expected_plan_sha256","plan_sha256"),("expected_treatment_id","treatment_id"),("expected_treatment_sha256","treatment_sha256")] {
-        if identity[expected]!=result_identity[actual] {return Err("预检返回的方案身份不一致；结果未显示。".into());}
+        if identity[expected]!=result_identity[actual] {return Err("方案不符，未显示预检结果。".into());}
     }
     let status=run_core(settings,&json!({"op":"status","project":project}),cancelled)?["result"].clone();
     let after=run_core(settings,&context_request,cancelled)?;
     if after["result"]!=*identity || guarded_core_identity(settings).ok().as_ref()!=Some(&core) {
-        return Err("预检期间核心、底图或方案已改变；旧结果未显示。".into());
+        return Err("核心、底图或方案已变，未显示旧预检。".into());
     }
     Ok(Completed { response,status:Some(status),previews:vec![],project:project.into(),preview_version:String::new(),preview_errors:vec![],quality_previews:vec![],retouch_previews:vec![],geometry_previews:vec![],linked_geometry_previews:vec![],shaping_previews:vec![],finishing_previews:vec![],prop_previews:vec![],fast_previews:vec![],treatment_previews:vec![],harmony_previews:vec![],assist_previews:vec![],execution_previews:vec![],visual_ref_previews:vec![],expected_version:version.into(),guarded_refine_core:Some(core) })
 }
@@ -5025,12 +5025,12 @@ fn run_task(
     let mut guarded_refine_core = None;
     if op == "quality_mask_refine_guarded" {
         let identity = guarded_core_identity(settings)?;
-        if expected_guard != Some(&identity) { return Err("核心已改变，待恢复请求和草稿已保留。".into()); }
+        if expected_guard != Some(&identity) { return Err("核心已变，保留待恢复请求和草稿。".into()); }
         let capabilities = run_core(settings, &json!({"op":"capabilities"}), cancelled);
-        if guarded_core_identity(settings).ok().as_ref() != Some(&identity) { return Err("核心已改变，待恢复请求和草稿已保留。".into()); }
+        if guarded_core_identity(settings).ok().as_ref() != Some(&identity) { return Err("核心已变，保留待恢复请求和草稿。".into()); }
         let capabilities = capabilities?;
         if !guarded_refine_capabilities(&capabilities) {
-            return Err("大图实验核心不可用，待恢复请求和草稿已保留。".into());
+            return Err("大图实验核心不可用，保留待恢复请求和草稿。".into());
         }
         guarded_refine_core = Some(identity);
     }
@@ -5040,18 +5040,18 @@ fn run_task(
             || run_core(settings, &json!({"op":"capabilities"}), cancelled))?)
     } else { None };
     if user_erase_core.is_some() && user_erase_core.as_ref() != expected_guard {
-        return Err("保护擦除的原检查核心身份不一致；本次未提交，待恢复记录和草稿保留。".into());
+        return Err("核心与保护擦除检查时不符，未提交。保留待恢复记录和草稿。".into());
     }
     if user_erase_core.is_some() { guarded_refine_core = user_erase_core.clone(); }
     if user_erase_core.is_some() && guarded_core_identity(settings).ok() != user_erase_core {
-        return Err("核心在提交前发生变化；原有待恢复记录和草稿保留。".into());
+        return Err("提交前核心已变，保留待恢复记录和草稿。".into());
     }
     let result = run_core(settings, request, cancelled);
     if op == "quality_mask_refine_guarded" && guarded_core_identity(settings).ok() != guarded_refine_core {
-        return Err("核心执行前后内容发生变化，结果待核对，恢复请求已保留。".into());
+        return Err("执行前后核心不符。请核对结果，恢复请求已保留。".into());
     }
     if user_erase_core.is_some() && guarded_core_identity(settings).ok() != user_erase_core {
-        return Err("保护擦除执行时核心发生变化，结果待核对，恢复请求已保留。".into());
+        return Err("保护擦除时核心已变。请核对结果，恢复请求已保留。".into());
     }
     let mut response = result?;
     if op == "quality_mask_inspect" {
@@ -5213,7 +5213,7 @@ fn run_task(
     let connection_roles: Vec<_> = harmony_previews.iter().map(|(role, _)| role.clone()).collect();
     if connection_color_failed || !connection_finish::color_batch_complete(s(request, "op"), &response, &connection_roles) {
         harmony_previews.retain(|(role, _)| !connection_finish::is_color_context(role));
-        preview_errors.push("连接彩色上下文色彩配置或资产无效，未加载该组证据；整图普通预览仍可查看。".into());
+        preview_errors.push("接缝图或色彩配置无效，未载入。可查看整图预览。".into());
     }
     for (role, path) in assist::asset_paths(s(request, "op"), &response) {
         match load_preview(&path, settings.compare_height, 0) {
@@ -5267,10 +5267,10 @@ fn run_task(
         }
     }
     if op == "quality_mask_refine_guarded" && guarded_core_identity(settings).ok() != guarded_refine_core {
-        return Err("核心内容发生变化，结果待核对，恢复请求已保留。".into());
+        return Err("核心内容已变。请核对结果，恢复请求已保留。".into());
     }
     if user_erase_core.is_some() && guarded_core_identity(settings).ok() != user_erase_core {
-        return Err("保护擦除后核心发生变化，结果待核对，恢复请求已保留。".into());
+        return Err("保护擦除后核心已变。请核对结果，恢复请求已保留。".into());
     }
     Ok(Completed {
         response,
@@ -5408,7 +5408,7 @@ fn load_preview(path: &str, _max_height: u32, slot: usize) -> Result<PreviewPixe
     // separate locator request is the only downsampled source path.
     let (width, height) = image::image_dimensions(path).map_err(|e| e.to_string())?;
     if u64::from(width) * u64::from(height) > 32_000_000 {
-        return Err("高清预览超过 3200 万像素，请使用局部图检查".into());
+        return Err("高清预览超过 3200 万像素，请看局部图".into());
     }
     let reader = image::ImageReader::open(path)
         .map_err(|e| e.to_string())?
@@ -5420,7 +5420,7 @@ fn load_preview(path: &str, _max_height: u32, slot: usize) -> Result<PreviewPixe
     reader.limits(limits);
     let decoded = reader.decode().map_err(|e| e.to_string())?;
     if u64::from(decoded.width()) * u64::from(decoded.height()) > 32_000_000 {
-        return Err("高清预览超过 3200 万像素，请使用局部图检查".into());
+        return Err("高清预览超过 3200 万像素，请看局部图".into());
     }
     let image = if decoded.width() > PREVIEW_MAX_EDGE || decoded.height() > PREVIEW_MAX_EDGE {
         decoded.thumbnail(PREVIEW_MAX_EDGE, PREVIEW_MAX_EDGE).into_rgba8()

@@ -116,7 +116,7 @@ impl FacePreview {
     pub fn ui(&mut self, ui: &mut Ui, last: &Value) -> (Option<Value>, Option<String>) {
         ui.heading("人脸液化");
         ui.label(
-            "使用同一张母图和已复核的 478 点 JSON。按画面区分左右，黑色蒙版冻结。预览单独保存。",
+            "载入同图已复核的 478 点 JSON。左右按画面，黑区冻结。预览另存。",
         );
         field(
             ui,
@@ -150,7 +150,7 @@ impl FacePreview {
             ui.add(Slider::new(&mut self.upper_lip, -1.0..=1.0).text("上唇外缘"));
             ui.add(Slider::new(&mut self.lower_lip, -1.0..=1.0).text("下唇外缘"));
         });
-        ui.small("唇缘正值上移，负值下移。牙齿保形按唇内缘估算张口区域，闭嘴时自动停用。");
+        ui.small("唇缘正上负下。按内唇估算露齿区，闭嘴时停用牙齿保护。");
         ui.horizontal_wrapped(|ui| {
             let mut auto = self.teeth_protection.is_none();
             if ui.checkbox(&mut auto, "自动牙齿保形").changed() {
@@ -174,7 +174,7 @@ impl FacePreview {
             }
         });
         ui.small(
-            "正向微笑才带动眼颊。小脸会自动限制力度。遮挡为估测，刘海贴眼时建议另加保护蒙版。",
+            "正向微笑联动眼颊，小脸自动限幅。遮挡靠估算，刘海贴眼时另加保护蒙版。",
         );
         let mut submit = None;
         if ui
@@ -213,7 +213,7 @@ impl FacePreview {
                     orientation["yaw_deg"].as_f64().unwrap_or_default(),
                     orientation["pitch_deg"].as_f64().unwrap_or_default()
                 ),
-                Some("inconsistent") => "姿态与标记不一致，已使用二维估计".into(),
+                Some("inconsistent") => "姿态与标记不符，改用二维估计".into(),
                 _ => "旧标记，使用二维估计".into(),
             };
             ui.small(format!(
@@ -224,7 +224,7 @@ impl FacePreview {
             if policy["limited"].as_array().is_some_and(|x| !x.is_empty())
                 || policy["field_scale"].as_f64().is_some_and(|v| v < 1.)
             {
-                ui.label("已按原生尺寸或形变梯度限幅，具体数值见预览目录的 face-preview.json。");
+                ui.label("已按尺寸或形变梯度限幅，详见预览目录 face-preview.json。");
             }
             if let Some(path) = out["preview"].as_str() {
                 ui.small(path);

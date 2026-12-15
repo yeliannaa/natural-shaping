@@ -249,7 +249,7 @@ impl LinkedGeometryPanel {
             || s(recipe, "confirmation_id").is_empty()
             || s(recipe, "suggestion_id").is_empty()
         {
-            return Err("请先确认当前源图的美型建议，关联保护蒙版后再载入。".into());
+            return Err("确认本图美型建议并关联保护蒙版后再载入。".into());
         }
         let mut raw = recipe["groups"].clone();
         // Core coordinates are canonical JSON floats; this editor uses native
@@ -272,7 +272,7 @@ impl LinkedGeometryPanel {
                                             || n < 0.0
                                             || n > i32::MAX as f64
                                         {
-                                            return Err("建议含小数或越界控制点，请在原图坐标中修正后重新确认。".into());
+                                            return Err("控制点须在原图内且为整数，请修正后重新确认。".into());
                                         }
                                         *value = json!(n as i32);
                                     }
@@ -296,7 +296,7 @@ impl LinkedGeometryPanel {
                     || g.stable_anchors.is_empty()
             })
         {
-            return Err("建议缺少完整联动组、移动点或稳定锚点。".into());
+            return Err("缺完整联动组、移动点或稳定锚点。".into());
         }
         if self.stable_base != self.base {
             self.texture = None;
@@ -312,7 +312,7 @@ impl LinkedGeometryPanel {
         self.advanced = serde_json::to_string_pretty(&self.groups).unwrap_or_default();
         self.invalidate();
         self.message =
-            "已载入本张已确认建议及硬保护蒙版；可编辑控制点与强度，再预览实际效果。".into();
+            "已载入确认建议和硬保护蒙版。可调整控制点与强度后预览。".into();
         self.error = false;
         Ok(())
     }
@@ -409,7 +409,7 @@ impl LinkedGeometryPanel {
         self.validate_point(a)?;
         self.validate_point(b)?;
         if a == b {
-            return Err("拖动需有实际位移；固定位置请使用稳定锚点。".into());
+            return Err("拖动须有位移。固定位置请用稳定锚点。".into());
         }
         let id = self.identifier("move");
         let label = if self.point_label.trim().is_empty() {
@@ -419,7 +419,7 @@ impl LinkedGeometryPanel {
         };
         let g = self.groups.get_mut(self.index).ok_or("请先添加联动组。")?;
         if g.drags.iter().any(|d| d.source == a) || g.stable_anchors.iter().any(|d| d.point == a) {
-            return Err("同一位置已有控制点，请先调整或移除。".into());
+            return Err("此处已有控制点，请调整或移除。".into());
         }
         g.drags.push(Drag {
             id,
@@ -464,7 +464,7 @@ impl LinkedGeometryPanel {
             return Err("控制点超出当前底图。".into());
         }
         if self.radius > f64::from(edge) {
-            return Err(format!("该位置半径最多{edge}px，请缩小半径或移动控制点。"));
+            return Err(format!("此处半径上限 {edge} px。请缩小或移点。"));
         }
         Ok(())
     }
@@ -491,14 +491,14 @@ impl LinkedGeometryPanel {
     }
     fn preview_request(&self) -> Result<Value, String> {
         if self.texture.is_none() {
-            return Err("等待当前固定底图解码完成后再预览。".into());
+            return Err("等底图解码后再预览。".into());
         }
         if self.groups.is_empty() {
             return Err("请先添加并定位本图联动组。".into());
         }
         for g in &self.groups {
             if g.drags.len() < 2 || g.stable_anchors.is_empty() {
-                return Err(format!("{}需要至少2个移动控制与1个稳定锚点。", g.label));
+                return Err(format!("{}至少需 2 个移动点和 1 个稳定锚点。", g.label));
             }
             let missing: Vec<_> = required_roles(&g.kind)
                 .iter()
@@ -558,7 +558,7 @@ impl LinkedGeometryPanel {
             && fence != self.recipe()
         {
             self.invalidate();
-            self.message = "参数已改变，未显示旧参数的联动结果；请按当前草稿重新预览。".into();
+            self.message = "参数已改变，旧结果已隐藏。请预览当前草稿。".into();
             self.error = false;
             return;
         }
@@ -622,7 +622,7 @@ impl LinkedGeometryPanel {
                 &pending_source
             };
             if s(&r["stable_base"], "id") != expected_stable {
-                self.aborted("结果固定底图与当前联动方案不一致，请重新读取。");
+                self.aborted("底图与联动方案不符，请重读。");
                 return;
             }
             self.stable_base = s(&r["stable_base"], "id").into();
@@ -665,13 +665,13 @@ impl LinkedGeometryPanel {
                     .get(*role)
                     .is_some_and(|(_, t)| t.size() == dimensions)
             }) {
-                self.aborted("本轮完整对照图未成功解码；已清除旧候选，请重新预览。");
+                self.aborted("对照解码失败，已清除旧候选。请重新预览。");
                 return;
             }
             self.comparison = true;
         }
         if handles_response(op) {
-            self.message = "已更新。各组从同一固定底图重算，请联看轮廓与连接细节。".into();
+            self.message = "已从同一底图重算各组。请联看轮廓和接缝。".into();
             self.error = false;
         }
     }
@@ -779,7 +779,7 @@ impl LinkedGeometryPanel {
                 self.controls["strength_rect"] = rect(b.rect);
             });
             ui.small(format!(
-                "{} · {}个移动控制／{}个稳定锚点／{}个关联范围",
+                "{} · 移动点 {} · 稳定锚点 {} · 关联区 {}",
                 kind_label(&g.kind),
                 g.drags.len(),
                 g.stable_anchors.len(),
@@ -823,7 +823,7 @@ impl LinkedGeometryPanel {
                 });
             self.controls["role_picker_rect"] = rect(b.response.rect);
         });
-        ui.small("青色箭头一起改变，金色锚点保持位置。关联范围需覆盖完整影响圆与相邻结构；锚点从本图定位。");
+        ui.small("青色箭头联动，金色锚点固定。按本图定位锚点，关联框需盖住整个影响圆和相邻结构。");
         self.group_controls(ui);
         self.import_ui(ui, &mut request);
         self.advanced_ui(ui);
@@ -954,7 +954,7 @@ impl LinkedGeometryPanel {
                 *request = Some(self.request("region_assist_state"));
             }
             if self.assist.is_empty() {
-                ui.small("读取后只列出固定底图对应的区域；控制点与稳定锚点仍需在照片上定位。");
+                ui.small("只列出本底图的区域。控制点和锚点须在图上定位。");
                 return;
             }
             self.assist_index = self.assist_index.min(self.assist.len() - 1);
@@ -972,7 +972,7 @@ impl LinkedGeometryPanel {
             self.controls["assist_picker_rect"] = rect(b.response.rect);
             let b = ui.checkbox(
                 &mut self.import_reviewed,
-                "已对照本图检查此上下文，并指定上方关联用途",
+                "已对照本图，指定关联用途",
             );
             self.controls["assist_reviewed_rect"] = rect(b.rect);
             let b = ui.add_enabled(
@@ -988,7 +988,7 @@ impl LinkedGeometryPanel {
                         Ok(()) => self.import_reviewed = false,
                         Err(e) => self.aborted(&e),
                     },
-                    Err(_) => self.aborted("区域坐标无效，请回到区域助手校正。"),
+                    Err(_) => self.aborted("坐标无效，请在区域助手校正。"),
                 }
             }
         });
@@ -1023,7 +1023,7 @@ impl LinkedGeometryPanel {
     }
     fn canvas(&mut self, ui: &mut egui::Ui, viewport_height: f32, content_top: f32) {
         let Some(texture) = &self.texture else {
-            ui.label("当前固定底图正在加载，或解码失败。请重新读取本版联动配方。");
+            ui.label("底图加载中或解码失败。请重读本版联动配方。");
             return;
         };
         let ppp = ui.ctx().pixels_per_point().max(0.5);
@@ -1184,7 +1184,7 @@ impl LinkedGeometryPanel {
     fn detail_ui(&mut self, ui: &mut egui::Ui) {
         let crops = self.report["crops"].as_array().cloned().unwrap_or_default();
         if crops.is_empty() {
-            ui.label("本轮未获得原尺寸细节，请在验收页检查完整关联范围。");
+            ui.label("缺原尺寸细节，请到验收页查完整关联区。");
             return;
         }
         self.crop_index = self.crop_index.min(crops.len() - 1);
@@ -1212,7 +1212,7 @@ impl LinkedGeometryPanel {
             self.assets.get(&format!("linked-crop-{key}-before")),
             self.assets.get(&format!("linked-crop-{key}-after")),
         ) else {
-            ui.colored_label(Color32::LIGHT_RED, "本处细节未成功解码；请重新预览后复核。");
+            ui.colored_label(Color32::LIGHT_RED, "细节解码失败，请重新预览。");
             return;
         };
         let ppp = ui.ctx().pixels_per_point().max(0.5);

@@ -142,7 +142,7 @@ impl FastPreviewPanel {
         self.kind = "tone".into();
         self.adjustments = parameters.clone();
         self.invalidate();
-        self.message = "已载入光色起点；当前照片的蒙版和查看区域保持不变。".into();
+        self.message = "已载入光色，保留本图蒙版和查看范围。".into();
     }
     pub fn reset(&mut self) {
         *self = Self::default();
@@ -200,13 +200,13 @@ impl FastPreviewPanel {
     }
     fn changed_message(&self) -> &'static str {
         if self.live { "参数已改变，等待最新调参预览。" }
-        else { "参数已改变，请点击“更新调参预览”查看效果。" }
+        else { "参数已改变，请点击“更新调参预览”。" }
     }
     fn tone_scope_message(&self) -> &'static str {
         if self.mask.is_empty() {
-            "暂存全尺寸候选时：光色作用于全图不透明像素。任务中的局部描述和保护文字不会自动限制光色；需要局部调整时请选择本图蒙版。查看范围仅影响调参预览。"
+            "暂存全尺寸候选时调整全图不透明像素。文字不会自动限制光色，局部调整请选蒙版。查看范围仅影响调参预览。"
         } else {
-            "暂存全尺寸候选时：光色作用于所选蒙版的修改区，并排除该蒙版的保护区。请确认蒙版适合本图。查看范围仅影响调参预览。"
+            "暂存全尺寸候选时仅调所选蒙版的修改区，排除保护区。请核对蒙版。查看范围仅影响调参预览。"
         }
     }
     fn recipe(&self) -> Value {
@@ -270,7 +270,7 @@ impl FastPreviewPanel {
             if s(r, "session_id") != self.session || r["revision"].as_u64() != Some(self.revision)
                 || s(r, "project") != self.project || s(r, "expected_version") != self.base
                 || self.kind != "tone" {
-                self.message = "同组参考返回时，照片或参数已变更。已保留当前草稿。".into();
+                self.message = "照片或参数已变，保留当前草稿。".into();
                 return;
             }
             if !TONES.iter().all(|(key, _, min, max)| {
@@ -282,7 +282,7 @@ impl FastPreviewPanel {
             }
             if r["after_error"].as_f64().unwrap_or(f64::INFINITY)
                 >= r["before_error"].as_f64().unwrap_or(0.) {
-                self.message = "这组参考未得到更接近成片的参数，已保留当前草稿。".into();
+                self.message = "参考参数未改善匹配，保留当前草稿。".into();
                 return;
             }
             self.adjustments = r["parameters"].clone();
@@ -292,7 +292,7 @@ impl FastPreviewPanel {
             self.error = false;
             let warning = r["warnings"].as_array().into_iter().flatten()
                 .filter_map(Value::as_str).collect::<Vec<_>>().join(" ");
-            self.message = format!("已载入七项光色起点，参考片抽样误差 {} → {}。{} 本图蒙版保持不变。", r["before_error"], r["after_error"], warning);
+            self.message = format!("已载入七项光色，抽样误差 {} → {}。{} 保留本图蒙版。", r["before_error"], r["after_error"], warning);
             return;
         }
         if op == "tone_preset_list" {
@@ -311,7 +311,7 @@ impl FastPreviewPanel {
                 self.presets.push(item.clone());
                 self.preset_selected = s(item, "id").into();
                 self.preset_applied = None;
-                self.message = "已保存光色参数，可在其他项目读取。".into();
+                self.message = "已保存光色，可跨项目载入。".into();
                 self.error = false;
             }
             return;
@@ -336,7 +336,7 @@ impl FastPreviewPanel {
                 self.presets.retain(|p| s(p, "id") != id);
                 if self.preset_selected == id { self.preset_selected.clear(); }
                 if self.preset_applied.as_ref().is_some_and(|p| s(p, "id") == id) { self.preset_applied = None; }
-                self.message = "已删除光色预设；当前滑杆保持不变。".into();
+                self.message = "已删除预设，保留滑杆值。".into();
                 self.error = false;
             }
             return;
@@ -406,7 +406,7 @@ impl FastPreviewPanel {
         }
         if self.texture.is_none() {
             self.clear_pixels();
-            self.message = "本轮调参图未成功解码，旧图已清除。".into();
+            self.message = "预览解码失败，已清除旧图。".into();
             self.error = true;
             return;
         }
@@ -434,8 +434,8 @@ impl FastPreviewPanel {
         let mut request = None;
         let mut refresh = false;
         ui.strong("快速调参预览");
-        ui.small("用于比较光色与降噪方向；全尺寸另行暂存，再检查真实细节。");
-        ui.small("调前为本次处理输入；两态采用同一预览解码，色彩管理尚未完整验证。");
+        ui.small("预览看光色和降噪，暂存全尺寸后查细节。");
+        ui.small("调前显示本次输入。两图同法解码，色彩管理仍待验证。");
         let was_live = self.live;
         ui.add_enabled_ui(!busy, |ui| ui.horizontal_wrapped(|ui| {
             for (kind, label) in [("tone", "全图光色"), ("finishing", "分区降噪")] {
@@ -463,7 +463,7 @@ impl FastPreviewPanel {
             ui.strong("个人光色预设");
             let fit = ui.add_enabled(!busy, egui::Button::new("从同组前后对照提取七项光色"));
             self.controls["series_match_rect"] = rect(fit.rect);
-            if fit.on_hover_text("依次选择同一构图的原图、已认可成片。仅替换当前滑杆草稿，保留本图蒙版。").clicked()
+            if fit.on_hover_text("依次选同构图原片、已认可成片。只改滑杆，保留蒙版。").clicked()
                 && let Some(before) = rfd::FileDialog::new().set_title("选择参考原图").add_filter("图片", &["png","jpg","jpeg"]).pick_file()
                 && let Some(after) = rfd::FileDialog::new().set_title("选择同裁幅参考成片").add_filter("图片", &["png","jpg","jpeg"]).pick_file()
             {
@@ -474,7 +474,7 @@ impl FastPreviewPanel {
                 q["session_id"] = json!(self.session);
                 request = Some(q);
             }
-            ui.small("保存当前七项滑杆值；切换真人／手办分类不会改变滑杆。不会保存或自动选择照片、蒙版和区域，应用后仍可调整。");
+            ui.small("仅存七项滑杆值，照片、蒙版和区域不随预设切换。切换分类保留数值。");
             ui.add_enabled_ui(!busy, |ui| {
             let old_subject = self.preset_subject.clone();
             ui.horizontal_wrapped(|ui| {
@@ -512,7 +512,7 @@ impl FastPreviewPanel {
                     self.adjustments = preset["parameters"].clone();
                     self.preset_name = s(preset, "label").into();
                     self.preset_applied = Some(preset.clone());
-                    self.message = "已载入参数，可继续调整并更新预览。".into();
+                    self.message = "已载入参数，调整后更新预览。".into();
                 }
             });
             ui.horizontal_wrapped(|ui| {
@@ -545,7 +545,7 @@ impl FastPreviewPanel {
                     request = Some(q);
                 }
             });
-            ui.small("更新前先应用目标预设；可直接删除所选预设，当前滑杆和已保存的组合快照不变。");
+            ui.small("更新前先应用。删除预设保留滑杆和已保存的组合快照。");
             ui.horizontal_wrapped(|ui| {
                 ui.label("预设名称");
                 let name = ui.text_edit_singleline(&mut self.preset_name);
@@ -652,9 +652,9 @@ impl FastPreviewPanel {
             });
         self.controls["precise_section_rect"] = rect(precise.header_response.rect);
         ui.small(if self.kind == "tone" {
-            "下方矩形仅决定预览的查看范围，不限制全尺寸光色。需要局部调色时，请选择包含修改区的蒙版。"
+            "框选只供预览。要限制全尺寸调色范围，请选蒙版。"
         } else {
-            "下方矩形是实际降噪责任区，同时作为调参查看范围。"
+            "框内既是预览范围，也是降噪范围。"
         });
         ui.horizontal_wrapped(|ui| {
             let dims = [
@@ -709,9 +709,9 @@ impl FastPreviewPanel {
             self.controls["mask_picker_rect"] = rect(b.response.rect);
         });
         ui.small(if self.kind == "tone" {
-            "选择蒙版时，只调整其修改区并排除保护区；未选择时，全图的不透明像素均可受调整。光色不会自动套用方案中的硬保护，需要时请选择含保护区的蒙版。"
+            "无蒙版时调全图不透明像素。方案硬保护需用蒙版指定，调色只改蒙版修改区并避开保护区。"
         } else {
-            "选择蒙版时，只处理矩形与蒙版修改区的交集并排除保护区；未选择时，处理矩形内允许处理的像素。降噪还会遵守适用的已确认方案硬保护。"
+            "框内降噪，有蒙版时只改交集并避开保护区。适用的已确认方案硬保护仍生效。"
         });
         });
         if self.recipe() != old {
@@ -763,7 +763,7 @@ impl FastPreviewPanel {
                 if compare.clicked() { self.show_source = !self.show_source; }
                 ui.label(if self.show_source { "调前（当前处理输入）" } else { "调后（快速预览）" });
             } else {
-                ui.small("当前调前缩略图不可用；可点击“更新调参预览”重试，或检查核心版本。");
+                ui.small("调前缩略图不可用。更新调参预览或检查核心版本。");
             }
             let texture = if self.show_source { self.source_texture.as_ref().unwrap_or(texture) } else { texture };
             let fit = (720.0 / ui.ctx().pixels_per_point() / texture.size_vec2().y)

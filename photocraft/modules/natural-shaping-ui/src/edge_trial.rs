@@ -40,7 +40,7 @@ impl EdgeTrial {
         let millis = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis();
         let path = root.join(format!("edge-trial-{millis}-{}.jsonl", std::process::id()));
         if !root.is_absolute() || !root.is_dir() {
-            self.error = Some("验收记录需要已创建的绝对项目目录。".into());
+            self.error = Some("请选择已有项目目录的绝对路径。".into());
             return;
         }
         match OpenOptions::new().write(true).create_new(true).open(&path) {
@@ -60,7 +60,7 @@ impl EdgeTrial {
             let row = json!({"event":event,"elapsed_ms":elapsed_ms,"timestamp_ms":timestamp_ms,"details":details});
             if writeln!(file, "{row}").and_then(|_| file.flush()).is_err() {
                 self.log = None;
-                self.error = Some("验收记录写入失败，结果文件仍可继续处理。".into());
+                self.error = Some("验收记录未写入，可继续处理结果文件。".into());
             }
         }
     }

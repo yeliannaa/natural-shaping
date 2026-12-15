@@ -52,16 +52,29 @@ def populate(root, destination, gui, cli, core, source_commit=None, host_config=
         shutil.copy2(root / "scripts" / "Setup-Natural-Shaping.cmd", destination)
         shutil.copy2(root / "scripts" / "Start-Natural-Shaping.cmd", destination / "开始试修.cmd")
         readme = (root / "docs" / "photocraft-portable.md").read_text("utf-8")
+        # The portable guide moves from docs/ to the root of the archive.
+        readme = readme.replace("](../skills/", "](skills/")
         readme = re.sub(r"https://github\.com/storytold/photocraft/releases/download/[^)]+", official["download"], readme)
-        readme = re.sub(r"\bv\d+\.\d+\.\d+\b", official["tag"], readme)
+        readme = re.sub(r"(?<=PhotoCraft )v\d+\.\d+\.\d+\b", official["tag"], readme)
+        readme = re.sub(r"(?<=storytold/photocraft/releases/tag/)v\d+\.\d+\.\d+\b", official["tag"], readme)
         (destination / "README.md").write_text(readme, encoding="utf-8")
         shutil.copytree(root / "skills" / "photocraft-natural-shaping", destination / "skills" / "photocraft-natural-shaping")
     else:
         build["build_kind"] = "native-test"
         shutil.copy2(cli, destination / "photocraft-cli.exe")
         shutil.copy2(root / "scripts" / "Launch-Natural-Shaping.cmd", destination)
-        shutil.copy2(root / "README.md", destination)
-        shutil.copytree(root / "docs", destination / "docs")
+        # The test build already contains its CLI and has no split-package installer.
+        repo = "https://github.com/yeliannaa/natural-shaping/blob/main/photocraft/"
+        (destination / "README.md").write_text(
+            f"# 自然美型 · PhotoCraft {build['tag']} 本地联调版\n\n"
+            "运行 `Launch-Natural-Shaping.cmd`，打开「自然美型 → 快速修图」。已带 CLI。\n\n"
+            f"[构建与测试]({repo}BUILD.md) · [模型与数据](docs/model-calls.md) · [人脸液化](docs/face-warp.md)\n",
+            encoding="utf-8")
+        docs = destination / "docs"
+        shutil.copytree(root / "docs", docs)
+        for path in docs.glob("*.md"):
+            text = path.read_text("utf-8")
+            path.write_text(re.sub(r"\]\(\.\./(?=skills/|modules/)", f"]({repo}", text), encoding="utf-8")
     support = destination / "scripts"
     support.mkdir(exist_ok=True)
     shutil.copy2(root / "scripts" / "return_image_handoff.py", support)

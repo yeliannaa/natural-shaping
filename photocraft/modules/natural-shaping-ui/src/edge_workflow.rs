@@ -211,7 +211,7 @@ impl EdgeWorkflow {
             && let Some(path) = result["preview"].as_str()
             && let Some(job) = &self.active_job
         {
-            ui.small("整图候选已回贴预览。核对法杖和右缘后，可直接采用，或继续补局部。");
+            ui.small("已回贴。核对法杖和右缘，再采用或补局部。");
             comparison_action = self.inline_review.toolbar(ui, &mut self.controls, Path::new(path), result, "右缘局部");
             if let Some(link) = comparison_buttons(ui, Path::new(path), &result["comparisons"]) {
                 open = Some(link);

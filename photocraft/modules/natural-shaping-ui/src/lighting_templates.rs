@@ -108,19 +108,19 @@ impl Panel {
         let mut req=None; let mut changed=false;
         let shown=egui::CollapsingHeader::new("分区光色参数模板").id_salt("lighting-template").show(ui, |ui| {
             if busy {ui.disable();}
-            ui.small("保存全局和各分区的光色数值及羽化，不保存照片、区域坐标或蒙版。先在当前照片创建同编号、同角色的分区，再载入参数；不会自动修图。成功套用且项目与母版身份可核验后，获本项目读取授权的自动化可读取这次选用的分区参数起点，不读取个人库列表；起点不是当前确认方案或授权，保护文字不是硬蒙版。修改参数后须重新载入。");
-            if self.guided.is_some() {ui.small("画区引导进行中；如需切换模板或主体，请先取消当前引导。");}
+            ui.small("只存全局和分区光色、羽化。按模板编号和角色在本图建区再载入。项目和母版核验后，获授权的自动化仅能读已用参数，不能读个人库列表。改值后须重载。套用不代表授权，不改照片。保护须用蒙版。");
+            if self.guided.is_some() {ui.small("切换模板或主体前，请先取消画区引导。");}
             ui.add_enabled_ui(self.guided.is_none(), |ui| {
             let prior=self.subject().to_owned();
             ui.horizontal(|ui| {let portrait=ui.selectable_value(&mut self.subject,"portrait".into(),"真人／Cos");let figurine=ui.selectable_value(&mut self.subject,"figurine".into(),"手办");#[cfg(test)] {let r=portrait.rect;self.controls["portrait"]=json!([r.min.x,r.min.y,r.max.x,r.max.y]);let r=figurine.rect;self.controls["figurine"]=json!([r.min.x,r.min.y,r.max.x,r.max.y]);}#[cfg(not(test))] let _=(portrait,figurine);});
             if prior!=self.subject() {self.presets.clear();self.selected.clear();self.pending=None;self.pending_guided=None;self.pending_include_global=false;self.include_template_global=false;self.guided=None;self.model_snapshot=None;}
-            if self.subject()=="figurine" {ui.small("手办用于构图、氛围和调色；保留造型、涂装，不做美型。分类不会自动识别内容。");}
+            if self.subject()=="figurine" {ui.small("手办仅调构图、氛围和光色，保留造型与涂装。请手选类别。");}
             if ui.button("读取分区模板").clicked() {req=Some(self.request("lighting_template_list",project,base));}
-            let global_choice=ui.checkbox(&mut self.include_template_global,"同时载入模板全局光色（替换本面板当前全局）");
+            let global_choice=ui.checkbox(&mut self.include_template_global,"用模板替换本面板全局光色");
             if global_choice.changed() {self.model_snapshot=None;}
             #[cfg(test)] {let r=global_choice.rect;self.controls["include_global"]=json!([r.min.x,r.min.y,r.max.x,r.max.y]);}
             #[cfg(not(test))] let _=global_choice;
-            ui.small("默认保留本面板当前全局光色；快速调参是独立草稿，不会自动带入此面板。已采用的效果则属于当前输入图。 ");
+            ui.small("默认保留本面板全局值。快速调参草稿不带入，已采用的效果留在底图。");
             ui.horizontal_wrapped(|ui| {
                 let old_selected=self.selected.clone();
                 egui::ComboBox::from_id_salt("lighting-template-selection").selected_text(self.presets.iter().find(|p|s(p,"id")==self.selected).map_or("选择模板",|p|s(p,"label"))).show_ui(ui,|ui|{for p in &self.presets {ui.selectable_value(&mut self.selected,s(p,"id").into(),s(p,"label"));}});
@@ -145,7 +145,7 @@ impl Panel {
                     self.pending_include_global=self.include_template_global;
                 }
             });
-            ui.small("画区引导仅用于当前空分区草稿：逐区在本图画范围，再一次载入参数。已有分区请保留或使用原有载入方式；不会自动创建区域。需先确认本图方案。图像预览不可用时无法画框（包括超出预览尺寸限制）。");
+            ui.small("确认方案后，空草稿可逐区画框再载入参数。已有分区请直接载入。预览不可用或超限时无法画框。");
             if let Some(p)=self.presets.iter().find(|p|s(p,"id")==self.selected)
                 && let Some(zones)=p.pointer("/template/zones").and_then(Value::as_array)
             {
@@ -165,7 +165,7 @@ impl Panel {
             let active_subject=self.subject().to_owned();
             if let Some(g)=self.guided.as_mut() {
                 if g.source_changed || g.project!=project || g.base!=base || g.dimensions!=dimensions || g.subject!=active_subject || g.preset_id!=self.selected || authority!=Some(&g.authority) || *zones!=g.old_zones || *global!=g.old_global {
-                    ui.colored_label(egui::Color32::LIGHT_RED,"项目、确认方案或光色草稿已变化；引导不能套用，请重新开始。");
+                    ui.colored_label(egui::Color32::LIGHT_RED,"项目、方案或光色已变，请重启引导。");
                 } else {
                     changed=guided_ui(ui,g,guide,zones,global,&mut self.message,#[cfg(test)] &mut self.controls);
                 }
@@ -200,20 +200,20 @@ impl Panel {
         let r=&response["result"];
         match op {
             "lighting_template_list" if s(r,"subject_kind")==self.subject() => {self.presets=r["presets"].as_array().cloned().unwrap_or_default();self.selected.clear();self.message="已读取当前类别的分区模板。".into();},
-            "lighting_template_save" => {let p=&r["preset"]; if s(p,"subject_kind")==self.subject() && !s(p,"id").is_empty() {self.selected=s(p,"id").into();self.presets.push(p.clone());self.message="已保存光色参数，不含照片区域或蒙版。".into();} else {self.message="类别已变化，请重新读取模板。".into();}},
+            "lighting_template_save" => {let p=&r["preset"]; if s(p,"subject_kind")==self.subject() && !s(p,"id").is_empty() {self.selected=s(p,"id").into();self.presets.push(p.clone());self.message="已保存光色，不含照片、区域或蒙版。".into();} else {self.message="类别已变化，请重新读取模板。".into();}},
             "lighting_template_load" => {
                 let guided=self.pending_guided.take();
                 let include_global=std::mem::take(&mut self.pending_include_global);
                 self.include_template_global=false;
                 let Some(pending)=self.pending.take() else {return false;};let p=&r["preset"];
-                if !self.pending_model_source_valid || self.pending_model_source!=self.model_source || pending != (project.into(),base.into(),self.subject().into(),self.selected.clone(),zones.clone(),global.clone()) || s(p,"id")!=pending.3 || s(p,"subject_kind")!=pending.2 {self.message="项目、参数或选择已变化，请重新载入。".into();return false;}
+                if !self.pending_model_source_valid || self.pending_model_source!=self.model_source || pending != (project.into(),base.into(),self.subject().into(),self.selected.clone(),zones.clone(),global.clone()) || s(p,"id")!=pending.3 || s(p,"subject_kind")!=pending.2 {self.message="项目、参数或选择已变，请重载。".into();return false;}
                 self.pending_model_source=None;self.pending_model_source_valid=false;
                 if let Some((size,expected))=guided {
                     if dimensions!=size || authority!=Some(&expected) || validate_zones(zones,dimensions).ok().and_then(|v|v.as_array().map(|a|!a.is_empty())).unwrap_or(true) {
-                        self.message="项目、确认方案或分区草稿已变化，请重新开始。".into();return false;
+                        self.message="项目、方案或分区已变，请重来。".into();return false;
                     }
                     match Guided::new(photo,&pending.2,&pending.3,expected,zones,global,&p["template"]) {
-                        Ok(mut g) => {g.include_global=include_global;g.model_source=self.model_source.clone();self.guided=Some(g);self.message="已读取模板，请逐区在本图画框；照片和光色草稿尚未修改。".into();},
+                        Ok(mut g) => {g.include_global=include_global;g.model_source=self.model_source.clone();self.guided=Some(g);self.message="模板已读。请逐区画框，照片和草稿未改。".into();},
                         Err(e) => self.message=e,
                     }
                     return false;
@@ -230,7 +230,7 @@ impl Panel {
                         if changed_global {*global=g;}
                         if changed_zones {*zones=z;}
                         self.capture_model_snapshot(project,base,dimensions,zones,global,include_global);
-                        self.message=if include_global {"已载入模板全局与分区参数，保留本图区域及蒙版；尚未修改照片。"} else {"已载入分区参数，保留本面板全局及本图区域、蒙版；尚未修改照片。"}.into();
+                        self.message=if include_global {"已载入全局与分区参数，保留区域和蒙版。照片未改。"} else {"已载入分区参数，保留全局值、区域和蒙版。照片未改。"}.into();
                         return changed;
                     },
                     Err(e) => self.message=e,
@@ -246,7 +246,7 @@ impl Guided {
     ) -> Result<Self, String> {
         let Photo { project, base, dimensions } = photo;
         let saved=template.get("zones").and_then(Value::as_array).ok_or("模板分区格式无效")?;
-        if saved.is_empty() || saved.len()>12 || dimensions[0]<2 || dimensions[1]<2 {return Err("模板没有可引导的分区，或图片尺寸无效。".into());}
+        if saved.is_empty() || saved.len()>12 || dimensions[0]<2 || dimensions[1]<2 {return Err("无可引导分区或图像尺寸无效。".into());}
         // Validate every portable field using the same existing schema before
         // retaining the snapshot. These synthetic rectangles never leave this
         // check and are not stored as bindings or displayed as selected areas.
@@ -265,7 +265,7 @@ impl Guided {
         for (z,b) in saved.iter().zip(&self.bindings) {
             let rect=b.rect.ok_or("请先为每个分区在本图画框。")?;
             if rect[2]<2 || rect[3]<2 || !super::valid_rect(rect,self.dimensions) {return Err("本图分区范围无效，请重新画框。".into());}
-            if !b.mask.is_empty() && !masks.iter().any(|(id,_)|id==&b.mask) {return Err("所选蒙版不属于当前确认方案或母版。".into());}
+            if !b.mask.is_empty() && !masks.iter().any(|(id,_)|id==&b.mask) {return Err("蒙版与方案或母版不符。".into());}
             let mut item=json!({"id":z["id"],"role":z["role"],"rect":rect});
             if !b.mask.is_empty() {item["mask_id"]=json!(b.mask);}
             current.push(item);
@@ -290,12 +290,12 @@ fn guided_ui(
     let Some(saved) = g.template["zones"].as_array().filter(|zones| {
         zones.len() == g.bindings.len() && g.selected < zones.len()
     }) else {
-        *message = "模板分区与当前绑定不一致，请重新载入。".into();
+        *message = "分区绑定不符，请重载模板。".into();
         return false;
     };
     ui.strong("逐区绑定当前照片");
-    ui.small("选择分区后在本图拖框；区域与蒙版只用于本图。确认方案的硬保护仍由核心执行。默认保留本面板全局，快速调参草稿不会自动带入；不生成或修改照片。");
-    let global_choice=ui.checkbox(&mut g.include_global,"同时载入模板全局光色（替换本面板当前全局）");
+    ui.small("选分区后拖框，区域和蒙版仅限本图。沿用方案硬保护，默认保留全局值，不带入快速调参草稿。照片未改。");
+    let global_choice=ui.checkbox(&mut g.include_global,"用模板替换本面板全局光色");
     #[cfg(test)] {controls["guided_include_global"]=json!([global_choice.rect.min.x,global_choice.rect.min.y,global_choice.rect.max.x,global_choice.rect.max.y]);}
     #[cfg(not(test))] let _=global_choice;
     for (i,z) in saved.iter().enumerate() {
@@ -311,7 +311,7 @@ fn guided_ui(
     });
     #[cfg(test)] {controls["guided_mask"]=json!([mask_picker.response.rect.min.x,mask_picker.response.rect.min.y,mask_picker.response.rect.max.x,mask_picker.response.rect.max.y]);}
     #[cfg(not(test))] let _=mask_picker;
-    if !binding.mask.is_empty() && !masks.iter().any(|(id,_)|id==&binding.mask) {ui.colored_label(egui::Color32::LIGHT_RED,"蒙版已不属于当前确认方案；请重新选择。");}
+    if !binding.mask.is_empty() && !masks.iter().any(|(id,_)|id==&binding.mask) {ui.colored_label(egui::Color32::LIGHT_RED,"蒙版与方案不符，请重选。");}
     let (r,painter)=ui.allocate_painter(egui::vec2(ui.available_width().max(120.0),320.0),egui::Sense::click_and_drag());
     #[cfg(test)] {controls["canvas"]=json!([r.rect.min.x,r.rect.min.y,r.rect.max.x,r.rect.max.y]);}
     painter.rect_filled(r.rect,3.0,egui::Color32::from_gray(20));
@@ -333,11 +333,11 @@ fn guided_ui(
             let rect=egui::Rect::from_min_max(point(x,y),point(x+w,y+h));
             painter.rect_stroke(rect,0.0,egui::Stroke::new(2.0,egui::Color32::LIGHT_BLUE),egui::StrokeKind::Inside);
         }
-    } else {g.start=None;painter.text(r.rect.center(),egui::Align2::CENTER_CENTER,"当前母版预览不可用；请刷新，超出预览尺寸限制时无法画框",egui::FontId::proportional(14.0),egui::Color32::WHITE);}
+    } else {g.start=None;painter.text(r.rect.center(),egui::Align2::CENTER_CENTER,"母版预览不可用，请刷新。超限时无法画框",egui::FontId::proportional(14.0),egui::Color32::WHITE);}
     let apply=ui.add_enabled(texture.is_some() && g.bindings.iter().all(|b|b.rect.is_some()),egui::Button::new("套用本图分区参数"));
     #[cfg(test)] {controls["apply"]=json!([apply.rect.min.x,apply.rect.min.y,apply.rect.max.x,apply.rect.max.y]);}
     if apply.clicked() {
-        match g.apply(masks,zones,global) {Ok(())=>{*message=if g.include_global {"已套用模板全局与本图分区参数；尚未修改照片。"} else {"已套用本图分区参数，保留本面板全局；尚未修改照片。"}.into();return true;},Err(e)=>*message=e}
+        match g.apply(masks,zones,global) {Ok(())=>{*message=if g.include_global {"已套用模板全局和本图分区值，照片未改。"} else {"已套用分区值，保留全局值。照片未改。"}.into();return true;},Err(e)=>*message=e}
     } false
 }
 // Keep this in step with lighting._zones and retouch._parameters. This is
@@ -385,11 +385,11 @@ fn apply_template(template:&Value,zones:&str,dimensions:[u32;2]) -> Result<(Valu
     let g=template.get("global_parameters").ok_or("模板缺少全局参数")?.clone();check_tones(&g)?;
     let saved=template.get("zones").and_then(Value::as_array).ok_or("模板分区格式无效")?;
     let current=validate_zones(zones,dimensions)?;let current=current.as_array().ok_or("分区格式无效")?;
-    if saved.len()!=current.len() {return Err("请先为本图建立与模板相同编号和角色的所有分区。".into());}
+    if saved.len()!=current.len() {return Err("请按模板编号和角色建齐本图分区。".into());}
     let mut out=Vec::new();
     for old in current {
         let matches:Vec<_>=saved.iter().filter(|z|s(z,"id")==s(old,"id") && s(z,"role")==s(old,"role")).collect();
-        if matches.len()!=1 {return Err("请先为本图建立与模板相同编号和角色的所有分区。".into());}
+        if matches.len()!=1 {return Err("请按模板编号和角色建齐本图分区。".into());}
         let source=matches[0].as_object().ok_or("模板分区格式无效")?;
         if source.keys().any(|k| !["id","role","parameters","feather","shape","color_preservation"].contains(&k.as_str())) {return Err("模板含有不允许的区域数据。".into());}
         let mut result=source.clone();for key in ["rect","mask_id","mask_feather"] {if let Some(v)=old.get(key){result.insert(key.into(),v.clone());}}out.push(Value::Object(result));

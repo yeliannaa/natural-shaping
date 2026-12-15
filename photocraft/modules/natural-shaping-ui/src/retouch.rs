@@ -385,7 +385,7 @@ impl RetouchPanel {
     }
     fn load_pack(&mut self, pack: &Value) {
         if s(pack, "version_id") != self.inspection_target {
-            self.aborted("复核结果属于其他版本，请重新准备当前版本证据");
+            self.aborted("复核版本不符，请重建本版证据");
             return;
         }
         self.invalidate_inspection();
@@ -449,7 +449,7 @@ impl RetouchPanel {
         let checks = self.checks();
         let check = checks.get(self.check_index).ok_or("请选择检查项")?;
         if self.decision != "uninspected" && self.note.trim().chars().count() < 8 {
-            return Err("请填写至少 8 个字的具体观察，再保存结论".into());
+            return Err("观察至少写 8 个字再保存".into());
         }
         let observed = self.observed_assets();
         if self.decision != "uninspected" && observed.is_empty() {
@@ -522,7 +522,7 @@ impl RetouchPanel {
             }
         }
         ui.small(format!(
-            "当前母版 {} · {}×{} · 所有处理先保存候选版本",
+            "母版 {} · {}×{} · 处理结果先存为候选",
             self.base, self.dimensions[0], self.dimensions[1]
         ));
         if self.section == "finish" {
@@ -651,7 +651,7 @@ impl RetouchPanel {
             if old != self.inspection_target {
                 self.invalidate_inspection();
             }
-            egui::CollapsingHeader::new("检查重点（选中局部项时需框出对应区域）").show(ui, |ui| {
+            egui::CollapsingHeader::new("检查重点（局部项需框选）").show(ui, |ui| {
                 let mut tags = self
                     .tags
                     .split_whitespace()
@@ -705,9 +705,9 @@ impl RetouchPanel {
                     request = Some(q);
                 }
             });
-            ui.small("调光人像请至少框出脸部；手部、道具等另框对应区域。证据采用所选版本，联看整体、原尺寸细节与连接上下文。");
+            ui.small("调光人像须框脸，手和道具另框。对照所选版本的整图、原尺寸细节和连接处。");
             egui::CollapsingHeader::new("非人像／仅场景处理理由").show(ui, |ui| {
-                ui.small("有人像时请标记脸部。仅处理场景或没有人像时，填写具体理由。");
+                ui.small("有人像请框脸。仅修场景或无人像请说明原因。");
                 ui.add(
                     egui::TextEdit::singleline(&mut self.nonportrait_reason).desired_width(500.0),
                 );
@@ -917,7 +917,7 @@ impl RetouchPanel {
         let key = if self.show_before { before } else { after };
         let asset = self.assets.get(key).or_else(|| self.assets.get(after));
         if let Some((_, tex)) = asset.filter(|_| native && self.compare_mode == "切换") {
-            ui.small("原尺寸细节 · 1 个照片像素对应 1 个屏幕物理像素，可横向／纵向滚动检查。");
+            ui.small("原尺寸 1:1 对应屏幕物理像素，滚动查看");
             let texture = tex.clone();
             let height = 720.0 / ui.ctx().pixels_per_point();
             egui::ScrollArea::both()
@@ -973,7 +973,7 @@ impl RetouchPanel {
                 self.evidence_seen.insert((id.into(), self.show_before));
             }
         } else {
-            ui.label("当前证据图片未加载，请重新准备证据。");
+            ui.label("证据图未加载，请重新准备。");
         }
     }
     fn inspection_ui(&mut self, ui: &mut egui::Ui, request: &mut Option<Value>) {
@@ -1088,7 +1088,7 @@ impl RetouchPanel {
                 self.evidence_acknowledged.insert(id.into());
             }
         }
-        ui.label("实际观察（描述改善、遗留问题及关联结构）");
+        ui.label("改善、遗留问题和关联结构");
         ui.add(
             egui::TextEdit::multiline(&mut self.note)
                 .desired_rows(3)
@@ -1113,7 +1113,7 @@ impl RetouchPanel {
             }
         });
         ui.small(format!(
-            "已实际切换查看 {} 组证据；结论与当前版本绑定。",
+            "已切换查看 {} 组对照，结论绑定本版。",
             self.observed_assets().len()
         ));
     }

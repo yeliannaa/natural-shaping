@@ -99,7 +99,7 @@ impl ImageHandoff {
                 returned = true;
             }
         } else if attempt.is_some() {
-            ui.small("将已复制的任务发到 Codex。生成后会自动收到候选。");
+            ui.small("把任务粘贴到 Codex。候选生成后自动传回。");
             ui.ctx().request_repaint_after(Duration::from_secs(1));
         }
         let label = if result.is_some() {

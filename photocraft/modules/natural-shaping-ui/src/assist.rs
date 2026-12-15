@@ -173,7 +173,7 @@ impl AssistPanel {
     }
     fn import_request(&self) -> Result<Value, String> {
         if self.source_sha.is_empty() {
-            return Err("请先准备本版实际照片的定位任务。".into());
+            return Err("先为本版照片准备定位任务。".into());
         }
         let mut q = self.request("region_assist_import");
         q["regions"] = json!(self.regions()?);
@@ -182,7 +182,7 @@ impl AssistPanel {
         q["provider"] = json!(self.provider);
         if self.provider == "external_visual_review" {
             if s(&self.task, "id").is_empty() {
-                return Err("外部看图建议必须绑定实际准备任务。".into());
+                return Err("看图建议须关联已准备的任务。".into());
             }
             q["request_id"] = json!(s(&self.task, "id"));
         }
@@ -196,7 +196,7 @@ impl AssistPanel {
             .and_then(|r| r.get(self.index))
             .ok_or("请先导入当前修改后的区域建议。")?;
         if self.foreground.is_empty() || self.background.is_empty() {
-            return Err("请在实际照片上分别点选前景和背景。".into());
+            return Err("在照片上分别点选前景和背景。".into());
         }
         let mut q = self.request("region_assist_refine");
         q["suggestion_id"] = json!(s(&self.suggestion, "id"));
@@ -272,7 +272,7 @@ impl AssistPanel {
     }
     fn confirm_request(&self) -> Result<Value, String> {
         if !self.reviewed || s(&self.preview, "id").is_empty() || self.job.is_empty() {
-            return Err("请检查实际蒙版预览、选择本版已有任务，并勾选已复核后再保存。".into());
+            return Err("选本版任务，核对蒙版并勾选复核后保存。".into());
         }
         let mut q = self.request("region_assist_confirm");
         q["preview_id"] = json!(s(&self.preview, "id"));
@@ -289,7 +289,7 @@ impl AssistPanel {
     ) {
         let r = &response["result"];
         if op == "region_assist_refine" && !self.preview_matches_draft(&r["preview"]) {
-            self.aborted("参数或源图已变化，已丢弃旧蒙版回调；请重新生成预览。");
+            self.aborted("参数或源图已变，旧蒙版已失效。请重新预览。");
             return;
         }
         if op == "region_assist_capabilities" {
@@ -348,7 +348,7 @@ impl AssistPanel {
         }
         if handles_response(op) {
             self.error = false;
-            self.message = "区域辅助已更新；蓝色为拟修改区域，橙色为硬保护。".into();
+            self.message = "蓝色可改，橙色硬保护。".into();
         }
     }
     fn select_region(&mut self) {
@@ -403,7 +403,7 @@ impl AssistPanel {
         }
         let mut request = None;
         ui.heading("区域辅助与贴边蒙版");
-        ui.label("先由执行者看本版照片提供定位建议，再用真实像素与前／背景点生成可修正蒙版。");
+        ui.label("先看图定位，再点选前景和背景生成蒙版。");
         ui.horizontal_wrapped(|ui| {
             let b = ui.button("准备看图定位");
             self.controls["prepare_rect"] = rect(b.rect);
@@ -613,7 +613,7 @@ impl AssistPanel {
             }
         });
         if self.detail_enabled {
-            ui.small("依据实际前／背景样本细化可见边缘；颜色相近时需补点或到质量页手绘修整。请在原尺寸连接细节中看叠图。");
+            ui.small("按前景和背景样本细化边缘。原尺寸叠看，近色处补点或到质量页手绘。");
         }
         ui.horizontal_wrapped(|ui| {
             ui.label("可选已有蒙版ID");
@@ -645,17 +645,17 @@ impl AssistPanel {
             {
                 let status = s(&self.preview["diagnostics"]["native_detail"], "status");
                 ui.colored_label(Color32::YELLOW, if status == "insufficient_colour_separation" {
-                        "前／背景样本颜色过近，细化保持原蒙版；请补代表性点或到质量页手绘修整。"
+                        "前景与背景近色，已保留原蒙版。请补点或到质量页手绘。"
                     } else if status == "no_boundary" {
-                        "当前粗蒙版缺少边界，请补前／背景点或缩小上下文后重新预览。"
+                        "蒙版缺边界。补点或缩小范围后重新预览。"
                     } else {
-                        "部分边缘颜色无法由当前样本区分，已保留粗蒙版；请在原尺寸检查细发丝与相近色物件。"
+                        "难分色处保留粗蒙版。请按原尺寸检查细发丝和近色物件。"
                     });
             }
         }
         let b = ui.checkbox(
             &mut self.reviewed,
-            "已查看本版原图与蒙版，确认区域及完整连接",
+            "已核对本版原图、蒙版和连接处",
         );
         self.controls["reviewed_rect"] = rect(b.rect);
         let b = ui.add_enabled(

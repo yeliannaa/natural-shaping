@@ -220,7 +220,7 @@ impl GeometryPanel {
     fn stack_preview_request(&self) -> Result<Value, String> {
         let base = s(&self.stack, "base_version");
         if base.is_empty() || self.stack.get("eligible").and_then(Value::as_bool) != Some(true) {
-            return Err("请先读取当前版本可合并的连续几何轮次".into());
+            return Err("先读取本版可合并的连续形变".into());
         }
         let mut q = self.request("render_stack_preview");
         q["base_version"] = json!(base);
@@ -246,7 +246,7 @@ impl GeometryPanel {
             .collect::<Vec<_>>();
         if matching_regions.is_empty() {
             return Err(
-                "请先框出与本轮范围对应的脸部、身体或场景关联区域，用于检查整体协调".into(),
+                "先框出相关脸部、身体或场景，便于检查整体".into(),
             );
         }
         for drag in &self.drags {
@@ -262,7 +262,7 @@ impl GeometryPanel {
                         && point[1] < (r.rect[1] + r.rect[3]) as f32
                 }) {
                     return Err(format!(
-                        "请扩大对应关联框，覆盖“{}”的起点和移动后位置",
+                        "扩大关联框，覆盖“{}”的起点和终点",
                         drag.label
                     ));
                 }
@@ -283,24 +283,24 @@ impl GeometryPanel {
         let source = self.source.ok_or("请先选择控制起点")?;
         let target = self.target.ok_or("请再选择控制终点")?;
         if source == target {
-            return Err("起点与终点相同，请选择实际移动方向".into());
+            return Err("起终点重合，请重新拖动".into());
         }
         if self.drags.len() >= 24 {
-            return Err("一轮最多 24 个控制箭头，请先检查并采用当前候选".into());
+            return Err("每轮最多 24 个箭头。核对并采用后再开一轮".into());
         }
         if self.drags.iter().any(|d| d.source == source) {
-            return Err("同一个起点请保留一个控制箭头，可先撤回再调整".into());
+            return Err("同一起点只留一个箭头，撤回后可重画".into());
         }
         let edge = source[0]
             .min(source[1])
             .min(self.dimensions[0] as i32 - 1 - source[0])
             .min(self.dimensions[1] as i32 - 1 - source[1]) as f32;
         if self.radius > edge {
-            return Err(format!("影响范围超出照片边界；此起点半径最多 {edge:.0} px"));
+            return Err(format!("超出图边，此处半径最多 {edge:.0} px"));
         }
         let distance = ((target[0] - source[0]) as f32).hypot((target[1] - source[1]) as f32);
         if distance * self.strength > 256.0 {
-            return Err("有效位移需在 256 px 内，请降低强度或减少位移并复核整体协调".into());
+            return Err("有效位移上限 256 px，请减弱强度或缩短箭头再复核".into());
         }
         let label = if self.label.trim().is_empty() {
             format!("控制 {}", self.next_drag)
@@ -407,7 +407,7 @@ impl GeometryPanel {
         } else {
             ui.strong("可控美型 · 局部位移");
             ui.small(format!(
-                "当前母版 {} · {}×{}；先暂存候选，再检查完整轮廓与相邻结构。",
+                "母版 {} · {}×{}。暂存后查轮廓与相邻结构。",
                 self.base, self.dimensions[0], self.dimensions[1]
             ));
             ui.horizontal_wrapped(|ui| {
@@ -573,7 +573,7 @@ impl GeometryPanel {
             });
             self.stack_ui(ui, &mut request);
             if self.regions.is_empty() {
-                ui.small("请用“框选关联部位”标记本轮脸部、身体或场景的完整连接区域，再生成候选。");
+                ui.small("先用“框选关联部位”框住完整连接处，再生成候选。");
             }
             self.canvas(ui, viewport_height, content_top);
         } else {
@@ -588,7 +588,7 @@ impl GeometryPanel {
                 }
             });
             self.comparison(ui);
-            ui.small("复核时联看脸型与颈肩、腰髋与衣料、腿部与关节；相邻道具轴线和背景线也需检查。候选的位移区域与关联框会进入版本复核证据。");
+            ui.small("联看脸与颈肩、腰髋与衣料、腿与关节，查道具轴线和背景线。位移区与关联框随版本留存。");
             egui::CollapsingHeader::new("位移范围与像素保护诊断").show(ui, |ui| {
                 ui.monospace(serde_json::to_string_pretty(&self.diagnostics).unwrap_or_default());
                 if let Some((_, tex)) = self.assets.get("geometry-displacement") {
@@ -632,13 +632,13 @@ impl GeometryPanel {
     }
     fn stack_ui(&mut self, ui: &mut egui::Ui, request: &mut Option<Value>) {
         let header=egui::CollapsingHeader::new("连续几何 · 从稳定底图一次重算").show(ui,|ui|{
-            ui.small("调整连续几何各轮强度或移除轮次，再从固定底图采样一次；调色、修补、生成和快照作为处理边界保留。");
+            ui.small("调整或移除连续几何轮次后，从底图一次采样。遇调色、修补、生成或快照即分段。");
             let b=ui.button("读取连续轮次");self.controls["stack_defaults_button_rect"]=rect_value(b.rect);
             if b.clicked(){*request=Some(self.request("render_stack_defaults"));}
             if self.stack.is_null(){return;}
             ui.label(format!("稳定底图 {} · {} 轮",s(&self.stack,"base_version"),self.stack_operations.len()));
             if self.stack.get("eligible").and_then(Value::as_bool)==Some(false){
-                ui.label("当前链路包含不能合并的处理，请保留对应版本作为边界。");
+                ui.label("部分处理无法合并，请保留对应版本。");
                 egui::CollapsingHeader::new("边界记录").show(ui,|ui|{ui.monospace(serde_json::to_string_pretty(&self.stack["barriers"]).unwrap_or_default());});
                 return;
             }
@@ -656,7 +656,7 @@ impl GeometryPanel {
                 }
                 let b=ui.button("移除此轮");self.controls["stack_remove_button_rect"]=rect_value(b.rect);
                 if b.clicked(){self.stack_operations.remove(self.stack_index);self.stack_index=self.stack_index.min(self.stack_operations.len().saturating_sub(1));}
-            }else{ui.small("没有保留的几何轮次；重算候选将恢复这张稳定底图。");}
+            }else{ui.small("未保留形变轮次。重算将恢复底图。");}
             if !s(&self.stack,"mask_id").is_empty(){ui.small(format!("统一冻结蒙版 {} · 稳定底图坐标",s(&self.stack,"mask_id")));}
             let b=ui.button("从稳定底图重算候选");self.controls["stack_preview_button_rect"]=rect_value(b.rect);
             if b.clicked(){
@@ -831,7 +831,7 @@ impl GeometryPanel {
             "geometry-after"
         };
         let Some((_, texture)) = self.assets.get(key) else {
-            ui.label("候选对照尚未加载，请重新生成候选。");
+            ui.label("对照未加载，请重新生成候选。");
             return;
         };
         let height = 720.0 / ui.ctx().pixels_per_point();

@@ -167,7 +167,7 @@ impl Panel {
             || Self::scope(status) != self.inputs["scope"]
             || Self::source(status, super::s(&request, "expected_version")) != self.inputs["source"]
         {
-            self.failed("底图、方案或草稿已改变；旧预检结果已丢弃。");
+            self.failed("底图、方案或草稿已变，预检失效。");
             return;
         }
         let matches = status["quality_masks"]
@@ -179,7 +179,7 @@ impl Panel {
             })
             .unwrap_or_default();
         if matches.len() != 1 || *matches[0] != self.inputs["record"] {
-            self.failed("蒙版状态已改变；旧预检结果已丢弃。");
+            self.failed("蒙版已变，预检失效。");
             return;
         }
         let jobs: Vec<&Value> = status["jobs"]
@@ -189,7 +189,7 @@ impl Panel {
             .filter(|j| super::s(j, "id") == super::s(matches[0], "job_id"))
             .collect();
         if jobs.len() != 1 || *jobs[0] != self.inputs["job"] {
-            self.failed("蒙版关联任务状态已改变；旧预检结果已丢弃。");
+            self.failed("蒙版关联任务已变，预检失效。");
             return;
         }
         let r = &response["result"];
@@ -263,11 +263,11 @@ impl Panel {
             || sample["grid_includes_endpoints"] != true
             || sample["limit_comparison"].as_str() != expected_label
         {
-            self.failed("预检返回缺少可核验的身份或限制声明。");
+            self.failed("预检缺身份核验信息或限制声明。");
             return;
         }
         self.result = r.clone();
-        self.message = "采样完成；请结合原图与完整连接检查。".into();
+        self.message = "已采样。请对照原图查完整接缝。".into();
     }
     pub fn inspect(&self) -> Value {
         json!({"inputs":self.inputs,"form":self.form(),"epoch":self.epoch,"pending":self.pending.is_some(),"result":self.result,"message":self.message,"controls":self.controls})
@@ -278,7 +278,7 @@ impl Panel {
         let old = self.form();
         ui.separator();
         ui.strong("联动范围位移采样（只读）");
-        ui.small("手动指定原图坐标与已保存二值责任蒙版；不识别发丝或皮肤。结果是离散采样，不证明连续上限、不检查逆采样、不约束预览，也不代表审美通过。采样预算不限制全部内存和耗时。");
+        ui.small("手选原图坐标和已保存的二值蒙版。离散点不识别发丝或皮肤，无法证明连续上限或审美通过。未查逆采样，不限制预览。预算仅限采样。");
         ui.horizontal_wrapped(|ui| {
             for ((value, label), key) in self.rect.iter_mut().zip(["x ", "y ", "宽 ", "高 "]).zip([
                 "rect_x",
@@ -324,7 +324,7 @@ impl Panel {
         );
         self.controls["run_rect"] = json!([b.rect.min.x, b.rect.min.y, b.rect.max.x, b.rect.max.y]);
         if !self.valid() {
-            ui.small("请选当前底图的已保存蒙版，确认联动组与原生区域有效；核心将检查蒙版是否为二值。固定底图需等于当前母版，源图最多 1600 万像素。");
+            ui.small("选底图已保存蒙版，核对联动组与区域。核心检查二值。底图须为当前母版，原图上限 1600 万像素。");
         }
         if !self.result.is_null() {
             let sample = &self.result["sample"];
@@ -357,7 +357,7 @@ pub(crate) fn friendly_error(message: &str) -> String {
         .split_once(':')
         .is_some_and(|(code, _)| code == "preflight_budget_exceeded")
     {
-        "采样点数或计算量超过限制。请增大采样间距或缩小采样区域；如果仅是自定采样预算不足，也可在允许范围内提高预算。".into()
+        "采样超限。请增大采样间距或缩小采样区域。仅自定采样预算不足时可在限额内提高。".into()
     } else {
         message.into()
     }

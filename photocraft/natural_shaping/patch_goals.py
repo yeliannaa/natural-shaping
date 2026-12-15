@@ -69,7 +69,7 @@ def inspect_goal(area, goal, component, master, output, valid, available, refere
         specks = (old_peak >= 20. and new_peak >= 14. and
                   new_peak > old_peak*(1.-.80*opacity))
         if stain or specks:
-            warn("mark_remains", "选区与邻近底色仍有明显差别。检查残线、色斑和两端。")
+            warn("mark_remains", "与邻近底色有色差，查残线、色斑和两端。")
         return
 
     if goal == "soften":
@@ -77,9 +77,9 @@ def inspect_goal(area, goal, component, master, output, valid, available, refere
         tint = float(np.percentile(np.ptp(output[valid]-master[valid], axis=1), 95))
         save("edge_tint_change", tint)
         if old_energy > 5. and gain > 1.-.1*opacity and phase > .93:
-            warn("edge_still_hard", "边缘锐度几乎没降，检查尖尾和分叉。")
+            warn("edge_still_hard", "边缘仍锐，查尖尾和分叉。")
         if old_energy > 5. and gain < .7 and tint > 40.:
-            warn("edge_bleed", "边缘变软并明显偏色，检查图案周围是否晕染。")
+            warn("edge_bleed", "边缘变软且偏色，查纹样周围晕染。")
         return
 
     if reference is None or component.get("rect") != area["rect"]:
@@ -102,7 +102,7 @@ def inspect_goal(area, goal, component, master, output, valid, available, refere
         pre, post = error(old), error(new)
         save("detail_error_ratio", post/max(1., pre))
         if pre > 5. and post > pre*(1.-.20*opacity):
-            warn("detail_missing", "参考纹样与成片的细节差别仍大，检查末梢、闭环和采样位置。")
+            warn("detail_missing", "与参考纹样差异大。查末梢、闭环和取样位置。")
         # An original photograph may have less crisp detail than generated
         # lettering. Do not demand the synthetic sharpness of a broad patch.
         # Use a smaller inset on small boxes. A compact 12-pixel motif should
@@ -111,7 +111,7 @@ def inspect_goal(area, goal, component, master, output, valid, available, refere
         core = cv.erode(valid.astype(np.uint8), np.ones((2*radius+1,)*2,np.uint8)) > 0
         thin = core.sum() < .4*valid.sum()
         if thin and old_energy >= 8. and gain < .70 and phase < .85 and post > 3.:
-            warn("detail_blur", "纹样边缘变软且位置有变，检查金线外沿与相邻材质。")
+            warn("detail_blur", "纹样边缘变软并移位，查金线外沿与邻近材质。")
         return
 
     delta = source - before
@@ -122,6 +122,6 @@ def inspect_goal(area, goal, component, master, output, valid, available, refere
         save("highlight_need", target_gain)
         save("highlight_lift", lift)
         if target_gain > 12. and lift < min(18., .2 * target_gain)*opacity:
-            warn("light_short", "参考受光处提亮仍弱，检查亮带的起止点。")
+            warn("light_short", "参考亮处提亮不足，查亮带两端。")
     if old_energy > 4. and phase < .85 and gain < .80:
-        warn("weave_changed", "亮度调整后高频结构有变化，检查网孔和皮纹。")
+        warn("weave_changed", "调光改变了细纹，查网孔和皮纹。")

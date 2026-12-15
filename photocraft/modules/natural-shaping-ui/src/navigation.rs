@@ -87,10 +87,10 @@ pub(crate) fn home(ui: &mut Ui) -> Option<&'static str> {
     ui.heading("开始修图");
     let mut destination = None;
     for (tab, name, description) in [
-        ("one-click", "一键试修", "选照片，可选填一句要求，直接生成第一版。"),
-        ("edge-workflow", label("edge-workflow"), "向画面外扩展，补齐背景、服装或道具边缘。"),
+        ("one-click", "一键试修", "选照片生成首版，可附一句要求。"),
+        ("edge-workflow", label("edge-workflow"), "向外补齐背景、服装或道具。"),
         ("results", RESULTS, "切换修前修后，确认效果后导出。"),
-        ("project", "已有项目", "打开已有项目，继续编辑或查看版本。"),
+        ("project", "已有项目", "打开项目，编辑或查看版本。"),
     ] {
         ui.horizontal_wrapped(|ui| {
             if ui.button(name).clicked() {
@@ -106,7 +106,7 @@ pub(crate) fn results(ui: &mut Ui, one_click_ready: bool, photo_ready: bool, edg
     ui.heading(RESULTS);
     let mut destination = None;
     if !one_click_ready && !photo_ready && !edge_ready {
-        ui.label("快速修图或扩图产生候选后，可以回到这里查看结果。");
+        ui.label("查看试修或扩图候选。");
     }
     for (tab, name, visible) in [
         ("one-click", "查看一键试修结果", one_click_ready),

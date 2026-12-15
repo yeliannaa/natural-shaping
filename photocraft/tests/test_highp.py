@@ -39,6 +39,18 @@ class HighPTests(unittest.TestCase):
         return dispatch(dict(op="highp_preview", prepared=prepared["job"], plan_digest=prepared["plan_digest"],
                              candidate=str(self.candidate), job=str(self.job), **opts))
 
+    def test_documented_plan_prepares_a_real_crop(self):
+        guide = Path(__file__).resolve().parents[1] / "skills/photocraft-natural-shaping/references/workflows.md"
+        example = guide.read_text("utf-8").split("```json", 1)[1].split("```", 1)[0]
+        plan = json.loads(example)
+        for key in ("source_sha256", "sketch_sha256", "confirmation", "design"):
+            self.assertTrue(plan[key].startswith("<"))
+            plan[key] = self.plan[key]
+        prepared = dispatch({**self.request, "plan": plan})
+        self.assertEqual(prepared["dimensions"], [120, 100])
+        self.assertEqual(prepared["crop"], self.plan["crop_xyxy"])
+        self.assertIn(plan["design"], prepared["prompt"])
+
     def test_crop_handoff_mask_restore_diff_and_verified_export(self):
         plan_path = self.root / "plan.json"
         plan_path.write_text(json.dumps(self.plan), encoding="utf8")

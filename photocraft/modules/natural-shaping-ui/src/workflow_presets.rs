@@ -196,16 +196,16 @@ impl WorkflowPanel {
                 }
             }
         });
-        ui.small("载入时会向本项目已获读取授权的模型共享所选任务文字和光色，自由填写的文字也会共享；微调后需重新共享。");
-        ui.small("已获项目读取授权的模型可读取本会话类别的常用起点；保护文字不是蒙版，共享不会自动修改照片。");
-        ui.small(match self.model_favorite_subject.as_deref() {Some("portrait")=>"本会话明确选择：真人／Cos（后续项目沿用，可切换）",Some("figurine")=>"本会话明确选择：手办（后续项目沿用，可切换）",_=>"本会话尚未明确选择主体类别；默认显示不算选择。"});
+        ui.small("载入时会向本项目获授权的模型共享任务文字和光色。自由填写的文字也会共享，微调后需重新共享。");
+        ui.small("获授权模型可读本会话类别的常用起点。保护文字不是蒙版，共享不改照片。");
+        ui.small(match self.model_favorite_subject.as_deref() {Some("portrait")=>"本会话已选真人／Cos（跨项目沿用，可切换）",Some("figurine")=>"本会话已选手办（跨项目沿用，可切换）",_=>"本会话请手选类别。默认显示不算选择。"});
         let share=ui.add_enabled(!busy && self.draft_share_ready(scope_ready,quality,fast),egui::Button::new("共享当前草稿给模型"));
         #[cfg(test)] {self.controls["share_draft"]=json!([share.rect.min.x,share.rect.min.y,share.rect.max.x,share.rect.max.y]);}
         if share.clicked() && self.share_current_draft(scope_ready,quality,fast) {
             self.message.clear();
         }
         if let Some(snapshot)=self.model_snapshot.as_ref() {
-            ui.small(if snapshot.6 {"当前任务文字与光色草稿已共享；不是已确认方案或修改授权。"} else {"载入的任务文字与光色已共享；不是已确认方案或修改授权。"});
+            ui.small(if snapshot.6 {"任务文字和光色草稿已共享，不是已确认方案或修改授权。"} else {"载入的任务文字与光色已共享，不是已确认方案或修改授权。"});
         }
         let task_description_ready = !s(&quality["recipe"], "prompt").trim().is_empty();
         ui.horizontal_wrapped(|ui| {
@@ -237,24 +237,24 @@ impl WorkflowPanel {
             }
         });
         if !self.name.trim().is_empty() && !task_description_ready {
-            ui.small("请先在下方“4 · 基础精修配方”中填写“精修目标与模型提示词”。");
+            ui.small("先到“4 · 基础精修配方”填写“精修目标与模型提示词”。");
         }
-        ui.small("保存前请让任务与快速调参的主体一致；不保存旧图位置、蒙版或位移。");
+        ui.small("任务和快速调参须同类。旧图位置、蒙版和位移不保存。");
         let help = egui::CollapsingHeader::new("预设与共享说明").id_salt("workflow-preset-help").show(ui, |ui| {
-            ui.small("明确选择的真人／手办类别作为本会话类别，可供获当前项目读取授权的模型读取该类别已设常用的一份起点；自由任务文字会共享。此类别会沿用到本会话后续项目，换类别请本人重新选择；默认显示不算选择。");
-            ui.small("仅在项目身份、当前母版和快速调参草稿来源可核验且一致时共享；请在来源变化后重新载入或准备当前图草稿。");
-            ui.small("获本项目读取授权的自动化可读取共享的任务文字和光色。再次修改后需重新共享；保护文字不是蒙版，不自动修改照片。请填写任务描述，让任务与光色调参的主体一致。");
-            ui.small("直接保存当前任务草稿和七项光色，不需要先保存组件；先将任务与快速调参的主体均切换到所选类别，并选择光色调参。不会保存旧图位置、蒙版或位移。");
-            ui.small("直接保存使用新版本独立索引；共享库中旧版本仍显示旧常用设置，两者不会自动同步。");
+            ui.small("所选类别在本会话跨项目沿用，需手动切换。默认显示不算选择。本项目获授权模型可读该类常用起点，含自填文字。");
+            ui.small("仅在项目身份、当前母版和快速调参草稿来源可核验且一致时共享。来源有变请重载本图草稿。");
+            ui.small("先填任务描述，任务与光色须同类。本项目获授权的自动化可读共享文字和光色，改后须重共享。保护文字不是蒙版，共享不改图。");
+            ui.small("选光色调参，确保任务和调参同类。直接存任务草稿和七项光色，省去单存组件。旧位置、蒙版和位移不保存。");
+            ui.small("新版直接保存使用独立索引。共享库中旧版本仍显示旧常用设置，二者不同步。");
         });
         #[cfg(test)] {self.controls["help_header"]=json!([help.header_response.rect.min.x,help.header_response.rect.min.y,help.header_response.rect.max.x,help.header_response.rect.max.y]);}
         #[cfg(not(test))] let _ = help;
         let shown = egui::CollapsingHeader::new("组合预设（任务 + 光色）").id_salt("workflow-preset").show(ui, |ui| {
-            ui.small("载入组合时向本项目已获读取授权的模型共享所选任务文字和光色，自由填写的文字也会共享；微调后需重新共享。不会共享个人预设列表，不修改照片，不带旧蒙版或坐标。保护文字不会自动变成蒙版。");
+            ui.small("载入组合时向本项目获授权的模型共享任务文字和光色。自由填写的文字也会共享，微调后需重新共享。个人列表、蒙版和坐标不共享。文字不生成蒙版，照片不变。");
             let old = self.subject.clone();
             ui.horizontal(|ui| {for (subject,label) in [("portrait","真人／Cos"),("figurine","手办")] {let b=ui.selectable_value(&mut self.subject,subject.into(),label);#[cfg(test)] {let r=b.rect;self.controls[format!("model_subject_{subject}")]=json!([r.min.x,r.min.y,r.max.x,r.max.y]);} if b.clicked(){self.model_favorite_subject=Some(subject.into());}}});
             if old != self.subject { let selected=self.subject.clone();self.subject=old;self.set_subject(&selected); }
-            if self.subject == "figurine" {ui.small("手办仅用于构图、氛围和调色，保留造型与涂装；分类不会自动识别内容。");}
+            if self.subject == "figurine" {ui.small("手办保留造型、涂装，仅调构图、氛围和光色。请手选类别。");}
             if ui.add_enabled(!busy, egui::Button::new("读取组合与组件")).clicked() { q=Some(self.request("workflow_preset_list")); }
             ui.horizontal_wrapped(|ui| {
                 egui::ComboBox::from_id_salt("workflow-select").selected_text(self.bundles.iter().find(|p|s(p,"id")==self.selected).map_or("选择组合",|p|s(p,"label"))).show_ui(ui,|ui|{for p in &self.bundles {ui.selectable_value(&mut self.selected,s(p,"id").into(),s(p,"label"));}});
@@ -281,8 +281,8 @@ impl WorkflowPanel {
                     q = Some(r);
                 }
             });
-            ui.small("仅删除明确选中的直接保存组合；如果它是常用项会解除常用，当前草稿和照片不变。");
-            ui.small("组合新的起点：先分别保存任务配方和光色预设，再选择两者。它们各自仍可单独使用。");
+            ui.small("只删选中的直存组合，同时解除其常用设置。保留当前草稿和照片。");
+            ui.small("分别保存任务配方和光色预设，再选两者组合。二者仍可单用。");
             ui.horizontal_wrapped(|ui|{
                 egui::ComboBox::from_id_salt("workflow-task").selected_text(self.tasks.iter().find(|p|s(p,"id")==self.task).map_or("选择任务",|p|s(p,"label"))).show_ui(ui,|ui|{for p in &self.tasks {ui.selectable_value(&mut self.task,s(p,"id").into(),s(p,"label"));}});
                 egui::ComboBox::from_id_salt("workflow-tone").selected_text(self.tones.iter().find(|p|s(p,"id")==self.tone).map_or("选择光色",|p|s(p,"label"))).show_ui(ui,|ui|{for p in &self.tones {ui.selectable_value(&mut self.tone,s(p,"id").into(),s(p,"label"));}});
@@ -310,19 +310,19 @@ impl WorkflowPanel {
                 let p=&r["preset"];
                 if s(p,"subject_kind")==self.subject && !s(p,"id").is_empty() && valid_bundle(p) {
                     self.selected=s(p,"id").into();self.bundles.push(p.clone());
-                    self.message="已保存快照，可直接载入或在其他项目读取。".into();
-                } else {self.message="已保存，但当前类别已变化；请重新读取组合。".into();}
+                    self.message="已保存快照，可跨项目载入。".into();
+                } else {self.message="已保存。类别已变，请重读组合。".into();}
                 None
             }
             "workflow_preset_favorite_set" => {
-                self.message=if s(r,"subject_kind")!=self.subject {"操作已完成；类别已切换，请查看对应类别。"}
-                    else if r["set"]==true {"已设置此类别的常用组合；新项目可直接载入。"} else {"已清除此类别的常用组合。"}.into();None
+                self.message=if s(r,"subject_kind")!=self.subject {"操作完成。类别已切换，请查对应类别。"}
+                    else if r["set"]==true {"已设为该类常用组合，新项目可载入。"} else {"已清除此类别的常用组合。"}.into();None
             }
             "workflow_preset_favorite_save" => {
                 let p=&r["preset"];
                 if s(p,"subject_kind")==self.subject && !s(p,"id").is_empty() && valid_bundle(p) {
-                    self.bundles.push(p.clone());self.direct_ids.push(s(p,"id").into());self.message="已保存为当前类别常用组合；未修改照片。".into();
-                } else {self.message="常用组合已保存；类别已切换，请读取对应类别。".into();}
+                    self.bundles.push(p.clone());self.direct_ids.push(s(p,"id").into());self.message="已保存为本类常用组合，照片未改。".into();
+                } else {self.message="已保存。类别已切换，请读对应类别。".into();}
                 None
             }
             "workflow_preset_favorite_delete" => {
@@ -331,19 +331,19 @@ impl WorkflowPanel {
                     self.bundles.retain(|p|s(p,"id")!=id);self.direct_ids.retain(|entry|entry!=id);
                     if self.selected==id {self.selected.clear();self.model_snapshot=None;}
                 }
-                self.message="所选组合已删除；当前草稿及照片不变。".into();None
+                self.message="已删除组合，保留当前草稿和照片。".into();None
             }
             "workflow_preset_favorite_load" => {
                 let expected=self.pending.take()?;let p=&r["preset"];
-                if expected != (self.project.clone(),self.base.clone(),self.subject.clone(),self.selected.clone()) || !expected.3.is_empty() || s(p,"id").is_empty() || s(p,"subject_kind") != expected.2 || !valid_bundle(p) {self.message="常用组合与当前项目或类别不一致，请重新载入。".into();return None;}
+                if expected != (self.project.clone(),self.base.clone(),self.subject.clone(),self.selected.clone()) || !expected.3.is_empty() || s(p,"id").is_empty() || s(p,"subject_kind") != expected.2 || !valid_bundle(p) {self.message="常用组合与项目或类别不符，请重载。".into();return None;}
                 self.load_delivery_settings(p);
-                self.selected=s(p,"id").into();self.message="已载入常用任务及光色参数，可继续调整；尚未修改照片。".into();Some(p.clone())
+                self.selected=s(p,"id").into();self.message="已载入常用任务和光色，可微调。照片未改。".into();Some(p.clone())
             }
             "workflow_preset_load" => {
                 let expected=self.pending.take()?;let p=&r["preset"];
-                if expected != (self.project.clone(),self.base.clone(),self.subject.clone(),self.selected.clone()) || s(p,"id") != expected.3 || s(p,"subject_kind") != expected.2 || !valid_bundle(p) {self.message="组合与当前项目或选择不一致，请重新载入。".into();return None;}
+                if expected != (self.project.clone(),self.base.clone(),self.subject.clone(),self.selected.clone()) || s(p,"id") != expected.3 || s(p,"subject_kind") != expected.2 || !valid_bundle(p) {self.message="组合与项目或选择不符，请重载。".into();return None;}
                 self.load_delivery_settings(p);
-                self.message="已载入任务及光色参数，可分别微调；尚未修改照片。".into();Some(p.clone())
+                self.message="已载入任务和光色，可分别微调。照片未改。".into();Some(p.clone())
             }
             _ => None,
         }

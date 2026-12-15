@@ -100,7 +100,7 @@ impl ConnectionFinishPanel {
         if self.authority != next {
             self.authority = next;
             self.invalidate();
-            self.message = "来源或确认方案已改变，请重新读取连接证据。".into();
+            self.message = "源图或方案已变，请重读连接处对照。".into();
         }
     }
     pub fn aborted(&mut self, message: &str) {
@@ -114,7 +114,7 @@ impl ConnectionFinishPanel {
     fn request_repair(&mut self) {
         self.navigate = Some("quality".into());
         self.message = format!(
-            "当前工作母版仍为 {}。转到质量与返修后先核对该版本；需要从暂存候选返修时，先明确采用所选版本再准备任务。",
+            "母版仍为 {}。在质量页核对版本。要从暂存版返修，先采用该版再建任务。",
             self.base
         );
     }
@@ -149,10 +149,10 @@ impl ConnectionFinishPanel {
     }
     fn inspect_request(&self) -> Result<Value, String> {
         if self.authority.is_none() {
-            return Err("当前来源或确认方案不可核验，请刷新项目。".into());
+            return Err("来源或方案不可核验，请刷新项目。".into());
         }
         if self.input.is_empty() {
-            return Err("请选择当前稳定源上已暂存的局部候选。".into());
+            return Err("选用当前底图的局部暂存版。".into());
         }
         let [x, y, w, h] = self.rect;
         if x < 0
@@ -194,7 +194,7 @@ impl ConnectionFinishPanel {
         }
         if self.pending.take() != Some(json!({"op":op,"fence":self.fence()})) {
             self.invalidate();
-            self.message = "参数或输入已改变，请重新读取并预览。".into();
+            self.message = "输入有变，请重新读取并预览。".into();
             return;
         }
         let r = &response["result"];
@@ -237,9 +237,9 @@ impl ConnectionFinishPanel {
             self.assets.insert(role, (p.path, texture));
         }
         self.message = if op == "connection_finish_preview" {
-            "已暂存低频色调收尾候选。请联看完整连接和原尺寸，结构问题继续局部返修。"
+            "已暂存低频调色。按原尺寸查接缝，结构问题转局部返修。"
         } else {
-            "已读取真实源图和暂存版。蓝色为本次允许收尾范围；先看两端连接。"
+            "蓝区可调整。先对照源图和暂存版的两端连接。"
         }
         .into();
         self.error = false;
@@ -252,9 +252,9 @@ impl ConnectionFinishPanel {
     ) -> Option<Value> {
         self.controls = json!({});
         ui.heading("腕袖／道具连接处收尾");
-        ui.label("适用于已对齐连接处的亮度与颜色接缝；保留暂存版纹理和结构。急折、错位或缺失结构请继续局部返修。");
+        ui.label("仅修已对齐接缝的亮度和色差，保留纹理。急折、错位或缺损转局部返修。");
         ui.label(format!(
-            "当前工作母版：{}。此页生成的候选不会自动成为返修输入。",
+            "母版 {}。采用候选后才能用它返修。",
             self.base
         ));
         let repair = ui.button("结构仍有问题：转到质量与返修");
@@ -365,12 +365,12 @@ impl ConnectionFinishPanel {
         if !s(&self.inspection, "id").is_empty() {
             if s(&self.inspection, "mask_evidence_status") == "available" {
                 if self.assets.contains_key("context-input") && self.assets.contains_key("context-stable") && self.assets.contains_key("context-overlay") {
-                    ui.label("原尺寸彩色图已按嵌入的 ICC 转为 sRGB 显示；未标记 ICC 时假设 sRGB。蓝橙叠层仅为提示色，精确保护范围请看灰度图。");
+                    ui.label("原尺寸图按 ICC 转为 sRGB 显示，无标记按 sRGB。蓝橙仅作提示，保护边界看灰度图。");
                 } else {
-                    ui.colored_label(Color32::LIGHT_RED, "原尺寸彩色证据未完整加载，不能用于色彩判断；整图普通预览仍可查看。");
+                    ui.colored_label(Color32::LIGHT_RED, "原尺寸彩色图未载全。可看整图，暂缓判色。");
                 }
             } else {
-                ui.label("旧记录或超预算的彩色上下文未做 ICC 显示校正，不用于严格色彩判断；请缩小范围重新读取。");
+                ui.label("旧记录或范围过大，未校正 ICC。缩小范围重读后再判色。");
             }
         }
         ui.horizontal(|ui| {
@@ -415,7 +415,7 @@ impl ConnectionFinishPanel {
         }
         if let Some((_, stable)) = self.assets.get("context-stable") {
             ui.collapsing(
-                "查看稳定源完整连接（区分原有结构与生成接缝）",
+                "对照原图，辨认新增接缝",
                 |ui| {
                     egui::ScrollArea::both()
                         .id_salt("connection-stable")
@@ -444,7 +444,7 @@ impl ConnectionFinishPanel {
         }
         if !s(&self.inspection, "id").is_empty() {
             ui.collapsing("核对原尺寸灰度证据", |ui| {
-                ui.label("白色数值大、黑色为零；保护与可编辑范围各自独立。实际变化图显示处理前后各通道的最大差值，不代表结构已修复。");
+                ui.label("越白值越大，黑为零。保护区与修改区独立。差异图取各通道最大变化，结构需另查。");
                 for (role, label) in [
                     ("context-allowed", "可编辑范围"),
                     ("context-protection", "保护范围"),
@@ -456,7 +456,7 @@ impl ConnectionFinishPanel {
                             ui.add(egui::Image::new(texture).fit_to_exact_size(texture.size_vec2() / ui.ctx().pixels_per_point()));
                         });
                     } else {
-                        ui.label(format!("{label}：未提供或未能加载（旧记录、范围过大或尚未预览）。"));
+                        ui.label(format!("{label}未加载。检查旧记录、范围或预览状态。"));
                     }
                 }
             });

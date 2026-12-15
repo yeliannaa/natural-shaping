@@ -150,7 +150,7 @@ impl ModelPanel {
     ) -> Result<(), String> {
         let op = s(&request, "op").to_string();
         if op == "generation_enqueue" && self.config_dirty {
-            return Err("模型配置有未保存修改，请先保存后再提交生成".into());
+            return Err("提交前先保存模型配置".into());
         }
         if self.pending.is_some() {
             if self.pending_op == "generation_status" {
@@ -160,7 +160,7 @@ impl ModelPanel {
                 if self.queued.is_none() {
                     request["model_root"] = json!(settings.model_root);
                     self.queued = Some((request, project.into()));
-                    self.message = "已接收操作，正在等待后台刷新完成…".into();
+                    self.message = "已接收，等待后台刷新…".into();
                     self.error = false;
                     ctx.request_repaint();
                     return Ok(());
@@ -236,7 +236,7 @@ impl ModelPanel {
                 }
                 Ok(mut done) => {
                     if done.project != project || done.model_root != settings.model_root {
-                        self.message = "项目已切换，未显示另一项目的任务结果".into();
+                        self.message = "项目已切换，旧任务结果已隐藏".into();
                         return;
                     }
                     if let Some(config) = done.response.pointer("/result/config") {
@@ -291,7 +291,7 @@ impl ModelPanel {
                                 }
                             }
                             "generation_enqueue" => "任务已提交，完成后自动加入候选",
-                            "generation_pause" => "暂停请求已发送，本地运行任务停止后保留为暂停",
+                            "generation_pause" => "正在暂停。停止后将保留本地任务",
                             "generation_resume" => "队列已恢复",
                             "generation_cancel" => "任务取消请求已发送",
                             "generation_retry" => "已创建重试任务",
@@ -319,7 +319,7 @@ impl ModelPanel {
                     self.error = true;
                 }
             } else {
-                self.message = "项目或模型数据目录已切换，未执行旧操作".into();
+                self.message = "项目或模型目录已变，未执行旧操作".into();
                 self.error = true;
             }
             return;
@@ -371,7 +371,7 @@ impl ModelPanel {
         project_status: &Value,
     ) {
         ui.heading("模型与任务");
-        ui.label("局部输入来自已确认计划。生成完成后加入候选，再进行回贴与验收。");
+        ui.label("按确认方案取局部。生成后加入候选，再回贴验收。");
         if self.busy() {
             ui.horizontal(|ui| {
                 ui.spinner();
@@ -395,17 +395,17 @@ if ui.button("恢复本地").clicked(){self.submit(settings,json!({"op":"generat
             let local_paused=self.status.pointer("/lanes/local/paused").and_then(Value::as_bool).unwrap_or(false);let cloud_paused=self.status.pointer("/lanes/cloud/paused").and_then(Value::as_bool).unwrap_or(false);
             let local_stopping=self.status.get("tasks").and_then(Value::as_array).is_some_and(|tasks|tasks.iter().any(|t|s(t,"lane")=="local"&&matches!(s(t,"status"),"running"|"pausing"|"cancelling")));
             ui.label(format!("全局通道：本地{} · 云端{}",if local_paused&&local_stopping{"正在停止任务"}else if local_paused{"队列已暂停"}else{"可运行"},if cloud_paused{"暂停新任务，已发送请求继续"}else{"可运行"}));
-            ui.small("游戏优先只影响本地出图；已开始的本地任务停止后保留，恢复时从头生成。云端与照片编辑继续可用。");
+            ui.small("游戏优先会停止并保留本地生成任务，恢复后从头生成。云端和编辑不受影响。");
             ui.separator();ui.strong("提交生成");
             let jobs=project_status.get("jobs").and_then(Value::as_array).cloned().unwrap_or_default();
             let selected=jobs.iter().enumerate().find(|(_,j)|s(j,"id")==self.selected_job).map(|(i,j)|super::job_label(j,i)).unwrap_or_else(||"选择已准备的局部输入".into());
             egui::ComboBox::from_id_salt("model-prepared-job").selected_text(selected).width(500.0).show_ui(ui,|ui|{for (i,job) in jobs.iter().enumerate(){ui.selectable_value(&mut self.selected_job,s(job,"id").into(),super::job_label(job,i)).on_hover_text(s(job,"input_path"));}});
-            ui.add(egui::TextEdit::multiline(&mut self.prompt).desired_rows(4).desired_width(f32::INFINITY).hint_text("描述本次要改的区域、效果及必须保留的细节"));
+            ui.add(egui::TextEdit::multiline(&mut self.prompt).desired_rows(4).desired_width(f32::INFINITY).hint_text("填写修改区、效果和保留细节"));
             ui.horizontal(|ui|{ui.selectable_value(&mut self.route,"local".into(),"本地 Qwen");ui.selectable_value(&mut self.route,"cloud".into(),"云端 / Codex");ui.selectable_value(&mut self.route,"both".into(),"两路并行");});
             self.provider_picker(ui,"本地配置","model-local-provider",&["qwen_ncnn"],true);
             self.provider_picker(ui,"云端配置","model-cloud-provider",&["openai_images","codex_bridge"],false);
-            if let Some(profile)=self.provider(&self.cloud_provider){match s(&profile,"kind"){"openai_images"=>{ui.label(format!("云端实际去向：{} · 模型 {}",s(&profile,"base_url"),s(&profile,"model")));},"codex_bridge"=>{ui.label("云端去向：Codex 内置 Image。此处导出请求文件，由 Codex 生成后导入结果。");},_=>{}}}
-            if self.config_dirty{ui.label("模型配置有未保存修改，请先保存配置再提交生成。");}
+            if let Some(profile)=self.provider(&self.cloud_provider){match s(&profile,"kind"){"openai_images"=>{ui.label(format!("云端实际去向：{} · 模型 {}",s(&profile,"base_url"),s(&profile,"model")));},"codex_bridge"=>{ui.label("导出请求交给 Codex 内置 Image，生成后导回。");},_=>{}}}
+            if self.config_dirty{ui.label("提交前先保存模型配置。");}
             if ui.add_enabled(!self.config_dirty&&!project.is_empty()&&!self.selected_job.is_empty()&&!self.prompt.trim().is_empty(),egui::Button::new("提交所选任务")).clicked(){let providers=match self.route.as_str(){"cloud"=>vec![self.cloud_provider.clone()],"both"=>vec![self.local_provider.clone(),self.cloud_provider.clone()],_=>vec![self.local_provider.clone()]};self.submit(settings,json!({"op":"generation_enqueue","project":project,"job_id":self.selected_job,"provider_ids":providers,"prompt":self.prompt,"expected_version":project_status.get("current_version")}),project,ctx);}
             ui.separator();self.tasks_ui(ui,ctx,settings,project);
             ui.separator();egui::CollapsingHeader::new("模型配置").default_open(self.config.is_null()).show(ui,|ui|{self.config_ui(ui,ctx,settings,project);});
@@ -491,8 +491,8 @@ if ui.button("恢复本地").clicked(){self.submit(settings,json!({"op":"generat
                 bool_field(ui,profile,"enabled","启用此配置");string_field(ui,profile,"label","显示名称",false,false);
                 match s(profile,"kind"){
                     "qwen_ncnn"=>{string_field(ui,profile,"executable","Qwen 程序",true,false);string_field(ui,profile,"model_dir","模型目录",true,true);number_field(ui,profile,"gpu","GPU 编号",0.0,16.0,true);number_field(ui,profile,"steps","步数",1.0,200.0,true);number_field(ui,profile,"cfg","提示词力度",0.0,30.0,false);number_field(ui,profile,"seed","种子",0.0,2147483647.0,true);string_field(ui,profile,"lora_path","LoRA（可选）",true,false);number_field(ui,profile,"lora_scale","LoRA 强度",0.0,3.0,false);number_field(ui,profile,"timeout_seconds","超时秒数",30.0,7200.0,true);},
-                    "openai_images"=>{string_field(ui,profile,"base_url","API 地址",false,false);string_field(ui,profile,"model","模型名称",false,false);string_field(ui,profile,"api_key_env","密钥环境变量名",false,false);string_field(ui,profile,"size","输出尺寸",false,false);string_field(ui,profile,"quality","生成质量",false,false);number_field(ui,profile,"timeout_seconds","超时秒数",30.0,7200.0,true);ui.small("仅保存环境变量名称。请求发送至上方 API 地址；不要在此输入原文密钥。");},
-                    "codex_bridge"=>{ui.label("导出带输入图与提示词的请求文件，由 Codex 调用内置 Image，再将结果导入当前任务。");},_=>{ui.label("未识别的配置类型");}
+                    "openai_images"=>{string_field(ui,profile,"base_url","API 地址",false,false);string_field(ui,profile,"model","模型名称",false,false);string_field(ui,profile,"api_key_env","密钥环境变量名",false,false);string_field(ui,profile,"size","输出尺寸",false,false);string_field(ui,profile,"quality","生成质量",false,false);number_field(ui,profile,"timeout_seconds","超时秒数",30.0,7200.0,true);ui.small("仅填环境变量名，勿填密钥原文。请求将发往上方 API 地址。");},
+                    "codex_bridge"=>{ui.label("导出输入图和提示词，交给 Codex 内置 Image，结果导回本任务。");},_=>{ui.label("未识别的配置类型");}
                 }
                 if ui.button("检查已保存配置").clicked(){probes.push(provider_id.clone());}
             });
@@ -567,9 +567,9 @@ if matches!(state,"failed"|"cancelled")&&ui.small_button("重试").clicked(){sel
                     if let Some(fraction)=progress_fraction(progress){ui.add(egui::ProgressBar::new(fraction).show_percentage());}
                 }
                 if let Some(error)=task.get("error"){let text=error.get("message").and_then(Value::as_str).or_else(||error.as_str()).unwrap_or("任务失败，请检查配置后重试");ui.colored_label(egui::Color32::LIGHT_RED,text);}
-                if task.get("stale").and_then(Value::as_bool)==Some(true){ui.label("母版已变更；候选已保留，回贴前需核对其来源版本。");}
+                if task.get("stale").and_then(Value::as_bool)==Some(true){ui.label("母版已变，保留候选。回贴前核对来源版本。");}
                 if kind=="codex_bridge"&&matches!(state,"waiting_external"|"running"){
-                    ui.small("重新准备会使上一份请求的回传凭据失效；如果 Codex 正在处理，请等待，或将新请求文件重新交给 Codex。每份凭据有效 1 小时。");
+                    ui.small("回传凭据有效 1 小时。重新准备会立即作废旧凭据。Codex 处理中请等待，或重新提交新请求文件。");
                     if ui.button("准备 Codex 请求文件").clicked(){self.submit(settings,json!({"op":"generation_claim","task_id":id}),project,ctx);}
                     if let Some(path)=task.get("request_path").and_then(Value::as_str){ui.horizontal_wrapped(|ui|{ui.label("请求文件");ui.monospace(path);if ui.small_button("复制位置").clicked(){ui.ctx().copy_text(path.into());}});}
                     let image=self.completion_paths.entry(id.into()).or_default();ui.horizontal(|ui|{ui.label("外部生成结果");ui.add(egui::TextEdit::singleline(image).desired_width(470.0));if ui.button("选择图片…").clicked()&& let Some(p)=rfd::FileDialog::new().pick_file(){*image=p.to_string_lossy().into_owned();}});
@@ -588,12 +588,12 @@ if matches!(state,"failed"|"cancelled")&&ui.small_button("重试").clicked(){sel
                     }
                 }
                 if state=="succeeded"{
-                    ui.label("结果已加入局部候选；母版保持不变。");
+                    ui.label("局部候选已加入，母版未改。");
                     let ready=!id.is_empty() && !s(task,"candidate_id").is_empty() && task.get("stale").and_then(Value::as_bool)==Some(false);
                     let button=ui.add_enabled(ready,egui::Button::new("进入此候选的局部回贴"));
                     self.candidate_handoff_rects.insert(id.into(),[button.rect.min.x,button.rect.min.y,button.rect.max.x,button.rect.max.y]);
                     if button.clicked(){self.candidate_handoff=Some(id.into());}
-                    ui.small("只选择关联任务和候选，不自动回贴；进入后请为本图选择并核对蒙版。");
+                    ui.small("只选中任务和候选。回贴前请为本图选蒙版并核对。");
                 }
             });
             ui.add_space(6.0);

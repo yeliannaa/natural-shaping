@@ -361,7 +361,7 @@ fn check_anchor_evidence(
     let fingerprint = s(preview, "parameter_fingerprint");
     let status = &preview["anchor_evidence_status"];
     if status.is_null() {
-        return Err("此预览没有逐锚点证据；请重新预览或人工检查普通画面。".into());
+        return Err("缺锚点对照。重新预览或人工查整图。".into());
     }
     if fingerprint.is_empty()
         || s(status, "parameter_fingerprint") != fingerprint
@@ -370,7 +370,7 @@ fn check_anchor_evidence(
         || s(&response["prop"], "source_sha256") != s(preview, "source_sha256")
         || response["prop"]["stable_frame"] != preview["stable_frame"]
     {
-        return Err("逐锚点证据与当前预览来源或指纹不一致，请重新预览。".into());
+        return Err("锚点来源或指纹不符，请重新预览。".into());
     }
     if s(status, "state") == "not_generated_budget_exceeded" {
         let reasons = status["reason_codes"]
@@ -389,7 +389,7 @@ fn check_anchor_evidence(
             })
             .unwrap_or_default();
         return Err(format!(
-            "逐锚点证据未生成：{reasons}。普通预览仍可查看，请人工检查连接；需要证据时重新准备合适锚点。"
+            "锚点对照未生成（{reasons}）。可在普通预览中查接缝，或重设锚点。"
         ));
     }
     if s(status, "state") != "complete" || preview["anchor_evidence"] != response["anchor_evidence"]
@@ -406,7 +406,7 @@ fn check_anchor_evidence(
         || items.len() != anchors.len()
         || status["requested"]["anchor_count"].as_u64() != Some(items.len() as u64)
     {
-        return Err("逐锚点证据数量不完整，请重新预览。".into());
+        return Err("锚点数量不全，请重新预览。".into());
     }
     for (index, (item, anchor)) in items.iter().zip(anchors).enumerate() {
         let rect = item["view_rect"].as_array().ok_or("逐锚点坐标缺失。")?;
@@ -415,7 +415,7 @@ fn check_anchor_evidence(
             || item["id"] != anchor["id"]
             || s(item, "parameter_fingerprint") != fingerprint
         {
-            return Err("逐锚点范围或指纹不一致，请重新预览。".into());
+            return Err("锚点范围或指纹不符，请重新预览。".into());
         }
         let (width, height) = (
             rect[2].as_u64().ok_or("逐锚点宽度无效。")?,
@@ -447,7 +447,7 @@ fn check_anchor_evidence(
                 || saved["width"] != a["width"]
                 || saved["height"] != a["height"]
             {
-                return Err("逐锚点视图记录不完整或尺寸不一致。".into());
+                return Err("锚点视图缺记录或尺寸不符。".into());
             }
             let mut matching = pixels.iter().filter(|(key, _)| key == &role);
             let Some((_, pixel)) = matching.next() else {
@@ -458,7 +458,7 @@ fn check_anchor_evidence(
                 || pixel.width as u64 != width
                 || pixel.height as u64 != height
             {
-                return Err("逐锚点视图像素不完整或来源不一致。".into());
+                return Err("锚点图像素不全或来源不符。".into());
             }
         }
     }
@@ -553,7 +553,7 @@ impl PropPanel {
     }
     fn restore_controls(&mut self, ui: &mut egui::Ui, status: &Value, request: &mut Option<Value>) {
         ui.separator();
-        ui.label("恢复先前准备的道具任务：选择同源任务后重新验证；不会自动选择候选或暂存。");
+        ui.label("选同源道具任务并重验。候选需重选，暂存需手动操作。");
         let source_hash = s(&self.authority["source"], "sha256").to_owned();
         let choices = status["prop_completions"]
             .as_array()
@@ -589,7 +589,7 @@ impl PropPanel {
         if self.has_draft() {
             ui.colored_label(
                 Color32::YELLOW,
-                "当前有未保存框选、候选、蒙版、对齐或部件控制，恢复已阻止；草稿保持原样。若确定放弃，请清空草稿。",
+                "存在未保存的选区、候选、蒙版、对齐或部件控制，恢复已暂停。确定放弃时再清空草稿。",
             );
             let clear = ui.button("清空道具草稿");
             self.controls["clear_draft"] = rect_json(clear.rect);
@@ -852,7 +852,7 @@ impl PropPanel {
         }
         let response = &response["result"];
         if !self.callback_matches(op, response) {
-            self.message = "来源、任务或参数已变化，已忽略旧结果；请重新预览。".into();
+            self.message = "来源、任务或参数已变，旧结果失效。请重新预览。".into();
             self.error = true;
             return;
         }
@@ -861,7 +861,7 @@ impl PropPanel {
                 Some(value) => Some(value),
                 None => {
                     self.pending = None;
-                    self.message = "恢复范围或设置无效，原有草稿保持不变。".into();
+                    self.message = "恢复范围或设置无效，保留草稿。".into();
                     self.error = true;
                     return;
                 }
@@ -881,7 +881,7 @@ impl PropPanel {
         let anchor_result = if op == "prop_candidate_preview" && evidence_request {
             check_anchor_evidence(response, &pixels)
         } else {
-            Err("逐锚点证据未绑定当前界面请求，请重新预览。".to_owned())
+            Err("锚点对照与请求不符，请重新预览。".to_owned())
         };
         let baseline = self
             .pending
@@ -915,7 +915,7 @@ impl PropPanel {
         self.anchor_verified = anchor_result.is_ok();
         self.anchor_notice = anchor_result.err().unwrap_or_default();
         self.error = false;
-        self.message = "已生成预览，请检查道具轮廓、握持与接缝。".into();
+        self.message = "请检查道具轮廓、握姿和接缝。".into();
         if op == "prop_prepare" || op == "prop_state" {
             self.prepared = response.clone();
             self.draft_dirty = false;
@@ -935,7 +935,7 @@ impl PropPanel {
                 // This setting affects only a future preparation, not the restored job.
                 self.target_edge = geometry.target_edge;
                 self.anchors = geometry.anchors;
-                self.message = "已验证并恢复任务；请重新选择候选并预览后再暂存。".into();
+                self.message = "任务已核验恢复。重选候选并预览后再暂存。".into();
             }
         }
         for (role, pixel) in pixels {
@@ -1060,7 +1060,7 @@ impl PropPanel {
         });
         if self.tool == Tool::Donor {
             ui.label(
-                "使用当前候选的原始裁回供体；从可见结构拖到目标位置。所有部件独立采样同一供体。",
+                "从候选原始裁片的可见结构拖到目标。各部件独立取样同一供体。",
             );
             ui.horizontal_wrapped(|ui| {
                 let overlay =
@@ -1072,7 +1072,7 @@ impl PropPanel {
             if !self.donor_ready() {
                 ui.colored_label(
                     Color32::YELLOW,
-                    "先选择候选并载入原始供体，再添加部件和控制点。",
+                    "先选候选并载入原始供体，再加部件和控制点。",
                 );
             }
         }
@@ -1225,7 +1225,7 @@ impl PropPanel {
     fn part_controls(&mut self, ui: &mut egui::Ui, status: &Value, job: &str) {
         ui.separator();
         ui.strong("部件局部修正 · 原图像素控制");
-        ui.label("在质量与返修页，为此道具任务保存部件责任蒙版；每个部件分别选蒙版，控制范围仍由核心校验。");
+        ui.label("在质量与返修为本道具任务保存蒙版。各部件分别选用，核心校验范围。");
         let masks = status["quality_masks"]
             .as_array()
             .cloned()
@@ -1263,7 +1263,7 @@ impl PropPanel {
             }
         });
         if self.parts.is_empty() {
-            ui.label("未添加部件时，沿用完整扩图后按责任蒙版裁回的流程。");
+            ui.label("未加部件时，完整扩图后按责任蒙版裁回。");
         }
         for index in 0..self.parts.len() {
             let mut remove = false;
@@ -1278,7 +1278,7 @@ impl PropPanel {
                 });self.controls[format!("part_{index}_mask")]=rect_json(selector.response.rect);
                 let strength=ui.add(egui::Slider::new(&mut part.strength,0.0..=1.0).text("修正强度"));self.controls[format!("part_{index}_strength")]=rect_json(strength.rect);changed|=strength.changed();
                 if index==self.selected_part{
-                    ui.label("在上方供体画面拖动添加控制；蓝点是供体起点，橙点是目标。也可输入原图坐标。");
+                    ui.label("拖动添加控制点，蓝为供体起点，橙为目标。也可填原图坐标。");
                     let mut remove_drag=None;
                     for (n,drag) in part.drags.iter_mut().enumerate(){ui.push_id(n,|ui|{
                         ui.horizontal_wrapped(|ui|{
@@ -1305,8 +1305,8 @@ impl PropPanel {
     fn anchor_views(&mut self, ui: &mut egui::Ui) {
         ui.separator();
         ui.heading("锚点与连接处 · 原尺寸人工复核");
-        ui.label("逐项检查轴线、握持和接缝；供体未被保护遮挡。白色覆盖表示有供体，白色保护表示保留，补丁 alpha 表示实际贡献。透明区域需结合覆盖图判断。数值与画面不会自动判定结构或采用。");
-        ui.label("彩色锚点视图按嵌入 ICC 转为 sRGB 显示；无色彩标记时假定 sRGB。显示仍受屏幕影响；覆盖、保护和贡献蒙版灰度不做色彩转换。");
+        ui.label("查轴线、握姿和接缝。供体图未遮挡。覆盖图白色表示有供体，保护图白色表示保留，补丁 alpha 显示实际贡献。透明处对照覆盖图。结构与采用须人工判断。");
+        ui.label("锚点图按 ICC 转为 sRGB，无标记按 sRGB。显示受屏幕影响。覆盖、保护和贡献灰度不转换。");
         if !self.anchor_verified {
             ui.colored_label(Color32::YELLOW, &self.anchor_notice);
             return;
@@ -1392,10 +1392,10 @@ impl PropPanel {
         self.controls = json!({});
         let mut request = None;
         self.bind_status(status);
-        ui.heading("道具补全 · 扩图、部件修正与稳定裁回");
+        ui.heading("道具补全 · 扩图、修部件、裁回");
         self.restore_controls(ui, status, &mut request);
         ui.label(format!(
-            "稳定画幅 {} × {}；蓝框待修区，金框固定保护区，绿框有限上下文。",
+            "画幅 {} × {} · 蓝框待修 · 金框保护 · 绿框取样范围",
             self.dimensions[0], self.dimensions[1]
         ));
         self.canvas(ui);
@@ -1440,7 +1440,7 @@ impl PropPanel {
             self.context[3] = self.context[3]
                 .min(self.dimensions[1] as i32 - self.context[1])
                 .max(1);
-            ui.label("有限上下文需包含完整待修区；外扩后仍需覆盖每个固定保护区。");
+            ui.label("上下文须含完整待修区。外扩后须盖住全部固定保护区。");
         }
         ui.horizontal_wrapped(|ui| {
             ui.label("临时外扩 左／上／右／下");
@@ -1471,7 +1471,7 @@ impl PropPanel {
                 if ui.button("到模型页生成此任务").clicked() {
                     self.model_job = Some((job.clone(), s(&self.prepared, "prompt").into()));
                 }
-                ui.label("参考图沿用执行页；完整扩图保留为工作空间。");
+                ui.label("复用执行页参考图，保留整幅扩图供调整。");
             });
             let mut changed = false;
             if let Some(candidates) = status["candidates"].as_array() {

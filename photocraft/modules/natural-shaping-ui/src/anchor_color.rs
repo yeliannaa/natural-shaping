@@ -63,7 +63,7 @@ fn declared_icc(bytes: &[u8]) -> Result<bool, String> {
         let standard_gamma = gamma.is_none_or(|value| value == 45455);
         let standard_chroma = chroma.is_none_or(|value| value == [31270,32900,64000,33000,30000,60000,15000,6000]);
         if !standard_gamma || !standard_chroma || (!srgb && gamma.is_some() != chroma.is_some()) {
-            return Err("锚点图色彩标记不足或不是 sRGB，请先转换后再检查".into());
+            return Err("锚点图缺标记或非 sRGB，请先转为 sRGB".into());
         }
     }
     Ok(icc)

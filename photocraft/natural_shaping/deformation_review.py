@@ -85,7 +85,7 @@ def review_field(operation):
             if (row["vertical_span_min"] < .88 or row["vertical_span_max"] > 1.12
                     or abs(row["width_ratio"]-1) > .12
                     or abs(row["edge_height_change_px"]) > max(1, area["rect"][3]*.16)):
-                warnings.append("唇区局部厚度、宽度或两端高差变化较大，请在原尺寸核对嘴角和唇线。")
+                warnings.append("唇厚、唇宽或嘴角高差变化较大。请按原尺寸查嘴角和唇线。")
         roles = set()
         for drag in group["drags"]:
             x, y = drag["source"]
@@ -96,6 +96,6 @@ def review_field(operation):
                 if rx <= x < rx+w and ry <= y < ry+h:
                     roles.add(area["role"])
         if "lip_seam" in roles and not roles.intersection({"eyelid", "cheek"}):
-            warnings.append("表情只移动了唇区控制点。请核对嘴角、唇缝与眼颊神情，再决定是否采用。")
+            warnings.append("仅移动了唇区。采用前请联看嘴角、唇缝和眼颊神情。")
     return {"sample_count": count, "min_stretch": round(smallest, 5), "max_stretch": round(largest, 5),
             "worst_sample": worst, "lip_regions": lips, "warnings": warnings, "advisory_only": True}

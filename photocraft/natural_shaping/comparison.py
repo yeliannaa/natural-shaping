@@ -164,7 +164,7 @@ def build(before: Path, after: Path, output: Path, title: str, height: int,
         canvas_note = (f"原图 {before_size[0]}×{before_size[1]}，成片 {after_size[0]}×{after_size[1]}。"
                        "方格表示裁去的区域。两图按原位置和同尺度切换。")
     else:
-        canvas_note = "两图按所提供的同画布展示；此页面不进行配准。"
+        canvas_note = "同画布切换，未自动对齐。"
     document = f'''<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escaped_title}</title><style>
