@@ -4,4 +4,4 @@ from .errors import WorkflowError
 from .project import Project
 
 __all__ = ["Project", "WorkflowError"]
-__version__ = "0.12.0"
+__version__ = "0.13.0"

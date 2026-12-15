@@ -3,3 +3,5 @@ natural-shaping/** -text
 /README.md text eol=lf
 /.gitattributes text eol=lf
 /.gitignore text eol=lf
+# Git apply expects LF patch context even for autocrlf checkouts.
+/photocraft/integration/*.patch text eol=lf
