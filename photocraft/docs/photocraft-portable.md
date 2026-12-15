@@ -4,13 +4,13 @@
 
 1. 下载 PhotoCraft 官方便携 ZIP。[下载官方 ZIP](https://github.com/storytold/photocraft/releases/download/v0.23.1/photocraft-0.23.1-windows-x64-portable.zip) · [官方发布页](https://github.com/storytold/photocraft/releases/tag/v0.23.1)
 2. 在便捷包内双击 `开始试修.cmd`，在选择框里直接选中官方 ZIP，也可选解压后官方目录里的 `photocraft.exe`。校验并接入官方 CLI 后会打开 PhotoCraft。之后再次双击同一个入口即可启动。
-3. 打开「自然美型 → 一键试修」，选一张照片，点「生成预览」。详细准备与启动也可分别使用 `Setup-Natural-Shaping.cmd` 和 `Launch-Natural-Shaping.cmd`。
+3. 切到「一键试修」，选一张照片，点「生成预览」。详细准备与启动也可分别使用 `Setup-Natural-Shaping.cmd` 和 `Launch-Natural-Shaping.cmd`。
 
-一键试修需要安装并登录 Codex。打开「自然美型 → 一键试修」，选一张 2400 万像素以内、96 MB 以内的 JPEG 或 PNG，可选填一句要求。点一次「生成预览」，先看首版光色和前后对照。适合的真人局部修复会在后台继续。「对照与导出」可打开上次试修。
+一键试修需要安装并登录 Codex。切到「一键试修」，选一张 2400 万像素以内、96 MB 以内的 JPEG 或 PNG，可选填一句要求。点一次「生成预览」，先看首版光色和前后对照。适合的真人局部修复会在后台继续。「对照与导出」可打开上次试修。
 
 ## 整图高 P
 
-在「自然美型 → 一键试修」切到「整图高 P」。选原片、草图和已确认方案 JSON，点「准备整图高 P」。方案格式和操作说明见[随包工作流](skills/photocraft-natural-shaping/references/workflows.md#整图高-p-与局部复核)。
+在「自然美型 → 快速修图」切到「整图高 P」。选原片、草图和已确认方案 JSON，点「准备整图高 P」。方案格式和操作说明见[随包工作流](skills/photocraft-natural-shaping/references/workflows.md#整图高-p-与局部复核)。
 
 将裁好的干净图和复制的提示词交给已授权的 Image。准备步骤只在本机裁图。生成后选回整图候选，可加同尺寸灰度蒙版，点「按保护区回贴并检查差异」。核对整图、五官与保护边缘，确认后点「另存成片」。
 
