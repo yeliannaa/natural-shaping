@@ -1,6 +1,6 @@
-# 成片与已保存示例
+# 成片与保存状态
 
-当前展示版本与状态统一来自[公开示例清单](index.json)。按人物与本次问题选择图片。每个指定版本保留一份JPG，局部过程见[局部案例索引](../../references/cases/README.md)，修前沟通见[狩司司114与110构图草图](../../references/composition-and-key-elements.md#示例草图的制作与展示)。
+[版本清单](index.json) · [修前草图](../../references/composition-and-key-elements.md#示例草图的制作与展示) · [局部对照](../../references/cases/README.md) · [案例反馈](../../references/personal-cases.md) · [文件记录](../evidence/example-additions-20261007.json)
 
 <!-- example-catalogue:start -->
 | 人物／文件 | 版本状态 | 适合参考的内容 |
@@ -19,6 +19,4 @@
 | [瑶140横幅高P v3](yao-highp-wide-final.jpg) | 已认可终稿 | 妆造与完成度，前景手景深、握杖与透明饰件保护 |
 <!-- example-catalogue:end -->
 
-瑶的两份JPG为去拍摄元数据的原尺寸成片展示副本（1569×2160、2160×1440）。修前后效果见[整图与局部对照](https://yeliannaa.github.io/natural-shaping/highp.html)，处理设置见[详细调参](../../references/highp-controls.md)。
-
-案例状态与方法见[个人案例](../../references/personal-cases.md)，收录文件和尺寸见[收录记录](../evidence/example-additions-20261007.json)。
+瑶的竖、横幅均已移除拍摄元数据，保留原尺寸 1569×2160、2160×1440。[前后对照](https://yeliannaa.github.io/natural-shaping/highp.html) · [详细调参](../../references/highp-controls.md)

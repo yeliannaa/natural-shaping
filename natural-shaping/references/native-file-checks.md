@@ -1,12 +1,10 @@
-# Native PNG checks and lossless recompression
+# PNG integrity and lossless recompression
 
-These helpers verify file integrity and pixels, not anatomy, lighting or aesthetic quality. Use them for a new export route, a meaningful crop/protected-region check, or a claim of lossless compression. Do not repeat full-image comparisons for every minor revision after the route is verified.
-
-Resolve paths using [the portability convention](portability.md). The examples below are task-local PowerShell scripts with explicit parameters; they do not assume a particular installation directory. If you modify the checker's embedded .NET code, start a fresh process so an older compiled class is not reused.
+Resolve roots as in [portability](portability.md). Use new output and report paths. Run these checks for new export routes, protected regions, exact crops and lossless claims.
 
 ## Independent PNG checker
 
-[verify_native_png.ps1](../scripts/verify_native_png.ps1) reads inputs without editing them. The report must be a new file: atomic creation rejects any existing report, including input aliases, on success and error paths. Report-write failure is a failed check; success is published only after safe writing and a final input-hash check. Default expected depth is 16; use `-ExpectedDepth 8` explicitly for sharing previews.
+[verify_native_png.ps1](../scripts/verify_native_png.ps1) reads the input without editing. Reports use atomic creation and reject existing paths, including input aliases. A write failure or a changed input hash fails the check. The default depth is 16. Set `-ExpectedDepth 8` for 8-bit previews.
 
 ```powershell
 param(
@@ -22,13 +20,13 @@ $retouchJobRoot = (Resolve-Path -LiteralPath $JobRoot).Path
   -Report (Join-Path $retouchJobRoot 'roi-check.json')
 ```
 
-Replace example ROI coordinates with the actual native canvas region. `-AllowedRoi` accepts one or more flattened rectangles and checks their entire outside complement. Omit it for exact whole-image comparison. For exact crops, use `-Png $CropPng -CropOf $FullPng -CropRect @(left,top,right,bottom)` with actual integer bounds excluding right/bottom.
-
-`-AllowMissingIcc` is an explicit exception: the report still discloses absent ICC. It does not prove a profile that was never embedded. The checker validates CRC, zlib Adler32, decoded RGB/RGBA samples, bit depth, standard PNG color-definition chunks and stable input hashes. RGB PNGs using a tRNS transparency key are explicitly rejected by this checker; convert a separate working copy to RGBA with a suitable tool before checking, rather than treating RGB samples alone as appearance equality. XMP naming sRGB is not an ICC payload. Native Photoshop PNG behavior can differ by profile/version, so verify the saved bytes rather than relying only on document metadata.
+- `-AllowedRoi` accepts flattened rectangles. The check covers the entire complement. Omit for full-image equality. For a crop use `-Png $CropPng -CropOf $FullPng -CropRect @(left,top,right,bottom)` with exclusive right and bottom.
+- The checker verifies CRC, Adler32, decoded RGB/RGBA samples, depth, color chunks and stable input hashes. For RGB with a tRNS key, convert a separate working copy to RGBA first.
+- `-AllowMissingIcc` still reports missing ICC. An XMP label alone cannot establish an embedded profile. Check the saved bytes after Photoshop export.
 
 ## Recompression
 
-[recompress_png.py](../scripts/recompress_png.py) needs Python 3.11+ and only the standard library. It does not need the optional mask environment.
+[recompress_png.py](../scripts/recompress_png.py) uses Python 3.11+ standard library. Supply a noninterlaced 8/16-bit RGB or RGBA PNG and a new destination.
 
 ```powershell
 param(
@@ -44,4 +42,4 @@ python (Join-Path $retouchSkillRoot 'scripts/recompress_png.py') `
 if ($LASTEXITCODE -ne 0) { throw 'PNG recompression failed' }
 ```
 
-The compressor refuses an existing image output, supports noninterlaced RGB/RGBA PNG at 8 or 16 bits, and only recompresses IDAT. Non-IDAT chunks remain byte-identical. Source CRC, complete decompression, filtered scanline hashes and source-file hashes are checked. Use new report/output names; verify decoded pixels and profile with the independent checker before claiming a fully validated lossless result. Flat fixtures compress much more than photographs; no fixed reduction is promised.
+Only IDAT is recompressed. The tool checks CRC, complete decompression, filtered scanline hashes and source hashes. Other chunks stay byte-identical. Verify decoded pixels and profile independently before reporting lossless output. Compression savings depend on the image.

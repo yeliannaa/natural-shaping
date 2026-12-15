@@ -1,4 +1,4 @@
 interface:
   display_name: "自然美型"
-  short_description: "按已选自然或高P档展示构图与精修计划图，确认后改善人物、光线和背景"
-  default_prompt: "使用 $natural-shaping，按我已选的自然美型或高P档拆解构图并展示对应确认计划图，未指定时采用自然美型；等我确认后再执行。"
+  short_description: "为人像和 Cos 照片画修前草图，选定方案后做自然或高 P 精修"
+  default_prompt: "使用 $natural-shaping 分析这张照片，画出怎么改、哪里要保留。等我选定草图再精修，最后展示前后对照。"

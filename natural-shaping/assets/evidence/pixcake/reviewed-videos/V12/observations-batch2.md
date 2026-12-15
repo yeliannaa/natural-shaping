@@ -1,9 +1,6 @@
 # V12 后续高清画面核读
 
-可移植证据说明：本文件内资源相对路径以本文件所在目录为基准。`origin:unbundled/...` 仅保留未随包携带的历史来源标识，不是可访问文件，也不要求加载；历史观察、数值及接受范围保持原记录。
-
-
-来源：[里衣子 Bilibili 视频](https://www.bilibili.com/video/BV1VLLm6aExw/)。本批独立查看 sequence-05 至 09 五张实际截图，均为 JPEG、1698×1080。root 播放记录为 `sequence-batch1.json` 和 `sequence-batch2.json`，已读取；解码视频为 1920×1080。播放结束状态为暂停 109.588936 秒、总时长 112.918865 秒、0.5×，记录仍是 `fully_watched: false`。这不等于本核读者连续看完视频。
+[里衣子 Bilibili 视频](https://www.bilibili.com/video/BV1VLLm6aExw/)。sequence-05 至 09 为 5 张 1698×1080 JPEG。`sequence-batch1.json`、`sequence-batch2.json` 记录源解码 1920×1080，批末暂停 109.588936 秒，时长 112.918865 秒，0.5×，`fully_watched: false`。
 
 | 帧与时间依据 | 实际可见内容 | 尚未验证 |
 |---|---|---|

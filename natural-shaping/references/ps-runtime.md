@@ -1,23 +1,10 @@
-# PS2020 retouch runtime
+# PS2020 RetouchRuntime 1.0.7
 
-Read this reference when repeated Photoshop operations should use the bundled
-[ps_retouch_runtime.jsx](../scripts/ps_retouch_runtime.jsx) instead of writing another one-off script.
-It targets ExtendScript ES3 / Photoshop 2020, not UXP. It supplies execution
-mechanics; visual diagnosis, shape decisions and final aesthetic review remain
-the caller's responsibility. It does not automatically reshape bodies or infer
-occluded pixels.
+[ps_retouch_runtime.jsx](../scripts/ps_retouch_runtime.jsx) runs under Photoshop ExtendScript ES3. Use [the production guide](production-retouch.md) for visual decisions.
 
 ## Load and execute
 
-Load the JSX through the established Photoshop script tool, then pass a plain
-object to `RetouchRuntime.run(plan)`. Do not feed arbitrary user strings to
-`eval`. A supported load is Photoshop's `$.evalFile(new File(runtimePath))`;
-the file is the vetted bundled runtime, not an arbitrary downloaded script.
-Resolve the current skill root and authorized job root as described in
-[portability.md](portability.md). The callable example below accepts those
-resolved paths as arguments; it contains no machine-specific defaults. The
-executor calls it with the exact unique name of the currently intended open
-document. Its illustrative curve and ROI are not a universal retouch preset.
+Resolve the [skill and authorized job roots](portability.md). Load only the vetted runtime with `$.evalFile(new File(runtimePath))`, pass a plain object to `RetouchRuntime.run(plan)` and never evaluate user text. The caller supplies the exact open document name, source-pixel ROI and a curve chosen for this image.
 
 ```javascript
 function runPortraitExample(skillRootPath, authorizedJobPath, documentName) {
@@ -47,44 +34,19 @@ return RetouchRuntime.run({
 }
 ```
 
-All coordinates above are illustrative. Diagnose the actual photo before
-choosing the ROI or curve. ROI/crop units are source canvas pixels. New layer
-names must be globally unique. Select existing layers by `{id: 123}` or a name
-that matches exactly one layer; duplicate names fail rather than choosing one.
-
 ## Plan and continuation
 
-- `jobId`: 1–64 ASCII letters/digits/underscore/hyphen, beginning with a letter
-  or digit. A job creates `outputDir/jobId/manifest.json` and its own artifacts.
-- `mode`: `probe` reads document/session information without photo edits;
-  `edit` executes operations on a new layered duplicate by default.
-- `documentName`: exact, unique name of an already open document. The runtime
-  does not open original photos or choose the active document implicitly.
-- `outputDir`, `allowlistedOutputDirs`: explicit absolute paths. Output root
-  must match an allowlisted directory exactly. Parent traversal and root aliases
-  are rejected. Paths must also be authorized by the enclosing tool/sandbox.
-- `workingDocumentName`: optional name of the initial duplicate; default
-  `RT_<jobId>`. The duplicate stays open on success unless
-  `keepWorkingDocument: false`. Originals are never saved over.
-- `reuseWorkingDocument: true`: explicitly continue a working document that
-  already contains the runtime's `__RET_RUNTIME_WORK__` ownership marker. Use
-  the working document's name and a **new** jobId. This avoids copying a large
-  master for every small revision. The original photo is not a continuation
-  target; additionally list its name in `protectedOriginalNames`.
-- `operations`: ordered array. Preview early; perform expensive final exports
-  only after the executor has completed visual QA for the candidate (this is not an additional user approval step). Do not repeatedly run full export for each tweak.
+| Field | Contract |
+| --- | --- |
+| `jobId` | 1–64 ASCII letters, digits, underscores or hyphens. Start with a letter or digit. Each job gets a new `outputDir/jobId/manifest.json` and artifacts. Existing job or output paths fail. |
+| `mode` | `probe` reads session and API state. `edit` duplicates the layered document by default. |
+| `documentName` | Exact unique name of an open document. No implicit active-document selection. |
+| `outputDir`, `allowlistedOutputDirs` | Explicit absolute paths with an exact authorized root match. Reject traversal and aliases. |
+| `workingDocumentName` | Defaults to `RT_<jobId>`. Stays open on success unless `keepWorkingDocument: false`. |
+| `reuseWorkingDocument: true` | Continue only a working document with the `__RET_RUNTIME_WORK__` marker. Name it explicitly, assign a fresh job ID and include the original in `protectedOriginalNames`. |
+| `operations` | Ordered list. Name new layers uniquely across the document. Refer to existing layers by `{id: 123}` or an exact unique name. |
 
-A continuation failure attempts to roll the working document's history back to
-the job's starting state. A failed initial job closes its own working duplicate.
-Version 1.0.7 records `rollback.attempted/succeeded/error` and `cleanupErrors`
-separately from the original operation error. A failed rollback means the work
-document may retain partial changes: stop continuation, inspect the actual
-document and recover the saved stable source. Do not report a successful undo
-from terminal `failed` alone.
-Temporary preview/export/mask documents are closed in cleanup, and original
-active document, ruler units and dialog mode are restored. User documents are
-not closed. A process kill or Photoshop crash can prevent `finally` cleanup;
-inspect the manifest/session rather than assuming completion.
+Failed initial edits close their duplicate. A failed continuation attempts a history rollback. Read `rollback.attempted`, `rollback.succeeded`, `rollback.error` and `cleanupErrors` separately. If rollback fails, stop writes and recover a stable source. Cleanup closes temporary documents and restores active document, units and dialog mode. Inspect the session manually after a crash.
 
 ## Operations
 
@@ -102,31 +64,11 @@ inspect the manifest/session rather than assuming completion.
 | `checkPreview` | `target` check group, `file` | Same preview options; group temporarily shown and restored |
 | `export` | `variants` or `psd`/`png` | Native PSD and/or PNG, optional exact integer crop derived from full master |
 
-Curve x coordinates must increase strictly and x/y must lie in 0–255, even on
-RGB16 documents; supported channels are `Cmps`, `Rd  `, `Grn `, `Bl  `.
-Feather is bounded by half the smaller ROI dimension. Operations support RGB8
-and RGB16. Work canvas size, mode, bit depth and profile are checked after every
-operation. Runtime intentionally supplies no arbitrary action playback,
-flatten-master, whole-body transformation or mask replacement operation.
-
-An imported automatic mask supplies visible subject separation. Check hair,
-lace, contact edges and retained props before adopting it. It cannot recover
-body or clothing hidden behind a box.
+RGB8 and RGB16 share a 0–255 curve scale. Increase x strictly. Channel IDs are `Cmps`, `Rd  `, `Grn ` and `Bl  `. Feather may reach half the shorter ROI edge. The runtime checks canvas, mode, depth and profile after each operation. Use the listed actions only. Check imported masks against visible hair, lace, props and contact edges.
 
 ## Optional native Liquify in 1.0.7
 
-Read this section only when the approved task benefits from native geometry.
-Load `scripts/ps_liquify_runtime.jsx` **before** this runtime. Other operations
-remain available without that optional module. A `probe` is read-only and
-reports the loaded API; it never invokes Liquify and cannot prove that pixels
-will move on this host or photo.
-
-The measured routes are `executeAction("LqFy", ...)` with `faceMesh` controlling
-only `faceWidth`, and inline binary `LqMe` mesh v4. Other face controls, multi-face
-selection, `.msh` file playback through `LqMD`, arbitrary recorded actions and
-other Photoshop versions are not established by these tests. Photoshop may
-return success with no pixel effect. The value `faceWidth: -0.1` is an engine
-parameter, **not** a measured 10% face-width reduction or a beauty preset.
+Load [ps_liquify_runtime.jsx](../scripts/ps_liquify_runtime.jsx) **first**. Skip it for jobs without Liquify. `probe` reports loaded interfaces only. Verified `executeAction("LqFy", ...)` paths use `faceMesh` with `faceWidth` or inline v4 `LqMe`. Other facial controls, multiple-face selection and `LqMD` playback remain unverified. A successful call may leave pixels unchanged.
 
 ```javascript
 function runReviewedGeometry(skillRootPath, jobRootPath, meshFolderPath, documentName, meshPath) {
@@ -141,78 +83,26 @@ function runReviewedGeometry(skillRootPath, jobRootPath, meshFolderPath, documen
 }
 ```
 
-Pass fresh coordinates and a mesh made for the actual current source. This
-example does not choose a shape or create a mesh. For `liquifyFace`, replace the
-operation with `{type: "liquifyFace", name: "Reviewed_Face", faceWidth: amount}`;
-choose `amount` from a justified local trial and verify the actual image.
+Supply fresh coordinates and a mesh for the current image. To test face width, substitute `{type: "liquifyFace", name: "Reviewed_Face", faceWidth: amount}`. Measure the actual output. A value of `-0.1` has no fixed percentage interpretation.
 
-Both operations accept `source: "mergedVisible"` (default) or `"target"`:
+| Source | Input | Output and comparison |
+| --- | --- | --- |
+| `mergedVisible` (default) | Visible root Photoshop Background, Normal, 100% opacity and fill, no masks or effects. Omit `parent` and `target`. Full bounds alone cannot establish opacity. | Topmost root snapshot includes all visible edits. Record dependencies. May set `opacity`, `visible`, `mask` (white, black or roi), `roi: [left,top,right,bottom]` and bounded `feather`. |
+| `target` | Identify an ordinary full-canvas pixel layer, Normal, 100%, no masks, effects or clipping. | Copy above donor, hide donor. Visible 100% replacement only, mask omitted or white. Encode local changes in the mesh. To compare, hide result and restore donor visibility. Explicit `parent` changes the compositing context and needs separate checks. |
 
-- **mergedVisible** snapshots the current visible composition onto a new top
-  level pixel layer above all existing content. It requires a visible document
-  root Photoshop **Background** layer at normal 100% opacity/fill without masks
-  or effects, which supplies a truly opaque base. Full-canvas bounds alone do
-  not prove opaque pixels. `parent` and `target` are refused on this route.
-  Subsequent snapshots bake visible earlier changes; record this dependency
-  rather than treating all geometry layers as independent edits of the source.
-- **target** requires a named or identified normal 100% full-canvas ordinary
-  pixel layer, without masks, effects or clipping. It duplicates at the donor's
-  original stack position, then hides the donor as a reversible replacement.
-  The original group stays in place unless an explicit `parent` is supplied.
-  Only no mask or `mask: "white"`, 100% opacity and visible output are supported;
-  local effects belong in the mesh. This also avoids double compositing alpha.
-  Compare by hiding the result **and restoring donor visibility**; hiding only
-  the replacement is not a valid before view. Moving to a different parent can
-  change group compositing and must pass separate visual/pixel QA.
+Filtering runs over the whole canvas with no selection. ROI masking comes afterward. Measure actual support and protection at final opacity, especially beyond feathered edges.
 
-Merged output may use `opacity`, `visible`, and `mask: "white"/"black"/"roi"`;
-ROI requires `roi: [left,top,right,bottom]` and optional bounded `feather`.
-The filter receives the whole canvas with no active selection; the mask is
-created afterwards. Feather is a selection setting, **not** a guarantee that
-all changed pixels lie inside the rectangle. Inspect the actual support and
-protection regions after the final effective opacity and mask are applied.
+### Mesh validation
 
-Mesh input must be a literal absolute local `.msh` file in the job directory or
-an explicit existing `allowlistedInputDirs` root. Parent traversal, aliases,
-UNC/URI paths, unknown headers, canvas mismatch, malformed row runs, non-finite
-floats, trailers and files above 128 MiB are refused. Geometry in this measured
-v4 path requires current width and height divisible by four. Other geometry
-uses another actually verified method; do not resize the mother file to satisfy
-this format. A sidecar source hash is a caller binding, not automatically
-verified by the JSX parser.
-
-`scripts/build_liquify_mesh.py` uses only Python standard library. Its `--spec`
-JSON contains `width`, `height`, manually reviewed `regions` with `center`,
-`radius`, `sample_offset_pixels`, optional `protected_rois` and `source_sha256`.
-`--output` names a new task `.msh`; a `.json` sidecar is written alongside it.
-Do not write artifacts to the skill or feed pose keypoints directly as control
-regions. The measured grid is four source pixels; displacements are inverse
-sampling offsets, so visible movement has the opposite direction. All four cell
-corner Jacobians are checked after float32 quantization. A positive result is
-a numerical fold check, not anatomy, protection or aesthetic acceptance.
-
-`manifest.nativeLiquify` records parameters/mesh metadata, source dependencies,
-style/mask settings, command timing and outcome. `commandExecuted` and runtime
-`complete` are execution statuses; `pixelEffectUnverified` stays explicit.
-Check actual output for **effect, scope and aesthetic benefit**. First deployment
-or code change also needs zero controls, nonzero effect, saved depth/profile,
-layer preservation and failure/rollback checks. Each photo still needs visual
-review of its affected areas and connected protection regions: as applicable,
-face/neck, chest/waist/hips, joints, fingers, costume and straight props. A local
-repair does not reopen unrelated full-body retouching.
-
-The measured evidence is packaged in [native validation](../assets/evidence/native-liquify-validation.json).
-Its environment and exact script hashes define the tested scope. Missing module,
-unsupported host or a failed applicable test falls back to an existing verified
-PS geometry method; use a generation candidate only when justified by the
-approved problem. Neither native Liquify nor body landmarks fill hidden anatomy.
+- Provide an absolute local `.msh` inside the job directory or an existing `allowlistedInputDirs` root. Limit 128 MiB. Reject traversal, aliases, UNC/URI paths, unknown headers, canvas mismatch, bad row runs, non-finite floats and trailers.
+- The measured v4 path requires both canvas dimensions divisible by four. Keep the master size. Use another verified technique if needed.
+- [build_liquify_mesh.py](../scripts/build_liquify_mesh.py) uses the Python standard library. `--spec` JSON takes `width`, `height`, reviewed `regions` with `center`, `radius` and `sample_offset_pixels`, plus optional `protected_rois` and `source_sha256`. Point `--output` to a new job file. The JSON sidecar hash requires caller verification.
+- Review landmarks manually. The grid spacing is four source pixels. Inverse sampling moves the visible feature opposite the offset. The builder checks the Jacobian at all four cell corners after float32 quantization. Still inspect actual movement, anatomy and edges.
+- Check `manifest.nativeLiquify` for parameters, mesh, dependencies, masks, timing and outcome. `commandExecuted` and `complete` still require pixel checks (`pixelEffectUnverified`). Match [validation evidence](../assets/evidence/native-liquify-validation.json) to host and script hashes. Retest changed deployments on a reversible synthetic document with zero and nonzero controls, depth, profile, layers and rollback. Fall back to a verified route if needed.
 
 ## Final export example
 
-Continue the reviewed working master and export once. Load the same vetted
-runtime as above before calling this function; pass the current working and
-protected original document names. Choose crop coordinates for the actual
-master rather than copying the example unchanged.
+Continue the reviewed master. Supply the working and original names and replace the sample crop.
 
 ```javascript
 function exportPortraitExample(authorizedJobPath, workingName, originalName) {
@@ -232,45 +122,10 @@ return RetouchRuntime.run({
 }
 ```
 
-PSD is layered and requests embedded ICC/alpha channels. PNG is saved through
-native `PNGSaveOptions` from a merged duplicate without converting profile,
-reducing bit depth, rescaling or flattening the source. Crop coordinates are
-integer source pixels; crop PSD remains layered. PNG does not preserve edit
-layers. Preview conversion is separate and must not be used for final delivery.
-The runtime respects current layer visibility. It creates checking groups hidden
-and `checkPreview` restores their prior visibility, but it cannot identify a
-checking group that the caller manually renamed or showed. Before ordinary
-preview or final export, explicitly confirm checking groups are hidden. A
-manually visible gray/contrast checking group would otherwise enter the output.
-Verify the exported PNG bit depth/ICC and crop pixels independently when first
-deploying or changing the runtime; document metadata alone does not prove bytes
-in the saved file are correct.
+Hide all check groups, including manually renamed ones. `checkPreview` restores the previous visibility. PSD keeps layers even after integer-pixel cropping and requests embedded profiles and alpha channels. `PNGSaveOptions` uses a merged duplicate at the existing profile, depth and scale. Use the sRGB8 preview for review only. Reopen exports and verify crop pixels, depth and ICC. Use the [container compressor](native-file-checks.md) separately after verification.
 
 ## Timing, completion and limits
 
-The manifest records source metadata, each operation's start, completion and
-elapsed milliseconds, assets, total elapsed time and terminal `complete` or
-`failed` status. `complete` means execution and cleanup completed; it does not
-mean aesthetic QA passed. On a tool timeout, Photoshop may still be executing:
-inspect this manifest and any output progress before retrying. Existing job
-directories and output files are refused, so a resubmission cannot silently
-overwrite or repeat a completed job. Failed job assets may be partial; only
-deliver after terminal success and appropriate visual verification.
+Read the manifest’s per-operation timings, assets, total elapsed time and terminal state. After a timeout inspect progress before retrying. A failed job may leave partial files. Deliver only after `complete` and visual acceptance.
 
-The runtime does not compress PNG IDAT, remove metadata, install plugins or
-perform external writes beyond the explicit job directory. Lossless compression
-can follow final verification with [the bundled container compressor](native-file-checks.md).
-This reference describes intended behavior; retain real
-Photoshop smoke-test evidence before calling a newly modified version verified.
-
-Historical deployment tests used Photoshop 21.2.9 and runtime 1.0.6.
-The ROI curve, color correction, hidden gray/contrast check, native export,
-exact crop, original-P3 mask import and continuation rollback were exercised.
-Group white/black masks use full-canvas selection plus `revealSelection`;
-black is then filled on the mask channel. Direct `hideAll` mask creation failed
-in the original PS2020 test session and is not used by this runtime. Read the job manifest even if the MCP
-tool says its script executed: a job's terminal status can still be `failed`.
-Historical test artifacts and the author's machine are not included in this
-package. Recheck required operations on a small synthetic document when moving
-to a different environment. Tool-call batching measurements do not establish
-total photo-retouching speed or aesthetic quality.
+Earlier Photoshop 21.2.9 tests of 1.0.6 covered ROI curves, color, hidden check groups, native export, exact crop, P3 mask import and continuation rollback. For white and black group masks the runtime uses full selection and `revealSelection`, then fills black on the mask channel if needed. Direct `hideAll` failed in that session. Recheck changed environments.

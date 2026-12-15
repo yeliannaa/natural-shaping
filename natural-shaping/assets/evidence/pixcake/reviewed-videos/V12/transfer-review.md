@@ -1,9 +1,6 @@
 # V12 05–09 画面反证与 PS 迁移候选
 
-可移植证据说明：本文件内资源相对路径以本文件所在目录为基准。`origin:unbundled/...` 仅保留未随包携带的历史来源标识，不是可访问文件，也不要求加载；历史观察、数值及接受范围保持原记录。
-
-
-2026-10-03。独立直接查看 `sequence-05.jpg` 至 `sequence-09.jpg`，来源为 <https://www.bilibili.com/video/BV1VLLm6aExw/>。首次检查时 `observations-batch2.md/json` 尚未落盘；遵照 root 的后续安排，本记录以亲自查看的五帧和 `sequence-batch2.json` 为依据，不声称已复核该批 notes。未操作 Browser、修改技能或验证器。
+2026-10-03。依据 <https://www.bilibili.com/video/BV1VLLm6aExw/> 的 `sequence-05.jpg` 至 `sequence-09.jpg` 和 `sequence-batch2.json`。独立检查时尚无 `observations-batch2.md/json`。
 
 ## 实际证据支持的范围
 

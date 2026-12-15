@@ -1,25 +1,10 @@
 # 将验收绑定到实际交付文件
 
-用于最终导出、较复杂局部融合，或曾出现画幅／版本错位的任务。沿用任务旁的单一 JSON：可把对象放入既有 runtime/task manifest 的 `delivery` 字段，也可用一个 `delivery.json`。它承接已有三道验收，不新增用户确认步骤。
+复杂合成、扩图回裁或发生错版时，用任务 manifest 的 `delivery` 或单独一份 `delivery.json`。记录相对路径、实际 SHA-256 与宽高。`source` 是锁定母稿，`composite` 是对齐且处理好尺寸和颜色的工作画布，`export` 是实际交付。用过供体才填 `candidate`。
 
-## 记录什么
+路径相对记录文件，可含 `../`。母稿按 `source_origin` 原尺寸放置。裁框和责任矩形都是工作画布上的整数 `[left,top,right,bottom]`，右下不含。交付大小等于裁框大小。先完成缩放和对位，复杂变换另留在 runtime 记录中。
 
-| 字段 | 含义 |
-|---|---|
-| `files.source` | 本轮锁定的稳定母稿，记录实际文件 SHA256 和真实宽高 |
-| `files.composite` | 已对位、已完成尺寸和颜色处理的工作画布合成，区别于原始生成供体 |
-| `files.candidate` | 可选；实际选中的生成供体或候选。不生成的小修省略 |
-| `files.export` | 实际交付文件；视觉验收打开的就是这份文件 |
-| `mapping` | 工作画布尺寸、母稿放置原点、交付裁框及像素核对方式 |
-| `responsibilities` | 允许修改的矩形集合，坐标统一来自工作画布 |
-| `protections` | 像素精确、几何或语义保护；按任务选择，可为空 |
-| `visual_review` | 对实际导出完成的三视图、三道结论与保护项观察，并绑定文件版本 |
-
-路径相对于记录文件解析，使用本地相对路径，可含 `../`。裁框与区域均用整数半开坐标 `[left, top, right, bottom]`；母稿按 `source_origin` 原尺寸放入画布。交付宽高等于裁框宽高，工具不猜测位移或缩放。需要缩放时先完成尺寸处理、生成对齐合成，再记录本次原生裁框；更复杂变换继续留在既有 runtime 记录，不能强填成平移映射。
-
-## 最小记录示意
-
-以下路径、尺寸、区域和 SHA 均为示意，按真实文件填写。生成候选不是必填项。
+## 记录示例
 
 ```json
 {
@@ -51,50 +36,29 @@
 }
 ```
 
-`fit` 是全图观看尺寸；`native` 是原尺寸细节；`context` 联看完整受影响轮廓、两端连接和邻接结构。`goal` 对应目标及审美收益，`structure` 对应身份／妆造／结构，`finish` 对应实际导出的融合与接缝。助手实际看图和用户认可分别记录；这里的 `pass` 是已完成的看图结论，不是脚本代填。
+## 检查顺序
 
-## 检查与记录顺序
+固定文件、责任范围和保护项。先取绑定指纹。
 
-1. 固定母稿、工作画布、选中候选、责任范围和实际导出，填写真实 SHA 与宽高。
-2. 运行只读检查取得本次绑定指纹：
+```text
+python scripts/verify_retouch_delivery.py path/to/task.json --print-binding
+```
 
-   ```text
-   python scripts/verify_retouch_delivery.py path/to/task.json --print-binding
-   ```
+`binding_ready` 表示可登记。打开实际导出，看全图 `fit`、原尺寸 `native`、两端和邻接结构 `context`。将目标收益 `goal`、身份与结构 `structure`、融合与接缝 `finish` 的实见结论填入 `visual_review`，再查绑定。
 
-   输出 `binding_ready` 只说明可记录此次复核；不会写入记录或宣告已看图。
-3. 打开实际导出，完成三视图与三道验收，填写 `visual_review`，再运行：
+```text
+python scripts/verify_retouch_delivery.py path/to/task.json
+```
 
-   ```text
-   python scripts/verify_retouch_delivery.py path/to/task.json
-   ```
+成功为 `mechanical_checks_passed`，失败退出码 1。文件内容、尺寸、映射、责任或保护定义改变后须重看。只变相对路径不失效。脚本只读，`manual_visual` 由看图者填写，用户认可另记。
 
-成功输出 `mechanical_checks_passed`，失败退出码为 1。文件内容、真实尺寸、映射、责任范围或保护定义改变后，旧复核绑定失效；修改后重新看相应视图并更新结论。记录和图一起移动、只改变相对路径时，内容绑定保持有效。
+## 保护项与裁框
 
-## 保护项怎样选择
+- `exact_pixels / outside_responsibilities` 查母稿与交付框重叠区内、责任矩形并集以外的全部像素。空集拒绝，新扩边没有原像素可比。`roi` 另查完全落在重叠区内的 `rect`。
+- 像素精确保护和 `mapping.export_crop_check=exact_png` 只用同坐标、同颜色表示的原生 8-bit PNG。核 IHDR、ICC、方向、透明声明与全部通道，模式须匹配 L、LA、RGB 或 RGBA。后者比较合成稿裁框与导出。
+- JPEG 和高位深用 `binding_only` 绑定文件、尺寸与映射，不能证明裁框像素来源。另查[原生 PNG](../scripts/verify_native_png.ps1)。授权调光或形变可只用 `geometry` 或 `semantic`。填交付可见的工作区矩形，按 ID 在 `protection_results` 写现场观察。
 
-- `exact_pixels / outside_responsibilities`：在母稿与交付裁框的**有效重叠区**内，检查责任矩形并集以外的全部像素。新增扩边无原始像素可比。该范围为空时拒绝把它算作保护通过。
-- `exact_pixels / roi`：再加更严格的矩形 `rect`，例如允许改道具附近但仍严格保留某处细节。ROI 必须完整落在源与交付的重叠区。这些集合是矩形范围，不表示任意形状蒙版。
-- `geometry`、`semantic`：填写工作画布内、实际交付可见的 `rect`，并在 `protection_results` 按 id 写入本次具体观察。脚本校验这份结论的版本绑定，不自动识别人脸、骨骼、服装连接或审美。
-
-整体补光、调色或已授权美型可以只采用几何／语义保护，不必强加整图零差异。精确保护仅用于同坐标、同颜色表示的原生 **8-bit PNG**；支持匹配的 L、LA、RGB、RGBA，核对 ICC、透明声明、原生方向和全部通道。工具读取实际 PNG IHDR 位深；16-bit RGB／RGBA 即使被 Pillow 解码成 RGB／RGBA，也不进入精确像素比较。
-
-高位深交付使用 `binding_only`，保护项选择几何／语义，保留原文件哈希、尺寸与实际看图绑定。需要高位深像素核对时，另用 [原生 PNG 检查器](../scripts/verify_native_png.ps1) 执行对应检查。这里不会把原图降成8-bit后宣称原生像素相同。
-
-`mapping.export_crop_check` 选择：
-
-| 值 | 实际证明 |
-|---|---|
-| `exact_png` | 工作合成裁框与实际导出逐像素相同；要求原生8-bit及匹配的 PNG 颜色表示 |
-| `binding_only` | 文件内容哈希、尺寸和所声明映射已绑定；不声称证明了裁剪像素来源 |
-
-JPEG 用 `binding_only`，不登记 `exact_pixels`。压缩与颜色转换不能用无损差异判作越界修图。
-
-## 验证范围
-
-工具只读本地文件，不调用 Photoshop、模型或网络。它不会替代实际看图，也不会生成用户认可、终稿身份或训练资格。`manual_visual` 是助手或人工看图记录；回归测试中的结论均为 **synthetic**，只证明机械检查行为。
-
-运行合成回归：
+在仓库根目录跑合成测试，只验证脚本行为。
 
 ```text
 python -B -m unittest discover -s tests -p test_retouch_delivery.py -v

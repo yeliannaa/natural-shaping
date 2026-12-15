@@ -1,9 +1,6 @@
 # V06：像素蛋糕人像章节的实际帧观察
 
-可移植证据说明：本文件内资源相对路径以本文件所在目录为基准。`origin:unbundled/...` 仅保留未随包携带的历史来源标识，不是可访问文件，也不要求加载；历史观察、数值及接受范围保持原记录。
-
-
-来源：[BV1RRNkzVESP 原视频](https://www.bilibili.com/video/BV1RRNkzVESP/)。已实际核读 pixcake01–06 六张截图和 pixcake-phase-record.json，只覆盖“步骤2：像素蛋糕中的人像批处理”的离散操作画面，不代表完整观看 29:14 视频。
+[BV1RRNkzVESP 原视频](https://www.bilibili.com/video/BV1RRNkzVESP/)。片长 29:14。仅核对步骤 2 人像批处理的 pixcake01–06 及 pixcake-phase-record.json。
 
 截图核实为 1698×1080 JPEG；记录源解码 1920×1080、常速 1、片长 1754 秒。根代理批后暂停状态为 863.589558 秒，不用它定位任何截图。下表时间来自各帧播放器整数，精确帧时间留空。六帧底部目标文件均可读为 DSC07568.jpg；前五帧预览 67%，最后 60%，没有原图/效果开关对照。
 

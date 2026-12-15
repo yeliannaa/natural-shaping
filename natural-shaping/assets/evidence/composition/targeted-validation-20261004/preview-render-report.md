@@ -1,9 +1,6 @@
 # 原片构图草稿导出与检查
 
-可移植证据说明：本文件内资源相对路径以本文件所在目录为基准。`origin:unbundled/...` 仅保留未随包携带的历史来源标识，不是可访问文件，也不要求加载；历史观察、数值及接受范围保持原记录。
-
-
-2026-10-04。依据 `crop-independent-review.md` 的四个候选框，使用已连接的 Photoshop 2020（21.2.9）制作两个原幅基准和四个裁剪 JPEG。操作仅包括新副本裁剪、缩小、转 sRGB/8bit、JPEG 保存；没有美型、姿态修改、调色、扩边、移除遮挡或重建。原幅基准同样为缩小后的分享预览，不是原文件复制品。
+2026-10-04。按[裁框](crop-independent-review.md)在 Photoshop 2020（21.2.9）副本上输出 2 张原幅缩图和 4 张裁切 JPEG。仅裁切、缩图和转 sRGB/8bit。
 
 ## 输出与最终裁剪坐标
 
@@ -41,8 +38,10 @@
 
 ## 执行记录与限制
 
-第一次批量调用在前置会话快照失败：PS2020 读取非最前文档历史状态要求临时激活该文档。已改为快照时逐文档激活并恢复，未开始照片导出。第二次完成知更鸟原幅后，关闭临时文档会使其对象失效，随后比较失效对象导致清理失败；最终清理仍恢复原会话。已调整为先从所有权列表移除引用、再关闭，最后一次只生成其余五张，没有覆盖第一张。
+首次会话快照失败，改为逐文档激活再恢复。第二次导出首张后对象因关闭失效，清理报错，原会话恢复。改成先移除引用再关闭，仅补余下 5 张。
 
 初次保存了 `origin:unbundled/codex-history/2026-10-02/new-chat/work/cos-composition-research-20261004/targeted-validation-20261004/ps-preview-export-result.json`（一张有效导出，终态 failed），其余五张在 `origin:unbundled/codex-history/2026-10-02/new-chat/work/cos-composition-research-20261004/targeted-validation-20261004/ps-preview-export-result-remaining.json`（终态 complete）。后续生成终态 complete 不将前次失败记录改写为成功。两轮原生执行记录分别约 2.44 秒、3.83 秒；这些不是整次研究、方案判断或修图的总耗时。原图保护和会话检查汇总见 `origin:unbundled/codex-history/2026-10-02/new-chat/work/cos-composition-research-20261004/targeted-validation-20261004/preview-preservation-audit.json`，预览尺寸/ICC/hash 见 `origin:unbundled/codex-history/2026-10-02/new-chat/work/cos-composition-research-20261004/targeted-validation-20261004/preview-file-checks.json`。
 
-本轮不操作浏览器、网络、skill 安装目录、桌面最终母稿，也不宣称用户已认可裁剪方案。
+尚未记录用户接受裁幅。
+
+`origin:unbundled` 仅标记未随包提供的历史来源。
