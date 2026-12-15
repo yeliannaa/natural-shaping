@@ -1,79 +1,39 @@
-# 高P精修：瑶的全局光线、脸妆与景深设计
+# 瑶 · 竖幅看光，横幅看景深
 
-两张暗场Cos照的完整设计：竖幅侧重脸颈与完整造型，横幅保留前伸手的近大远小和失焦。高P力度由本图目标决定，人物美型、衣装、光色与背景一起判断。
+[切换原片和成片](https://yeliannaa.github.io/natural-shaping/highp.html) · [处理参数](../natural-shaping/references/highp-controls.md) · [展示素材清单](assets/highp-showcase.json)
 
-[交互案例页：可点击放大](https://yeliannaa.github.io/natural-shaping/highp.html) · [高P详细调参](../natural-shaping/references/highp-controls.md) · [高P工作流](../natural-shaping/references/highp-retouch.md)
+本组用内置 Image 设计整图与脸部，Photoshop 对齐并合成。标注图为修后复盘。
 
-按构图、脸妆、光色材质与手部连接的顺序阅读：整图看整体关系，局部看具体细节。
+## 竖幅 · 暗场里分开三种亮面
 
-## 竖幅：通透感来自整张画面的关系
+脸颈和双臂原本在暗处。提亮人物时压住上方亮窗，让白发看得见卷曲、白裙留褶皱、胸前珠光仍有紫蓝色。
 
-![瑶竖幅高P标注复盘：构图、全脸美型、妆面、全局光线与衣装道具保护](assets/yao-highp-portrait-analysis-map.png)
+[![瑶竖幅前后对照](assets/yao-highp-portrait-whole-compare.jpg)](https://yeliannaa.github.io/natural-shaping/highp.html#portrait)
 
-编号对应复盘卡片；蓝线看构图，暖线看脸型与面轴，青色与紫色区域分别检查受光和结构。
+原图 1440 × 2160，成片 1569 × 2160。网页裁去底部账号区，各取高 2020 像素后等比缩小。
 
-![瑶竖幅高P整图对照，左原片展示，右高P成片](assets/yao-highp-portrait-whole-compare.jpg)
+[编号复盘图](assets/yao-highp-portrait-analysis-map.png) · [脸部对照](assets/yao-highp-portrait-face-compare.jpg) · [珠光、绒球与皮肤](assets/yao-highp-portrait-costume-light-compare.jpg)
 
-源图1440×2160，成片1569×2160。公开整图分别取1440×2020与1569×2020，裁去底部账号区后等比生成预览；前后独立取景。
+保留眼下红棕妆、下睫毛和蓝色美瞳。鼻侧与下颌要留出阴影，脸才不会像贴在颈部上。珠光有锐利亮点，绒球边缘散开，手臂从亮到暗缓慢过渡。放大看腕饰与透明环有没有融进衣料。
 
-原片亮窗和白发较亮，脸、手臂、衣料落在暗部。成片让脸颈、肩臂、衣料与裙面形成连续光线，背景保留冷色空间和散景。放大看鼻侧、下颌与臂弯的体积，以及白发的卷曲和白裙的褶皱。
+<!-- example-status:yao135 -->瑶135竖幅高P v8；已认可终稿<!-- /example-status -->
 
-### 脸颈、妆面与表情联动
+## 横幅 · 近处的手可以是虚的
 
-![瑶竖幅脸颈与妆面对照](assets/yao-highp-portrait-face-compare.jpg)
+前伸手更大、更虚，产生了伸向镜头的距离感。提清脸和握杖手，保持前景柔焦，背景灯点继续退后。
 
-成片重新协调脸部轮廓与五官比例，蓝色美瞳、眼线、下睫毛和有光泽的唇妆仍清楚。普通皮肤的暗红得到整理，眼下红棕妆色与有色唇妆共同保留层次。
+[![瑶横幅前后对照](assets/yao-highp-wide-whole-compare.jpg)](https://yeliannaa.github.io/natural-shaping/highp.html#wide)
 
-双眼、上颊、唇缝与嘴角共同形成神情，颊颌到颈部保持连续。放大时联看双眼状态、鼻唇沟、下巴与颈肩。
+原图 1440 × 960，成片 2160 × 1440。前后均为 3∶2，按各自取景展示。
 
-### 衣装、手臂与光线
+[编号复盘图](assets/yao-highp-wide-analysis-map.png) · [脸部对照](assets/yao-highp-wide-face-compare.jpg) · [前伸手和握杖手](assets/yao-highp-wide-hands-props-compare.jpg)
 
-![瑶竖幅衣装材质及手臂光线对照](assets/yao-highp-portrait-costume-light-compare.jpg)
+眼周脱离暗部后，联看双眼方向、唇缝与上颊。假发和颈饰夹住脸部，调整下颌时要保留侧转角度。前伸手看掌腕和手指方向，握杖手看指节与杖杆。透明环与吊链要能逐段跟到连接处。
 
-紫蓝珠光、白绒球、半透明饰件与皮肤各有不同的反光和边缘。适屏看身体到裙面的连续光线，放大看布料纹理、腕饰、握杖手、透明环与吊链的连接。
+<!-- example-status:yao140 -->瑶140横幅高P v3；已认可终稿<!-- /example-status -->
 
-## 横幅：保留前景手的景深
+## 法杖为什么先扩后裁
 
-![瑶横幅高P标注复盘：前景手景深、脸妆联动、发衣与全局光线及握持连接](assets/yao-highp-wide-analysis-map.png)
+杖头贴近画边。在 2016 × 2432 的工作画布上先补全外轮廓，等比对齐后只合入道具，再裁回 1569 × 2160。检查环、吊链、杖杆和握点。
 
-编号与辅助线对应构图、脸颈、光色和握持关系；黄色虚线标出前景手的柔焦范围。
-
-![瑶横幅高P整图对照](assets/yao-highp-wide-whole-compare.jpg)
-
-源图1440×960，成片2160×1440，均为3:2横幅；前后独立取景、等比显示。前伸手近大远小且失焦，脸、握杖手和衣装承担主要信息。成片提高主体可见度，保留前伸动作和背景退后的层次。
-
-### 脸、假发与颈部一起看
-
-![瑶横幅脸部与颈部对照](assets/yao-highp-wide-face-compare.jpg)
-
-红棕眼妆、下睫毛、唇缘与鼻部体积共同构成人物观感。脸部提亮后，假发边缘、颊颌、颈部肤色与颈饰也保持连续。联看同组照片的妆造、头向与颈肩。
-
-### 前伸手、握杖手与半透明饰件
-
-![瑶横幅双手、法杖与衣装对照](assets/yao-highp-wide-hands-props-compare.jpg)
-
-前景手保持柔焦，握杖手仍要能解释受力、指节与掌腕连接。透明环、杖杆、吊链与衣料反射分别检查；局部好看后回到全图，确认前景手没有因过亮或错误锐化而抢走脸的视觉中心。
-
-## 尺寸链与操作要点
-
-本组使用内置Image完成整体与脸部设计，Photoshop负责融合和收尾。
-
-| 环节 | 本组实测 | 操作要点 |
-|---|---|---|
-| 初次竖幅整图设计 | 已整理目标1569×2160 → Image1069×1472 → PS按高2160等比放大 → 1569×2160 | Preserve Details 2.0／deepUpscale，降噪0；读取返回尺寸后等比放大 |
-| 初次横幅整图设计 | 已整理目标1536×1024 → Image1536×1024 → PS按宽2160等比放大 → 2160×1440 | 同一PS方法、降噪0；使用已整理工作画面作为输入 |
-| 脸部局部 | 准备1024上下文图和640聚焦裁片；实际Image1254×1254 → PS Bicubic缩到640×640，按原裁剪位置贴回 | 按剩余问题选择输入上下文，返回图检查完整头脸，再用蒙版控制合入范围 |
-| 局部蒙版 | 本组640局部使用Gaussian半径8px柔化 | 按本组蒙版尺度柔化；更换尺寸或边缘材质时，重新绘制蒙版并调整半径 |
-| 135法杖局部收尾 | 2016×2432工作画布 → Image1142×1378 → PS等比对齐 → 裁回1569×2160 | 先生成完整道具结构，再按认可母稿取景合入法杖局部；人物、衣装与背景保持稳定 |
-
-贴回后，在原尺寸检查脸颈、发缘和蒙版过渡。设计目标、提示词与参数试调顺序见[高P详细调参说明](../natural-shaping/references/highp-controls.md)。
-
-## 验收重点
-
-1. 全局光线、脸妆、衣装和背景是否一起改善；白净、粉润与妆色按本图取舍。
-2. 整张头脸和同组照片联看，确认眼睛、表情、脸颈、手腕、握点、饰件与透视。
-3. 重开实际导出图，先核对认可母稿的实际画幅，再在适屏与100%局部复核融合边界、透明材质和衣料纹理；核对责任区外的人物、衣装与背景，分别检查清晰区域与前景柔焦。
-
-<!-- example-status:yao135 -->瑶135竖幅高P v8；已认可终稿<!-- /example-status -->；<!-- example-status:yao140 -->瑶140横幅高P v3；已认可终稿<!-- /example-status -->。包内可查看[竖幅原尺寸JPG展示副本](../natural-shaping/assets/examples/yao-highp-portrait-final.jpg)与[横幅原尺寸JPG展示副本](../natural-shaping/assets/examples/yao-highp-wide-final.jpg)。
-
-[案例首页](https://yeliannaa.github.io/natural-shaping/) · [宫本樱结构精修](sakura.md) · [蕾姆腕袖与光线](rem.md) · [公开素材说明](assets/highp-showcase.json)
+[整图和局部的实测尺寸](https://yeliannaa.github.io/natural-shaping/highp.html#controls) · [原尺寸成片](../natural-shaping/assets/examples/README.md)

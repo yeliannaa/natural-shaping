@@ -3,41 +3,95 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="在 Windows 体验自然美型的一键试修，查看真人 Cos 和手办的按钮式修前修后对照。">
-  <title>PhotoCraft 0.13.0 使用指南 · 自然美型</title>
+  <title>Windows 便捷包 0.13.0 · 自然美型</title>
+  <meta name="description" content="下载、安装、升级、回退和一键试修。按实机界面准备整图高 P，查看真人与手办对照。">
   <link rel="canonical" href="https://yeliannaa.github.io/natural-shaping/photocraft.html">
+  <meta property="og:title" content="Windows 便捷包 0.13.0 · 自然美型">
+  <meta property="og:description" content="下载、安装、升级、回退和一键试修。按实机界面准备整图高 P，查看真人与手办对照。">
+  <meta property="og:url" content="https://yeliannaa.github.io/natural-shaping/photocraft.html">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://yeliannaa.github.io/natural-shaping/demos/photocraft/menu.png">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
 </head>
-<body>
-  <a class="skip-link" href="#main">跳到正文</a>
-  <header class="nav"><div class="container nav-inner">
-    <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">N</span><span class="brand-name">自然美型</span></a>
-    <nav class="nav-links" aria-label="主导航"><a href="https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.13.0-pc0.23.1">下载 Windows 便捷包</a></nav>
-  </div></header>
-  <main id="main" class="container">
-    <section class="section" aria-labelledby="start"><h1 id="start">PhotoCraft 自然美型 0.13.0</h1>
-      <p class="lead">先试一键调光，或按已确认的草图准备整图高 P。核对修前修后差异，再另存成片。</p>
-      <p>升级前退出旧版，备份 <code>natural-shaping-user-data</code> 或自定义数据目录。新版和旧版请分目录解压，可复用已下载的官方 ZIP。<a href="https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.12.0-pc0.23.1">回退到 0.12.0</a></p>
-      <ol>
-        <li>下载 <a href="https://github.com/storytold/photocraft/releases/download/v0.23.1/photocraft-0.23.1-windows-x64-portable.zip">PhotoCraft v0.23.1 官方 Windows x64 ZIP</a>，并解压<a href="https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.13.0-pc0.23.1">自然美型 0.13.0 便捷包</a>。</li>
-        <li>双击便捷包里的 <code>开始试修.cmd</code>，选中官方 ZIP。校验成功后会打开 PhotoCraft。</li>
-        <li>登录 Codex。在「自然美型 → 快速修图 → 一键试修」选择 JPEG 或 PNG，点「生成预览」。提示词可留空。满意后另存 PNG。</li>
-      </ol>
-      <p>首张照片建议使用 2400 万像素以内、96 MB 以内的 JPEG。当前为桌面公开预览，便捷包内主程序与核心未签名。</p>
-      <h2>按草图做整图高 P</h2>
-      <ol>
-        <li>打开「自然美型 → 快速修图」，选「整图高 P」。载入原片、草图和<a href="https://github.com/yeliannaa/natural-shaping/blob/33721a0a9e63a0ae945c95cdc08a0ca3c0a8c03d/photocraft/skills/photocraft-natural-shaping/references/workflows.md#整图高-p-与局部复核">已确认方案 JSON</a>，点「准备整图高 P」。</li>
-        <li>将裁好的干净图和复制的提示词交给已授权的 Image。准备步骤只在本机裁图。生成完成后选回整图候选，可附灰度蒙版。</li>
-        <li>点「按保护区回贴并检查差异」。看整图构图，再核对五官、手部、发丝与保护区边缘。确认后点「另存成片」。</li>
-      </ol>
-      <p>一键试修会把缩略图交给 Codex 分析，需要 Image 局部处理时还会发送相应裁片。请先确认素材的处理权限。</p>
-      <figure><a href="demos/photocraft/menu.png"><img src="demos/photocraft/menu.png" loading="lazy" alt="PhotoCraft 自然美型工作台和一键试修入口"></a><figcaption>旧版一键试修界面示例，0.13.0 从「快速修图」进入</figcaption></figure>
-    </section>
-    <section class="section" aria-labelledby="demos"><h2 id="demos">按钮式前后对照</h2>
-      <p>打开全图或局部，点「对照看图」即可切换。</p>
-      <h3>真人 Cos</h3><p>保留原构图与妆发，柔和提亮脸颈和衣服暗部。<a href="demos/photocraft/cos-full.html">全图对照</a> · <a href="demos/photocraft/cos-detail.html">脸颈局部</a></p>
-      <h3>手办</h3><p>保留造型与画幅，调整色温、暗部和聚光层次。<a href="demos/photocraft/figurine-full.html">全图对照</a> · <a href="demos/photocraft/figurine-detail.html">局部对照</a></p>
-    </section>
-  </main>
+<body class="photocraft">
+<a class="skip" href="#main">跳到正文</a>
+<header class="mast">
+  <div class="wrap mast-in">
+    <a class="brand" href="index.html"><img src="mark.svg" width="31" height="31" alt="">自然美型</a>
+    <nav aria-label="主导航">
+        <a href="index.html#cases">作品</a>
+        <a href="principles.html">技术原理</a>
+        <a href="first-photo.html">使用 Skill</a>
+        <a aria-current="page" href="photocraft.html">Windows 版</a>
+    </nav>
+    <a class="repo" href="https://github.com/yeliannaa/natural-shaping">GitHub <span aria-hidden="true">↗</span></a>
+  </div>
+</header>
+<main id="main" class="wrap">
+<header class="intro pc-intro" id="start">
+  <p class="eyebrow">Windows x64 · 0.13.0 公开预览</p>
+  <h1>PhotoCraft 自然美型工作台</h1>
+  <p class="lead">一张照片试光色，或按已确认的草图做整图高 P。首次安装需要下面两个 ZIP。</p>
+  <div class="actions"><a class="action primary" href="https://github.com/yeliannaa/natural-shaping/releases/download/desktop-v0.13.0-pc0.23.1/natural-shaping-photocraft-0.13.0-pc0.23.1-win-x64.zip">下载自然美型 0.13.0 <span aria-hidden="true">↗</span></a><a class="action" href="https://github.com/storytold/photocraft/releases/download/v0.23.1/photocraft-0.23.1-windows-x64-portable.zip">下载官方 PhotoCraft 0.23.1 <span aria-hidden="true">↗</span></a></div>
+  <p class="note">补丁版主程序与核心未签名。<a href="https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.13.0-pc0.23.1">发行说明与 SHA-256 校验</a> · <a href="#demos">先看试修对照</a></p>
+</header>
+<section class="get-pc" id="install">
+  <h2>首次启动</h2>
+  <ol>
+    <li>核对校验值，解压自然美型 ZIP。官方 ZIP 保持原样。</li>
+    <li>双击 <code>开始试修.cmd</code>，选择官方 ZIP，校验后自动打开工作台。</li>
+    <li>进入「自然美型 → 快速修图」，选择下列一种方式。</li>
+  </ol>
+  <details><summary>从 0.12.0 升级或回退</summary>
+    <p>退出旧版，备份 <code>natural-shaping-user-data</code> 或自定义数据目录。新版单独解压到旧版旁，可复用原来的官方 0.23.1 ZIP。需要回退时先退出新版，再启动<a href="https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.12.0-pc0.23.1">旧版</a>。两版不要同时写同一工程。</p>
+  </details>
+</section>
+<div class="pc-modes">
+  <section id="quick">
+    <h2>一键试修</h2>
+    <p>先在电脑上登录 Codex。选 JPEG 或 PNG，最多 2400 万像素、96 MB。可填一句要求，再点「生成预览」。</p>
+    <figure class="board "><a class="view " href="demos/photocraft/menu.png" data-zoom aria-label="放大查看0.13.0 一键试修的照片与提示输入框"><img src="demos/photocraft/menu.png" alt="0.13.0 一键试修的照片与提示输入框" width="1800" height="1125" decoding="async"></a><figcaption>快速修图 → 一键试修 <span aria-hidden="true">放大 ↗</span></figcaption></figure>
+    <p>Codex 分析缩略图，工作台在本机渲染光色。需要局部修复时，Image 会收到相应裁片。确认有权发送后再操作，满意后另存 PNG。</p>
+  </section>
+  <section id="highp">
+    <h2>整图高 P</h2>
+    <p>载入原片、草图和<a href="https://github.com/yeliannaa/natural-shaping/blob/main/photocraft/skills/photocraft-natural-shaping/references/workflows.md#整图高-p-与局部复核">已确认方案 JSON</a>，点「准备整图高 P」。这一步只在本机裁图。</p>
+    <figure class="board "><a class="view " href="demos/photocraft/highp.png" data-zoom aria-label="放大查看0.13.0 整图高 P 的三个输入框"><img src="demos/photocraft/highp.png" alt="0.13.0 整图高 P 的三个输入框" width="1800" height="1125" decoding="async"></a><figcaption>快速修图 → 整图高 P <span aria-hidden="true">放大 ↗</span></figcaption></figure>
+    <p>把裁片和复制的提示词交给获授权的 Image。选回整图候选，可附灰度蒙版，点「按保护区回贴并检查差异」。复核后「另存成片」。</p>
+  </section>
+</div>
+<section class="block" id="demos">
+  <h2>试修前后对照</h2>
+  <div class="samples">
+    <article><div class="pair tall" data-pair>
+  <div class="shots">
+    <a class="view " href="demos/photocraft/cos-full-before.png" data-zoom aria-label="放大查看真人试修 · 修前"><img src="demos/photocraft/cos-full-before.png" srcset="assets/previews/cos-full-before.webp" alt="真人试修 · 修前" width="625" height="900" loading="lazy" decoding="async"><span class="tag">修前</span></a>
+    <a class="view " href="demos/photocraft/cos-full-after.png" data-zoom aria-label="放大查看真人试修 · 修后"><img src="demos/photocraft/cos-full-after.png" srcset="assets/previews/cos-full-after.webp" alt="真人试修 · 修后" width="625" height="900" loading="lazy" decoding="async"><span class="tag">修后</span></a>
+  </div>
+</div>
+      <h3>真人 · 脸颈与衣料暗部</h3><p><a href="demos/photocraft/cos-full.html">切换整图</a> · <a href="demos/photocraft/cos-detail.html">放大局部</a></p>
+      <p class="note">Oliver Ayala，<a href="https://commons.wikimedia.org/wiki/File:Anime_Expo_2016_-_Tatsumaki_Cosplayer.jpg">Anime Expo 2016 – Tatsumaki Cosplayer</a>，<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>。已调光色。</p>
+    </article>
+    <article><div class="pair landscape" data-pair>
+  <div class="shots">
+    <a class="view " href="demos/photocraft/figurine-full-before.png" data-zoom aria-label="放大查看手办试修 · 修前"><img src="demos/photocraft/figurine-full-before.png" srcset="assets/previews/figurine-full-before.webp" alt="手办试修 · 修前" width="1350" height="900" loading="lazy" decoding="async"><span class="tag">修前</span></a>
+    <a class="view " href="demos/photocraft/figurine-full-after.png" data-zoom aria-label="放大查看手办试修 · 修后"><img src="demos/photocraft/figurine-full-after.png" srcset="assets/previews/figurine-full-after.webp" alt="手办试修 · 修后" width="1350" height="900" loading="lazy" decoding="async"><span class="tag">修后</span></a>
+  </div>
+</div>
+      <h3>手办 · 色温与明暗层次</h3><p><a href="demos/photocraft/figurine-full.html">切换整图</a> · <a href="demos/photocraft/figurine-detail.html">放大局部</a></p>
+      <p class="note">PattayaPatrol，<a href="https://commons.wikimedia.org/wiki/File:DFC_6089_A_cozy_display_of_colorful_anime_figures_and_a_beckoning_maneki-neko_lit_warmly_against_a_dim_background.jpg">DFC 6089</a>。原片和调光调色后的衍生图均按 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 提供。</p>
+    </article>
+  </div>
+</section>
+<aside class="next"><div><h2>更多技术细节</h2><p>看看硬保护怎样让选区外的像素保持原样。</p></div><a class="action primary" href="principles.html#mask">试试蒙版 <span aria-hidden="true">→</span></a></aside>
+</main>
+<footer class="wrap footer">
+  <a href="index.html#cases">全部作品</a>
+  <a href="first-photo.html">在 Codex 中使用</a>
+  <a href="photocraft.html">Windows 下载</a>
+  <a href="https://github.com/yeliannaa/natural-shaping">GitHub <span aria-hidden="true">↗</span></a>
+</footer>
 </body>
 </html>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 864 364" width="864" height="364" role="img" aria-labelledby="title description" lang="zh-CN">
+  <title id="title">保护区内，改动从 4,400 像素降到 0</title>
+  <desc id="description">演示一张 120 × 100 测试图的回贴。候选改变全图。白色蒙版采用左侧 80 列，保留左上 20 × 20 方块，向内羽化 3 像素。回贴后深蓝处仍是底图。</desc>
+  <defs>
+    <path id="one" d="M20 0H80V100H0V20H20Z"/>
+    <path id="two" d="M21 0H79V100H0V21H20V20H21Z"/>
+    <path id="three" d="M22 0H78V100H0V22H20V21H21V20H22Z"/>
+    <path id="full" d="M23 0H77V100H0V23H20V22H21V21H22V20H23Z"/>
+    <path id="arrow" d="M0 0H28M19-9L28 0L19 9" fill="none" stroke="#b53623" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </defs>
+  <rect width="864" height="364" fill="#f6f4ef" rx="14"/>
+  <g font-family="system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif" fill="#232421" text-anchor="middle">
+    <g font-size="23" font-weight="650">
+      <text x="152" y="43">整图候选</text>
+      <text x="432" y="43">回贴蒙版</text>
+      <text x="712" y="43">局部合成</text>
+    </g>
+    <g shape-rendering="crispEdges">
+      <rect x="32" y="64" width="240" height="200" fill="#464650"/>
+      <g transform="translate(312 64) scale(2)">
+        <rect width="120" height="100" fill="#000"/>
+        <use href="#one" fill="#2a2a2a"/>
+        <use href="#two" fill="#808080"/>
+        <use href="#three" fill="#d4d4d4"/>
+        <use href="#full" fill="#fff"/>
+      </g>
+      <g transform="translate(592 64) scale(2)">
+        <rect width="120" height="100" fill="#14283c"/>
+        <use href="#one" fill="#1c2d3f"/>
+        <use href="#two" fill="#2d3746"/>
+        <use href="#three" fill="#3e414d"/>
+        <use href="#full" fill="#464650"/>
+      </g>
+    </g>
+    <use href="#arrow" x="278" y="164"/>
+    <use href="#arrow" x="558" y="164"/>
+    <g font-size="20" fill="#454944">
+      <text x="152" y="296">全图像素都变了</text>
+      <text x="432" y="296">白用候选，黑留原片</text>
+      <text x="712" y="296">深蓝处保留原色</text>
+    </g>
+    <g font-size="23" font-weight="650">
+      <text x="152" y="336" fill="#ac311d">区外改动 4,400</text>
+      <text x="432" y="336">向内羽化 3 px</text>
+      <text x="712" y="336" fill="#20665a">区外改动 0</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>从整图设计到局部回贴 · 自然美型</title>
+  <meta name="description" content="用迷迭香的红牌看 Image 与 PhotoCraft 的分工，动手调整蒙版，理解硬保护、羽化和导出检查。">
+  <link rel="canonical" href="https://yeliannaa.github.io/natural-shaping/principles.html">
+  <meta property="og:title" content="从整图设计到局部回贴 · 自然美型">
+  <meta property="og:description" content="用迷迭香的红牌看 Image 与 PhotoCraft 的分工，动手调整蒙版，理解硬保护、羽化和导出检查。">
+  <meta property="og:url" content="https://yeliannaa.github.io/natural-shaping/principles.html">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://yeliannaa.github.io/natural-shaping/assets/arknights/rosmontis-review.jpg">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+  <script src="mask.js" defer></script>
+</head>
+<body class="principles">
+<a class="skip" href="#main">跳到正文</a>
+<header class="mast">
+  <div class="wrap mast-in">
+    <a class="brand" href="index.html"><img src="mark.svg" width="31" height="31" alt="">自然美型</a>
+    <nav aria-label="主导航">
+        <a href="index.html#cases">作品</a>
+        <a aria-current="page" href="principles.html">技术原理</a>
+        <a href="first-photo.html">使用 Skill</a>
+        <a href="photocraft.html">Windows 版</a>
+    </nav>
+    <a class="repo" href="https://github.com/yeliannaa/natural-shaping">GitHub <span aria-hidden="true">↗</span></a>
+  </div>
+</header>
+<main id="main" class="wrap">
+<header class="intro">
+  <p class="eyebrow">PhotoCraft  /  工作方式</p>
+  <h1>哪些像素可以改？</h1>
+  <p class="lead">用迷迭香的红牌看分工。先让整张照片的光线协调，再只改一处颜色。<a href="#mask">动手调蒙版 ↓</a></p>
+
+</header>
+<section class="feature" aria-labelledby="process">
+  <div class="pair landscape" data-pair>
+  <div class="shots">
+    <a class="view " href="assets/arknights/rosmontis-before.png" data-zoom aria-label="放大查看迷迭香 · 同裁幅修前"><img src="assets/arknights/rosmontis-before.png" srcset="assets/previews/rosmontis-before.webp" alt="迷迭香 · 同裁幅修前" width="1440" height="1080" fetchpriority="high"><span class="tag">同裁幅修前</span></a>
+    <a class="view " href="assets/arknights/rosmontis-after.png" data-zoom aria-label="放大查看迷迭香 · 成片"><img src="assets/arknights/rosmontis-after.png" srcset="assets/previews/rosmontis-after.webp" alt="迷迭香 · 成片" width="1448" height="1086" fetchpriority="high"><span class="tag">成片</span></a>
+  </div>
+  <div class="pair-controls" role="group" aria-label="迷迭香的查看方式" hidden>
+    <button type="button" aria-pressed="true" data-view="both">并排</button>
+    <button type="button" aria-pressed="false" data-view="before">同裁幅修前</button>
+    <button type="button" aria-pressed="false" data-view="after">成片</button>
+  </div>
+</div>
+  <div>
+    <h2 id="process">从构图到局部</h2>
+    <dl class="route">
+      <dt>01　Skill 定取景</dt>
+      <dd>用原片做<a href="assets/arknights/rosmontis-plan.jpg" data-zoom>草图</a>。获选的 4∶3 裁幅保留冠尖和裙边，左收 158、右收 22 像素。</dd>
+      <dt>02　Image 生成整图</dt>
+      <dd>按确认的取景送入干净底图。首版 K3A 分开了银发、白椅和裙纱，手牌的红色仍比脸抢眼。</dd>
+      <dt>03　PhotoCraft 局部调色</dt>
+      <dd>限定牌面与手柄附近的红色，降低饱和度。K3A 到 K3Q 改动了 15,295 个像素。抽查头部、白色图案和手指，取样值未变。</dd>
+    </dl>
+    <a class="more" data-zoom href="assets/arknights/rosmontis-review.jpg">看局部调色前后 ↗</a>
+  </div>
+</section>
+<p class="note">发布页署名 瑪萨卡卡卡 · <a href="arknights.html#rosmontis">原图尺寸、授权与拍摄建议</a></p>
+<section id="mask" class="block" aria-labelledby="experiment">
+  <p class="eyebrow">交互演示 · 高 P 回贴</p>
+  <h2 id="experiment">提示词提要求，蒙版定范围</h2>
+  <p class="lead">下面用一块 120 × 100 的测试色板演示。候选改了整张图，但只想采用左侧，并保留左上角。</p>
+  <figure class="lab-fallback">
+    <img src="assets/mask-example.svg" width="864" height="364" alt="120×100 测试图。左侧 80 列扣除左上 20×20 的保护区，向内羽化 3 像素，区外变化从 4,400 降至 0。">
+  </figure>
+  <div class="lab" data-lab hidden>
+    <figure>
+      <div class="pair-controls" role="group" aria-label="查看本次回贴">
+        <button type="button" data-layer="mask" aria-pressed="true">蒙版</button>
+        <button type="button" data-layer="result" aria-pressed="false">合成结果</button>
+      </div>
+      <div class="canvas-frame"><canvas width="120" height="100" role="img" aria-label="当前蒙版。亮处采用候选，暗处保留底图"></canvas></div>
+      <figcaption class="lab-key"><span>保留底图</span><span>过渡</span><span>采用候选</span></figcaption>
+    </figure>
+    <div class="settings">
+      <label for="width">左侧选区宽度 <output for="width"></output></label>
+      <input id="width" type="range" min="30" max="110" step="1" value="80">
+      <label for="feather">向内羽化 <output for="feather"></output></label>
+      <input id="feather" type="range" min="0" max="20" step="1" value="3">
+      <label class="check"><input id="lock" type="checkbox" checked>保护左上角的 20 × 20 像素</label>
+      <div class="reading" role="status">
+        <p>允许修改区外，改变的像素数</p>
+        <strong><span data-raw></span> → <span data-final></span></strong>
+        <p data-zone></p>
+      </div>
+      <button class="copy" type="button" data-reset>恢复示例</button>
+    </div>
+  </div>
+  <details>
+    <summary>这些数字怎么算？</summary>
+    <p>默认选区为 80 × 100，扣除硬保护的 400 个像素，剩 7,600 个。候选让区外 4,400 个像素也变了。硬保护强制蒙版权重归零，输出逐像素与底图比较，区外变化应为 0。</p>
+    <p>羽化只把过渡带铺在选区里面。由边界向内，候选权重从接近 0 增到 1。每个颜色通道按「底图 × (1 − 权重) ＋ 候选 × 权重」混合。测试底图 RGB 为 (20, 40, 60)，候选为 (70, 70, 80)。切换「蒙版」看权重，切换「合成结果」看输出颜色。</p>
+    <p><a href="https://github.com/yeliannaa/natural-shaping/blob/main/photocraft/tests/test_highp.py">测试数据</a> · <a href="https://github.com/yeliannaa/natural-shaping/blob/main/photocraft/natural_shaping/highp.py">保护与回读校验</a> · <a href="https://github.com/yeliannaa/natural-shaping/blob/main/photocraft/natural_shaping/images.py">内向羽化</a></p>
+  </details>
+</section>
+<section class="block" id="checks">
+  <h2>区外没变，为什么还要看图？</h2>
+  <div class="proof-row">
+    <div><div class="pair landscape" data-pair>
+  <div class="shots">
+    <a class="view " href="assets/yao-highp-wide-hands-props-before.jpg" data-zoom aria-label="放大查看瑶的两只手 · 修前"><img src="assets/yao-highp-wide-hands-props-before.jpg" alt="瑶的两只手 · 修前" width="1040" height="540" loading="lazy" decoding="async"><span class="tag">修前</span></a>
+    <a class="view " href="assets/yao-highp-wide-hands-props-after.jpg" data-zoom aria-label="放大查看瑶的两只手 · 修后"><img src="assets/yao-highp-wide-hands-props-after.jpg" alt="瑶的两只手 · 修后" width="1040" height="540" loading="lazy" decoding="async"><span class="tag">修后</span></a>
+  </div>
+</div></div>
+    <div><h3>同样是手，清晰度不同</h3><p>瑶的握杖手要看清指节和杖杆，前伸手应随景深变虚。检查蒙版边缘能发现接缝，却判断不了哪只手该清楚。</p>
+    <p><a href="highp.html#wide">看整幅与手部</a> · <a href="https://github.com/yeliannaa/natural-shaping/blob/main/photocraft/docs/adaptive-patch.md">局部对齐与色调匹配</a></p></div>
+  </div>
+  <p class="note">导出前复看整图和原尺寸局部。工作台会核对所选预览的文件摘要，避免误存另一版。</p>
+</section>
+<aside class="next"><div><h2>换成你的照片</h2><p>先给出一个想改善的地方和一个想保留的细节。</p></div><a class="action primary" href="first-photo.html">看第一张怎么修 <span aria-hidden="true">→</span></a></aside>
+</main>
+<footer class="wrap footer">
+  <a href="index.html#cases">全部作品</a>
+  <a href="first-photo.html">在 Codex 中使用</a>
+  <a href="photocraft.html">Windows 下载</a>
+  <a href="https://github.com/yeliannaa/natural-shaping">GitHub <span aria-hidden="true">↗</span></a>
+</footer>
+</body>
+</html>
