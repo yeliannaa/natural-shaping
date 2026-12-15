@@ -30,13 +30,46 @@
   </div>
 </header>
 <main id="main" class="wrap">
-<header class="intro pc-intro" id="start">
-  <p class="eyebrow">Windows x64 · 0.13.0 公开预览</p>
-  <h1>PhotoCraft 自然美型工作台</h1>
-  <p class="lead">一张照片试光色，或按已确认的草图做整图高 P。首次安装需要下面两个 ZIP。</p>
-  <div class="actions"><a class="action primary" href="https://github.com/yeliannaa/natural-shaping/releases/download/desktop-v0.13.0-pc0.23.1/natural-shaping-photocraft-0.13.0-pc0.23.1-win-x64.zip">下载自然美型 0.13.0 <span aria-hidden="true">↗</span></a><a class="action" href="https://github.com/storytold/photocraft/releases/download/v0.23.1/photocraft-0.23.1-windows-x64-portable.zip">下载官方 PhotoCraft 0.23.1 <span aria-hidden="true">↗</span></a></div>
-  <p class="note">补丁版主程序与核心未签名。<a href="https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.13.0-pc0.23.1">发行说明与 SHA-256 校验</a> · <a href="#demos">先看试修对照</a></p>
-</header>
+<div class="intro pc-intro" id="start">
+  <header>
+    <p class="eyebrow">PhotoCraft · Windows x64 · 公开预览</p>
+    <h1>自然美型工作台</h1>
+    <p class="lead">先试光色，或按确认的草图做整图高 P。首次安装需下载两个 ZIP。</p>
+    <div class="actions"><a class="action primary" href="https://github.com/yeliannaa/natural-shaping/releases/download/desktop-v0.13.0-pc0.23.1/natural-shaping-photocraft-0.13.0-pc0.23.1-win-x64.zip">下载自然美型 0.13.0 <span aria-hidden="true">↗</span></a><a class="action" href="https://github.com/storytold/photocraft/releases/download/v0.23.1/photocraft-0.23.1-windows-x64-portable.zip">下载官方 PhotoCraft 0.23.1 <span aria-hidden="true">↗</span></a></div>
+    <p class="note">补丁版主程序与核心未签名。<a href="https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.13.0-pc0.23.1">发行说明与 SHA-256 校验</a></p>
+  </header>
+  <section class="samples" id="demos" data-gallery aria-labelledby="demo-title">
+    <div class="trial-head">
+      <h2 id="demo-title">试修对照</h2>
+      <div hidden class="pair-controls" data-picker role="group" aria-label="选择试修示例">
+        <button type="button" data-pick="0" aria-controls="trial-cos" aria-pressed="true">真人</button>
+        <button type="button" data-pick="1" aria-controls="trial-model" aria-pressed="false">手办</button>
+      </div>
+    </div>
+    <div aria-live="polite">
+      <article id="trial-cos" data-sample>
+        <div class="pair tall" data-pair>
+          <div class="shots">
+            <a class="view " href="demos/photocraft/cos-full-before.png" data-zoom aria-label="放大查看真人试修 · 修前"><img src="demos/photocraft/cos-full-before.png" srcset="assets/previews/cos-full-before.webp" alt="真人试修 · 修前" width="625" height="900" loading="lazy" decoding="async"><span class="tag">修前</span></a>
+            <a class="view " href="demos/photocraft/cos-full-after.png" data-zoom aria-label="放大查看真人试修 · 修后"><img src="demos/photocraft/cos-full-after.png" srcset="assets/previews/cos-full-after.webp" alt="真人试修 · 修后" width="625" height="900" loading="lazy" decoding="async"><span class="tag">修后</span></a>
+          </div>
+        </div>
+              <div class="trial-links"><strong>脸颈与衣料暗部</strong><p><a href="demos/photocraft/cos-full.html">切换整图</a> · <a href="demos/photocraft/cos-detail.html">放大局部</a></p></div>
+              <p class="note">Oliver Ayala，<a href="https://commons.wikimedia.org/wiki/File:Anime_Expo_2016_-_Tatsumaki_Cosplayer.jpg">Anime Expo 2016 – Tatsumaki Cosplayer</a>，<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>。已调光色。</p>
+      </article>
+      <article id="trial-model" data-sample>
+        <div class="pair landscape" data-pair>
+          <div class="shots">
+            <a class="view " href="demos/photocraft/figurine-full-before.png" data-zoom aria-label="放大查看手办试修 · 修前"><img src="demos/photocraft/figurine-full-before.png" srcset="assets/previews/figurine-full-before.webp" alt="手办试修 · 修前" width="1350" height="900" loading="lazy" decoding="async"><span class="tag">修前</span></a>
+            <a class="view " href="demos/photocraft/figurine-full-after.png" data-zoom aria-label="放大查看手办试修 · 修后"><img src="demos/photocraft/figurine-full-after.png" srcset="assets/previews/figurine-full-after.webp" alt="手办试修 · 修后" width="1350" height="900" loading="lazy" decoding="async"><span class="tag">修后</span></a>
+          </div>
+        </div>
+              <div class="trial-links"><strong>色温与明暗层次</strong><p><a href="demos/photocraft/figurine-full.html">切换整图</a> · <a href="demos/photocraft/figurine-detail.html">放大局部</a></p></div>
+              <p class="note">PattayaPatrol，<a href="https://commons.wikimedia.org/wiki/File:DFC_6089_A_cozy_display_of_colorful_anime_figures_and_a_beckoning_maneki-neko_lit_warmly_against_a_dim_background.jpg">DFC 6089</a>。原片和调光调色后的衍生图均按 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 提供。</p>
+      </article>
+    </div>
+  </section>
+</div>
 <section class="get-pc" id="install">
   <h2>首次启动</h2>
   <ol>
@@ -62,29 +95,6 @@
     <p>把裁片和复制的提示词交给获授权的 Image。选回整图候选，可附灰度蒙版，点「按保护区回贴并检查差异」。复核后「另存成片」。</p>
   </section>
 </div>
-<section class="block" id="demos">
-  <h2>试修前后对照</h2>
-  <div class="samples">
-    <article><div class="pair tall" data-pair>
-  <div class="shots">
-    <a class="view " href="demos/photocraft/cos-full-before.png" data-zoom aria-label="放大查看真人试修 · 修前"><img src="demos/photocraft/cos-full-before.png" srcset="assets/previews/cos-full-before.webp" alt="真人试修 · 修前" width="625" height="900" loading="lazy" decoding="async"><span class="tag">修前</span></a>
-    <a class="view " href="demos/photocraft/cos-full-after.png" data-zoom aria-label="放大查看真人试修 · 修后"><img src="demos/photocraft/cos-full-after.png" srcset="assets/previews/cos-full-after.webp" alt="真人试修 · 修后" width="625" height="900" loading="lazy" decoding="async"><span class="tag">修后</span></a>
-  </div>
-</div>
-      <h3>真人 · 脸颈与衣料暗部</h3><p><a href="demos/photocraft/cos-full.html">切换整图</a> · <a href="demos/photocraft/cos-detail.html">放大局部</a></p>
-      <p class="note">Oliver Ayala，<a href="https://commons.wikimedia.org/wiki/File:Anime_Expo_2016_-_Tatsumaki_Cosplayer.jpg">Anime Expo 2016 – Tatsumaki Cosplayer</a>，<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>。已调光色。</p>
-    </article>
-    <article><div class="pair landscape" data-pair>
-  <div class="shots">
-    <a class="view " href="demos/photocraft/figurine-full-before.png" data-zoom aria-label="放大查看手办试修 · 修前"><img src="demos/photocraft/figurine-full-before.png" srcset="assets/previews/figurine-full-before.webp" alt="手办试修 · 修前" width="1350" height="900" loading="lazy" decoding="async"><span class="tag">修前</span></a>
-    <a class="view " href="demos/photocraft/figurine-full-after.png" data-zoom aria-label="放大查看手办试修 · 修后"><img src="demos/photocraft/figurine-full-after.png" srcset="assets/previews/figurine-full-after.webp" alt="手办试修 · 修后" width="1350" height="900" loading="lazy" decoding="async"><span class="tag">修后</span></a>
-  </div>
-</div>
-      <h3>手办 · 色温与明暗层次</h3><p><a href="demos/photocraft/figurine-full.html">切换整图</a> · <a href="demos/photocraft/figurine-detail.html">放大局部</a></p>
-      <p class="note">PattayaPatrol，<a href="https://commons.wikimedia.org/wiki/File:DFC_6089_A_cozy_display_of_colorful_anime_figures_and_a_beckoning_maneki-neko_lit_warmly_against_a_dim_background.jpg">DFC 6089</a>。原片和调光调色后的衍生图均按 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 提供。</p>
-    </article>
-  </div>
-</section>
 <aside class="next"><div><h2>更多技术细节</h2><p>看看硬保护怎样让选区外的像素保持原样。</p></div><a class="action primary" href="principles.html#mask">试试蒙版 <span aria-hidden="true">→</span></a></aside>
 </main>
 <footer class="wrap footer">

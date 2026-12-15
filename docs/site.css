@@ -20,7 +20,7 @@ button {cursor: pointer; background: none; border: none; padding: 0}
 button:disabled {cursor: progress}
 [hidden] {display: none !important}
 a {color: inherit; text-decoration-thickness: 1px; text-underline-offset: .24em; text-decoration-color: #aaa79d}
-a:hover, button:not(:disabled):hover {color: var(--accent)}
+a:hover, :where(button:enabled):hover {color: var(--accent)}
 :focus-visible {outline: 3px solid #296bc6; outline-offset: 4px}
 img {max-width: 100%; display: block; height: auto}
 :target {scroll-margin-top: 22px}
@@ -397,19 +397,33 @@ code {color: #69392e; background: #f1ede7; padding: .11em .26em; border-radius: 
 .snippet pre {white-space: pre-wrap; margin-top: 9px; line-height: 1.8}
 .path-guide {display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px; align-items: center; margin: 22px auto}
 .path-guide>div a {display: inline-block; margin-top: .7rem}
+.pc-intro {display: grid; grid-template-columns: 1fr minmax(0,.94fr); align-items: center; gap: clamp(24px,5vw,84px)}
+.pc-intro h1 {font-size: clamp(34px, 4.2vw, 68px)}
+.pc-intro .samples {container-type: inline-size; min-width: 0; align-self: start}
+.pc-intro .lead {max-width: 23em}
 .pc-intro .actions {margin-top: 1.3rem}
 .get-pc {border-top: 1px solid var(--rule); padding-block: 32px}
 .get-pc ol {padding-left: 1.4em}
 .get-pc li {margin-block: .4em}
 .get-pc li::marker {color: var(--accent); font-weight: 630}
-.pc-modes, .samples {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(24px,4vw,64px)}
-.pc-modes p, .pc-modes figure, .samples h3 {margin-top: 1rem}
+.pc-modes {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(24px,4vw,64px)}
+.pc-modes p, .pc-modes figure {margin-top: 1rem}
 .pc-modes .view {overflow: hidden; aspect-ratio: 2.15; border: 1px solid var(--rule)}
 .pc-modes .view img {width: 190%; max-width: none}
-.samples .shots {height: min(55cqi,335px)}
-.samples .landscape .shots {height: min(55cqi,335px)}
-.samples p {margin-top: .5rem}
-.samples .note {font-size: .82rem}
+.samples .pair {display: grid; align-items: center; min-height: min(60cqi,330px)}
+.samples .pair.tall .shots {height: min(60cqi,330px)}
+.samples .note {margin-top: .45rem; font-size: .8rem}
+.trial-head, .trial-links {display: flex; align-items: center; justify-content: space-between; gap: .3rem 1rem; flex-wrap: wrap}
+.trial-head {margin-bottom: 1rem}
+.trial-head h2 {font-size: 1.15rem}
+.trial-head .pair-controls {margin: 0}
+.trial-head button {padding: 5px 1rem}
+.trial-links {margin-top: .75rem; font-size: .9rem}
+.samples article:not([hidden]) + article {margin-top: 1.5rem}
+@media (max-width: 805px) {
+  .pc-intro {grid-template-columns: minmax(0,1fr)}
+  .pc-intro h1 {font-size: clamp(28px,7.6vw,38px)}
+}
 .demo main {max-width: 1050px; padding-bottom: 32px}
 .demo h1 {font-size: 1.45rem; margin: 1.3rem 0}
 .demo .chapters {justify-content: space-between}
@@ -418,13 +432,12 @@ code {color: #69392e; background: #f1ede7; padding: .11em .26em; border-radius: 
 .demo p {margin-top: .7rem; text-align: center}
 .flip.enhanced figcaption {min-height: 63px}
 @media (max-width: 720px) {
-  .path-guide, .pc-modes, .samples {grid-template-columns: minmax(0,1fr); gap: 28px}
+  .path-guide, .pc-modes {grid-template-columns: minmax(0,1fr); gap: 28px}
   .path-guide {gap: 12px}
   .reader .snippet {padding: 14px}
   .snippet b {max-width: 40%}
-  .pc-intro .actions {align-items: stretch}
+  .pc-intro .action {width: 100%; justify-content: space-between}
   .get-pc {padding-bottom: 24px}
-  .samples .landscape .shots {height: 38cqi}
   .demo .enhanced .frames {height: min(133cqi,64vh)}
 }
 

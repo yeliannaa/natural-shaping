@@ -130,14 +130,14 @@
     const slides = all(gallery, '[data-sample]');
     const count = gallery.querySelector('[data-counter]');
     const pad = n => String(n).padStart(2, '0');
-    buttons.forEach((button, index) => {
-      button.onclick = () => {
-        buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
-        slides.forEach((slide, i) => { slide.hidden = i !== index; });
-        count.textContent = pad(index + 1) + ' / ' + pad(slides.length);
-      };
-    });
-    gallery.querySelector('.picks').hidden = false;
+    function show(index) {
+      buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+      slides.forEach((slide, i) => { slide.hidden = i !== index; });
+      if (count) count.textContent = pad(index + 1) + ' / ' + pad(slides.length);
+    }
+    buttons.forEach((button, index) => { button.onclick = () => show(index); });
+    gallery.querySelector('[data-picker]').hidden = false;
+    show(0);
   });
 
   all(document, '[data-pair]').forEach(pair => {
