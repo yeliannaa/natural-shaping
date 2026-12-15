@@ -1,6 +1,6 @@
 # 构建 PhotoCraft 自然美型便捷包
 
-Windows x64，上游 v0.23.1 固定提交 `45066c48292e92229ada3459a83453439514c83d`。[补丁与校验值](integration/) · [0.13.0 对应源码](https://github.com/yeliannaa/natural-shaping/tree/33721a0a9e63a0ae945c95cdc08a0ca3c0a8c03d/photocraft) · [发行附件](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.13.0-pc0.23.1) · [0.12.0 快照](https://github.com/yeliannaa/natural-shaping/tree/photocraft-build-source-v0.12.0) · [旧发行页](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.12.0-pc0.23.1)
+Windows x64，上游 v0.23.1 固定提交 `45066c48292e92229ada3459a83453439514c83d`。[补丁与校验值](integration/) · [0.13.1 对应源码](https://github.com/yeliannaa/natural-shaping/tree/2faaae38e103e914b0c31a5c88d944d2aefc72ae/photocraft) · [发行附件](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.13.1-pc0.23.1) · [0.13.0 回退包](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.13.0-pc0.23.1) · [0.12.0 快照](https://github.com/yeliannaa/natural-shaping/tree/photocraft-build-source-v0.12.0) · [旧发行页](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.12.0-pc0.23.1)
 
 ## 单独验证开发版核心
 

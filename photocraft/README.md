@@ -1,6 +1,6 @@
 # 自然美型工作台
 
-[**下载 0.13.0**](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.13.0-pc0.23.1) · [**安装与回退**](docs/photocraft-portable.md) · [**实机演示**](https://yeliannaa.github.io/natural-shaping/photocraft.html) · [**构建**](BUILD.md)
+[**下载 0.13.1**](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.13.1-pc0.23.1) · [**安装与回退**](docs/photocraft-portable.md) · [**实机演示**](https://yeliannaa.github.io/natural-shaping/photocraft.html) · [**构建**](BUILD.md)
 
 基于 [PhotoCraft 0.23.1](https://github.com/storytold/photocraft/releases/tag/v0.23.1) 的第三方 Windows 工作台。登录 Codex 后可直接试光色。做整图高 P 时，先确认取景和保护区，把候选带回本机复核再导出。
 
@@ -24,4 +24,4 @@
 
 [文件核心](natural_shaping/) · [原生界面](modules/natural-shaping-ui/) · [上游补丁](integration/) · [随包 Skill](skills/photocraft-natural-shaping/SKILL.md) · [PSD 交付](adapters/README.md)
 
-上方 0.13.0 安装包对应[固定源码](https://github.com/yeliannaa/natural-shaping/tree/33721a0a9e63a0ae945c95cdc08a0ca3c0a8c03d/photocraft)。其他构建先查 `capabilities`。
+上方 0.13.1 安装包对应[固定源码](https://github.com/yeliannaa/natural-shaping/tree/2faaae38e103e914b0c31a5c88d944d2aefc72ae/photocraft)。其他构建先查 `capabilities`。

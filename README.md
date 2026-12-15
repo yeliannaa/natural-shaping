@@ -18,13 +18,13 @@
 
 ## 安装与使用
 
-**用 Codex 精修**　[下载主分支 ZIP](https://github.com/yeliannaa/natural-shaping/archive/refs/heads/main.zip)，解压后把内层 `natural-shaping` 文件夹完整放进项目的 `.agents/skills/`。在项目中开新对话，附原片并发送下面这句话。
+**用 Codex 精修**　[下载 Skill 2026.12.15](https://github.com/yeliannaa/natural-shaping/releases/download/skill-2026.12.15/natural-shaping-skill-20261215.zip)，按[发行页](https://github.com/yeliannaa/natural-shaping/releases/tag/skill-2026.12.15)核对 SHA-256。解压后把 `natural-shaping` 文件夹完整放进项目的 `.agents/skills/`。在项目中开新对话，附原片并发送下面这句话。
 
 > $natural-shaping 做一版高 P。把脸从暗处提亮，保留眼型和握杖的手。法杖贴边时先画出扩图和裁切范围，等我选好再修。另存到成片目录。
 
 [安装命令与返修示例](https://yeliannaa.github.io/natural-shaping/first-photo.html) · [工具依赖](natural-shaping/references/portability.md) · [Skill 入口](natural-shaping/SKILL.md)
 
-**用 Windows 试光色**　下载 [工作台 0.13.0 预览版](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.13.0-pc0.23.1) 和 [官方 PhotoCraft 0.23.1](https://github.com/storytold/photocraft/releases/tag/v0.23.1)。只解压工作台，运行 `开始试修.cmd`，选择官方 ZIP。升级先备份用户数据。[看实机步骤](https://yeliannaa.github.io/natural-shaping/photocraft.html) · [构建与回退](photocraft/README.md)
+**用 Windows 试光色**　下载 [工作台 0.13.1 预览版](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.13.1-pc0.23.1) 和 [官方 PhotoCraft 0.23.1](https://github.com/storytold/photocraft/releases/tag/v0.23.1)。只解压工作台，运行 `开始试修.cmd`，选择官方 ZIP。升级先备份用户数据。[看实机步骤](https://yeliannaa.github.io/natural-shaping/photocraft.html) · [构建与回退](photocraft/README.md)
 
 一键试修需要登录 Codex。使用云端前确认照片及裁片的发送权限。实际改图需要可用的编辑工具。
 
