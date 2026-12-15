@@ -1,8 +1,10 @@
 # 案例与教程
 
-[作品首页](https://yeliannaa.github.io/natural-shaping/) · [技术原理](https://yeliannaa.github.io/natural-shaping/principles.html) · [安装 Skill](https://yeliannaa.github.io/natural-shaping/first-photo.html) · [Windows 试修](https://yeliannaa.github.io/natural-shaping/photocraft.html)
+[作品首页](https://yeliannaa.github.io/natural-shaping/) · [草图与成片复核](https://yeliannaa.github.io/natural-shaping/sketches.html) · [技术原理](https://yeliannaa.github.io/natural-shaping/principles.html) · [安装 Skill](https://yeliannaa.github.io/natural-shaping/first-photo.html) · [Windows 试修](https://yeliannaa.github.io/natural-shaping/photocraft.html)
 
 GitHub Pages 从 `main` 的 `docs/` 发布。离线可直接打开 `index.html`。GitHub 图文版有[四组高 P](arknights.md)、[瑶](highp.md)、[蕾姆](rem.md)、[三人合照](group.md)和[宫本樱](sakura.md)。
+
+流程变更时，同步核对 [README 流程图](assets/retouch-flow.svg) 和[分步说明](https://yeliannaa.github.io/natural-shaping/principles.html#workflow)。草图保留原始标注，后续发现的错误写在成片复核处。
 
 ## 换图
 

@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>从整图设计到局部回贴 · 自然美型</title>
-  <meta name="description" content="用迷迭香的红牌看 Image 与 PhotoCraft 的分工，动手调整蒙版，理解硬保护、羽化和导出检查。">
+  <title>技术分工与精修流程 · 自然美型</title>
+  <meta name="description" content="精修流程图、九个技术专题和真实案例。看 Codex、Image、PhotoCraft 的分工，动手试蒙版和局部回贴。">
   <link rel="canonical" href="https://yeliannaa.github.io/natural-shaping/principles.html">
-  <meta property="og:title" content="从整图设计到局部回贴 · 自然美型">
-  <meta property="og:description" content="用迷迭香的红牌看 Image 与 PhotoCraft 的分工，动手调整蒙版，理解硬保护、羽化和导出检查。">
+  <meta property="og:title" content="技术分工与精修流程 · 自然美型">
+  <meta property="og:description" content="精修流程图、九个技术专题和真实案例。看 Codex、Image、PhotoCraft 的分工，动手试蒙版和局部回贴。">
   <meta property="og:url" content="https://yeliannaa.github.io/natural-shaping/principles.html">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://yeliannaa.github.io/natural-shaping/assets/arknights/rosmontis-review.jpg">
@@ -23,6 +23,7 @@
     <a class="brand" href="index.html"><img src="mark.svg" width="31" height="31" alt="">自然美型</a>
     <nav aria-label="主导航">
         <a href="index.html#cases">作品</a>
+        <a href="sketches.html">草图</a>
         <a aria-current="page" href="principles.html">技术原理</a>
         <a href="first-photo.html">使用 Skill</a>
         <a href="photocraft.html">Windows 版</a>
@@ -31,17 +32,125 @@
   </div>
 </header>
 <main id="main" class="wrap">
-<header class="intro">
-  <p class="eyebrow">PhotoCraft  /  工作方式</p>
-  <h1>哪些像素可以改？</h1>
-  <p class="lead">用迷迭香的红牌看分工。先让整张照片的光线协调，再只改一处颜色。<a href="#mask">动手调蒙版 ↓</a></p>
-
+<header class="intro studio-intro" id="workflow">
+  <p class="eyebrow">技术原理　/　处理流程</p>
+  <h1>修图时，谁负责哪一步？</h1>
+  <p class="lead">选一步看处理依据和案例。整图重设光线可以先生成候选，只改一处颜色就从原片或已选成片开始。</p>
+  <nav class="chapters" aria-label="技术专题"><a href="#methods">九个技术专题</a><a href="#process">红牌调色实录</a><a href="#mask">蒙版实验</a><a href="#checks">成片验收</a></nav>
 </header>
+<section class="method-layout" data-switch id="flow" aria-label="精修技术分工">
+  <div class="map-panel">
+    <nav aria-label="选择流程步骤" class="route-map">
+      <a href="#brief" data-choice><strong>01　审图与草图</strong><span>Skill × Codex</span></a>
+      <div class="fork" aria-hidden="true"><span></span><span></span></div>
+      <div class="route-lanes">
+        <a href="#generate" data-choice><strong>02A　生成候选</strong><span>Image ／ 可选 Qwen</span></a><a href="#direct" data-choice><strong>02B　直接精修</strong><span>PhotoCraft ／ 可选 PS</span></a>
+        <span class="route-arrow">↓</span><span class="route-arrow">↓</span>
+        <a href="#judge" data-choice><strong>03　候选取舍</strong><span>Codex 逐张检查</span></a><a href="#blend" data-choice><strong>04　局部合成</strong><span>PhotoCraft ／ 可选 PS</span></a>
+        <span class="across"><span>取局部</span> →</span>
+      </div>
+      <div class="fork join" aria-hidden="true"><span></span><span></span></div>
+      <a href="#review" data-choice><strong>05　成片验收</strong><span>工作台核验 × Codex 看图</span></a>
+      <div class="pass"><span>通过 ↓</span><em>未过 ↺ 回到稳定版</em></div>
+      <a href="#export" data-choice><strong>06　另存交付</strong><span>确认版本与对照</span></a>
+    </nav>
+    <div class="map-key"><span>整图可用时直接送验，局部可用时再合成。</span><a class="view" href="assets/retouch-flow.svg" data-zoom>放大流程图 ↗</a></div>
+  </div>
+  <div class="role-notes" aria-live="polite"><article class="role-detail" id="brief" data-panel>
+  <p class="eyebrow">01　审图与草图　/　Skill × Codex</p>
+  <h2>先在照片上圈出不能丢的东西</h2>
+  <p>新约能天使试裁 4∶5 会挤到光环和膝部，保留原幅更合适。Codex 按 Skill 的五个角度读图，把可改范围、保护区和待补区域标在草图上。</p>
+  <p class="outcome">确认取景和修饰力度后，用干净底图执行。</p>
+  <a class="more" href="sketches.html#exusiai">看取景选择 →</a>
+</article>
+<article class="role-detail" id="generate" data-panel>
+  <p class="eyebrow">02A　生成候选　/　Image ／ 可选 Qwen</p>
+  <h2>需要整张照片一起变化时</h2>
+  <p>把原图、目标光线、妆造幅度和必须保留的动作写进本图提示词。内置 Image 可出整图或补全候选。本地 Qwen 需自行部署并选用，工作台不含模型权重。</p>
+  <p class="outcome">先保留原图，生成结果单独存为候选。</p>
+  <a class="more" href="arknights.html#dusk">看夕的眼神与遮挡 →</a>
+</article>
+<article class="role-detail" id="direct" data-panel>
+  <p class="eyebrow">02B　直接精修　/　PhotoCraft ／ 可选 PS</p>
+  <h2>只改一处，先在底图上处理</h2>
+  <p>迷迭香的整图已选定，只需让红牌退后。在 PhotoCraft 限定红色范围，避开手指和白色图案。Photoshop 可用于精细选区和分层编辑。</p>
+  <p class="outcome">已有稳定版本时，可以跳过重新生成。</p>
+  <a class="more" href="#process">看红牌的处理记录 →</a>
+</article>
+<article class="role-detail" id="judge" data-panel>
+  <p class="eyebrow">03　候选取舍　/　Codex 逐张检查</p>
+  <h2>整张采用，还是只取一块？</h2>
+  <p>先看全图光线和神态，再看牙齿、握点、发丝与布料。整体可靠可以直接送验。仅一处有用且能对齐，才把该区域交给局部合成。</p>
+  <p class="outcome">五官走样或结构对不上时，回到稳定版。</p>
+  <a class="more" href="arknights.html#exusiai">看笑容与肩扣复盘 →</a>
+</article>
+<article class="role-detail" id="blend" data-panel>
+  <p class="eyebrow">04　局部合成　/　PhotoCraft ／ 可选 PS</p>
+  <h2>把可用的部分放回去</h2>
+  <p>先对齐位置与尺度，再匹配局部色调。保护区的候选权重归零，过渡带朝选区内铺开。瑶的杖头先扩后裁，实际使用 Photoshop 对齐并合入。</p>
+  <p class="outcome">回读预览，复核接缝、颜色和原本的虚实。</p>
+  <a class="more" href="#mask">动手调整蒙版 →</a>
+</article>
+<article class="role-detail" id="review" data-panel>
+  <p class="eyebrow">05　成片验收　/　工作台核验 × Codex 看图</p>
+  <h2>像素检查和看图各管一件事</h2>
+  <p>工作台可核对受保护区域的像素和导出版本。人的神态、头身比例与景深还要看图。瑶的前伸手本来就虚，锐化后反而会破坏距离感。</p>
+  <p class="outcome">不通过就回到稳定版本，按问题重选处理路径。</p>
+  <a class="more" href="#checks">看哪些细节要靠目检 →</a>
+</article>
+<article class="role-detail" id="export" data-panel>
+  <p class="eyebrow">06　另存交付　/　确认版本与对照</p>
+  <h2>把看中的那一版交出去</h2>
+  <p>核对选定预览的文件摘要、画幅和输出文件，再打开导出结果。保留原图、可回退的工程版本与修前修后对照。</p>
+  <p class="outcome">用户认可后，再把对应版本记为终稿。</p>
+  <a class="more" href="photocraft.html">看工作台的操作入口 →</a>
+</article>
+</div>
+</section>
+<section class="block catalog" id="methods"><h2>九个技术专题</h2><p class="lead">打开一项看方法、使用边界和实现依据。每张照片按问题选用其中几步。</p>
+<div class="method-list">
+<details>
+  <summary><span>01</span><b>构图与扩图</b><small>草图方法</small></summary>
+  <p>物件贴边时，先补齐能判断的轮廓，再裁回获选画幅。手与道具的接触点是检查起点。</p><p><a href="highp.html#controls">瑶 · 杖头 ↗</a>　<a href="https://github.com/yeliannaa/natural-shaping/blob/main/natural-shaping/references/composition-and-key-elements.md">判断依据 ↗</a></p>
+</details>
+<details>
+  <summary><span>02</span><b>脸型与表情</b><small>局部形变</small></summary>
+  <p>工作台按定位点计算眼、唇和下颌附近的局部位移。看下巴时要连嘴角和唇缝一起复核。</p><p><a href="https://github.com/yeliannaa/natural-shaping/blob/main/photocraft/natural_shaping/face_motion.py">五官联动 ↗</a>　<a href="https://github.com/yeliannaa/natural-shaping/blob/main/photocraft/natural_shaping/face_warp.py">工作台源码 ↗</a></p>
+</details>
+<details>
+  <summary><span>03</span><b>保留人物特征</b><small>选词与审图</small></summary>
+  <p>写出本图特有的眼尾、牙齿露出量与发丝遮挡。对照原图验收，提示词不能保证五官完全一致。</p><p><a href="https://github.com/yeliannaa/natural-shaping/blob/main/natural-shaping/references/highp-image-prompts.md">角色原词 ↗</a>　<a href="https://github.com/yeliannaa/natural-shaping/blob/main/natural-shaping/references/cos-portrait-decisions.md">判断依据 ↗</a></p>
+</details>
+<details>
+  <summary><span>04</span><b>候选对齐</b><small>几何校正</small></summary>
+  <p>用对应点估计平移、旋转与尺度，检查残差。头发或手指改变了形状时，整体对齐也可能留下双边。</p><p><a href="https://github.com/yeliannaa/natural-shaping/blob/main/photocraft/natural_shaping/adaptive_patch.py">局部对齐 ↗</a>　<a href="https://github.com/yeliannaa/natural-shaping/blob/main/photocraft/natural_shaping/registration.py">工作台源码 ↗</a></p>
+</details>
+<details>
+  <summary><span>05</span><b>局部色调匹配</b><small>亮度与色差</small></summary>
+  <p>对齐后估计底图与候选的局部色差，限制校正幅度。若只需压一种颜色，可改用限定颜色的调整。</p><p><a href="https://github.com/yeliannaa/natural-shaping/blob/main/photocraft/natural_shaping/selective_color.py">选择性调色 ↗</a>　<a href="https://github.com/yeliannaa/natural-shaping/blob/main/photocraft/natural_shaping/adaptive_patch.py">工作台源码 ↗</a></p>
+</details>
+<details>
+  <summary><span>06</span><b>蒙版与边缘</b><small>像素混合</small></summary>
+  <p>过渡带朝允许修改区内部延伸。硬保护区的权重保持为零，再逐像素检查区外变化。</p><p><a href="#mask">拖动羽化 ↗</a>　<a href="https://github.com/yeliannaa/natural-shaping/blob/main/photocraft/natural_shaping/highp.py">工作台源码 ↗</a></p>
+</details>
+<details>
+  <summary><span>07</span><b>发丝与材质</b><small>选区内修复</small></summary>
+  <p>按材质选择细线修复或局部调光，再放大查发丝方向、亮带是否中断和花纹是否闭合。</p><p><a href="https://github.com/yeliannaa/natural-shaping/blob/main/photocraft/natural_shaping/patch_probe.py">检查局部 ↗</a>　<a href="https://github.com/yeliannaa/natural-shaping/blob/main/photocraft/natural_shaping/material_patch.py">工作台源码 ↗</a></p>
+</details>
+<details>
+  <summary><span>08</span><b>自动检查与目检</b><small>成片复核</small></summary>
+  <p>程序能标出变化区域和风险。失焦是景深还是修糊了，仍要结合画面判断。</p><p><a href="#checks">手部景深 ↗</a>　<a href="https://github.com/yeliannaa/natural-shaping/blob/main/natural-shaping/references/quality-review.md">判断依据 ↗</a></p>
+</details>
+<details>
+  <summary><span>09</span><b>工程与版本</b><small>存储与导出</small></summary>
+  <p>分开预览和采用。确认导出对象后再另存，保留能继续返修的版本。打包工程前先核对依赖。</p><p><a href="https://github.com/yeliannaa/natural-shaping/blob/main/photocraft/natural_shaping/project_archive.py">工程打包 ↗</a>　<a href="https://github.com/yeliannaa/natural-shaping/blob/main/photocraft/natural_shaping/project.py">工作台源码 ↗</a></p>
+</details>
+</div></section>
 <section class="feature" aria-labelledby="process">
   <div class="pair landscape" data-pair>
   <div class="shots">
-    <a class="view " href="assets/arknights/rosmontis-before.png" data-zoom aria-label="放大查看迷迭香 · 同裁幅修前"><img src="assets/arknights/rosmontis-before.png" srcset="assets/previews/rosmontis-before.webp" alt="迷迭香 · 同裁幅修前" width="1440" height="1080" fetchpriority="high"><span class="tag">同裁幅修前</span></a>
-    <a class="view " href="assets/arknights/rosmontis-after.png" data-zoom aria-label="放大查看迷迭香 · 成片"><img src="assets/arknights/rosmontis-after.png" srcset="assets/previews/rosmontis-after.webp" alt="迷迭香 · 成片" width="1448" height="1086" fetchpriority="high"><span class="tag">成片</span></a>
+    <a class="view " href="assets/arknights/rosmontis-before.png" data-zoom aria-label="放大查看迷迭香 · 同裁幅修前"><img src="assets/arknights/rosmontis-before.png" srcset="assets/previews/rosmontis-before.webp" alt="迷迭香 · 同裁幅修前" width="1440" height="1080" loading="lazy"><span class="tag">同裁幅修前</span></a>
+    <a class="view " href="assets/arknights/rosmontis-after.png" data-zoom aria-label="放大查看迷迭香 · 成片"><img src="assets/arknights/rosmontis-after.png" srcset="assets/previews/rosmontis-after.webp" alt="迷迭香 · 成片" width="1448" height="1086" loading="lazy"><span class="tag">成片</span></a>
   </div>
   <div class="pair-controls" role="group" aria-label="迷迭香的查看方式" hidden>
     <button type="button" aria-pressed="true" data-view="both">并排</button>
@@ -50,7 +159,7 @@
   </div>
 </div>
   <div>
-    <h2 id="process">从构图到局部</h2>
+    <p class="eyebrow">迷迭香　/　实际处理记录</p><h2 id="process">从整图到一块红牌</h2>
     <dl class="route">
       <dt>01　Skill 定取景</dt>
       <dd>用原片做<a href="assets/arknights/rosmontis-plan.jpg" data-zoom>草图</a>。获选的 4∶3 裁幅保留冠尖和裙边，左收 158、右收 22 像素。</dd>

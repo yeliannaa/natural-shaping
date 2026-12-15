@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 716" width="1040" height="716" role="img" aria-labelledby="title desc">
+<title id="title">自然美型的技术分工与返修流程</title>
+<desc id="desc">Codex 依照 Skill 审图并确认草图。可选 Image 或本地 Qwen 生成候选，也可在原片上直接精修。整图采用或用 PhotoCraft、Photoshop 做局部调整。检查未过时退回稳定版本重做，通过后导出。</desc>
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto"><path fill="#65746f" d="M0 0 10 5 0 10Z"/></marker>
+  <marker id="back" viewBox="0 0 10 10" markerWidth="7" markerHeight="7" refX="8" refY="5" orient="auto"><path fill="#ac3724" d="M0 0 10 5 0 10Z"/></marker>
+</defs>
+<rect width="1040" height="716" rx="18" fill="#f8f7f2"/>
+<g font-family="system-ui, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" fill="#202925" text-anchor="middle">
+<rect x="211" y="24" width="618" height="88" fill="#203e39" rx="10" stroke="#203e39" stroke-width="1.6"/>
+<text x="520" y="60" font-size="24" font-weight="680" fill="#ffffff">01   Codex × Skill　审图与草图</text>
+<text x="520" y="91" font-size="19" font-weight="500" fill="#deebe6">取景、妆造、姿态、用光与道具　·　确认方案</text>
+<path d="M520 112 V140 H287 V177" fill="none" stroke="#65746f" stroke-width="2.4" stroke-dasharray="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M520 140 H753 V177" fill="none" stroke="#65746f" stroke-width="2.4" stroke-dasharray="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="181" y="161" font-size="19" font-weight="620" fill="#a33826">需要生成</text>
+<text x="860" y="161" font-size="19" font-weight="620" fill="#225147">直接修原片</text>
+<rect x="79" y="180" width="416" height="88" fill="#fff2e9" rx="10" stroke="#e3c0ad" stroke-width="1.6"/>
+<text x="287" y="216" font-size="24" font-weight="680" fill="#962e1f">02A   Image ／ 本地 Qwen</text>
+<text x="287" y="247" font-size="19" font-weight="500" fill="#6a463b">生成整图或补全候选　·　Qwen 可选</text>
+<rect x="545" y="180" width="416" height="88" fill="#ffffff" rx="10" stroke="#c9d1c8" stroke-width="1.6"/>
+<text x="753" y="216" font-size="24" font-weight="680" fill="#193e35">02B   PhotoCraft ／ 可选 PS</text>
+<text x="753" y="247" font-size="19" font-weight="500" fill="#4b5c55">按需调色、整理轮廓、修复局部</text>
+<path d="M287 268 V299" fill="none" stroke="#65746f" stroke-width="2.4" stroke-dasharray="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M753 268 V299" fill="none" stroke="#65746f" stroke-width="2.4" stroke-dasharray="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="79" y="302" width="416" height="88" fill="#fff2e9" rx="10" stroke="#e3c0ad" stroke-width="1.6"/>
+<text x="287" y="338" font-size="24" font-weight="680" fill="#962e1f">03   Codex　筛选候选</text>
+<text x="287" y="369" font-size="19" font-weight="500" fill="#6a463b">保留整图、只取局部，或退回重做</text>
+<rect x="545" y="302" width="416" height="88" fill="#ffffff" rx="10" stroke="#c9d1c8" stroke-width="1.6"/>
+<text x="753" y="338" font-size="24" font-weight="680" fill="#193e35">04   PhotoCraft ／ Photoshop</text>
+<text x="753" y="369" font-size="19" font-weight="500" fill="#4b5c55">对齐、匹配光色、保护区回贴</text>
+<path d="M495 346 H542" fill="none" stroke="#65746f" stroke-width="2.4" stroke-dasharray="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M287 390 V448 H406 V479" fill="none" stroke="#65746f" stroke-width="2.4" stroke-dasharray="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M753 390 V448 H634 V479" fill="none" stroke="#65746f" stroke-width="2.4" stroke-dasharray="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="358" y="427" font-size="18" font-weight="500" fill="#535f5b">整图通过</text>
+<text x="682" y="427" font-size="18" font-weight="500" fill="#535f5b">检查接缝</text>
+<text x="520" y="322" font-size="16" font-weight="500" fill="#8e3d2d">局部</text>
+<rect x="211" y="482" width="618" height="88" fill="#ffffff" rx="10" stroke="#c9d1c8" stroke-width="1.6"/>
+<text x="520" y="518" font-size="24" font-weight="680" fill="#193e35">05   Codex 与工作台　验收</text>
+<text x="520" y="549" font-size="19" font-weight="500" fill="#4b5c55">整图看神态与光线　·　放大查结构和区外变化</text>
+<path d="M211 526 H38 V140 H282" fill="none" stroke="#ac3724" stroke-width="2.4" stroke-dasharray="7 6" stroke-linejoin="round" marker-end="url(#back)"/>
+<text x="124" y="509" font-size="19" font-weight="660" fill="#a33826">未通过</text>
+<text x="124" y="558" font-size="18" font-weight="500" fill="#a33826">回到稳定版</text>
+<path d="M520 570 V601" fill="none" stroke="#65746f" stroke-width="2.4" stroke-dasharray="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="211" y="604" width="618" height="88" fill="#203e39" rx="10" stroke="#203e39" stroke-width="1.6"/>
+<text x="520" y="640" font-size="24" font-weight="680" fill="#ffffff">06   选定版本，另存交付</text>
+<text x="520" y="671" font-size="19" font-weight="500" fill="#deebe6">保留原图、工程版本与前后对照</text>
+</g>
+</svg>
