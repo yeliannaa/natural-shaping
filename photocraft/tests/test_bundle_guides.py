@@ -24,10 +24,23 @@ class BundleGuideTests(unittest.TestCase):
             path.write_bytes(path.name.encode())
 
     def check_links(self, runtime):
+        # Windows can give the temp directory an 8.3 alias. Compare canonical paths.
+        runtime = runtime.resolve(strict=True)
         for path in runtime.rglob("*.md"):
             for target in re.findall(r"\]\((?!https?://)([^)]+)\)", path.read_text("utf-8")):
                 dest = (path.parent / target.split("#", 1)[0]).resolve()
-                self.assertTrue(dest.is_relative_to(runtime) and dest.exists(), (path.name, target))
+                self.assertTrue(dest.is_relative_to(runtime), f"{path.name} links outside the bundle: {target}")
+                self.assertTrue(dest.exists(), f"{path.name} links to a missing file: {target}")
+
+    def test_link_check_resolves_root_and_still_rejects_invalid_links(self):
+        guide = self.core / "README.md"
+        alias = self.core / ".." / self.core.name
+        guide.write_text("[Local](natural-shaping-core.exe)", encoding="utf-8")
+        self.check_links(alias)
+        for target, reason in [("../cli", "outside the bundle"), ("missing.md", "missing file")]:
+            with self.subTest(target=target), self.assertRaisesRegex(AssertionError, reason):
+                guide.write_text(f"[Invalid]({target})", encoding="utf-8")
+                self.check_links(alias)
 
     def test_split_guide_links_and_upstream_version(self):
         host = json.loads((ROOT / "integration" / "upstream.json").read_text("utf-8"))
