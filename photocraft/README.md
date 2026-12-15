@@ -1,11 +1,11 @@
 # 自然美型工作台
 
-[Windows 便捷包](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.12.0-pc0.23.1) · [用户快速开始](https://yeliannaa.github.io/natural-shaping/photocraft.html) · [构建指引](BUILD.md)
+[Windows 便捷包 0.13.0](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.13.0-pc0.23.1) · [用户快速开始](https://yeliannaa.github.io/natural-shaping/photocraft.html) · [构建指引](BUILD.md)
 
 本目录维护基于 [PhotoCraft v0.23.1](https://github.com/storytold/photocraft/releases/tag/v0.23.1) 的第三方自然美型集成。
-Windows v0.12.0 下载包对应[独立核心与界面源码快照](https://github.com/yeliannaa/natural-shaping/tree/photocraft-build-source-v0.12.0)。`main` 上的更新可从源码构建，使用现有安装包时按 `capabilities` 的实际结果选择操作。
+Windows 0.13.0 的[核心与界面源码](https://github.com/yeliannaa/natural-shaping/tree/33721a0a9e63a0ae945c95cdc08a0ca3c0a8c03d/photocraft)对应压缩包内的版本清单。若使用旧版或自行构建，请以核心返回的 `capabilities` 为准。
 
-## 开发版修图流程
+## 修图流程
 
 | 想完成的工作 | 如何操作与复核 |
 | --- | --- |
@@ -19,7 +19,11 @@ Windows v0.12.0 下载包对应[独立核心与界面源码快照](https://githu
 
 ## Windows 便捷包
 
-便捷包包含补丁版 PhotoCraft、独立核心和 Codex Image 回传脚本。首次启动从校验通过的官方 ZIP 接入 CLI。用户可从「自然美型 → 一键试修」生成光色候选，查看全图和局部对照，再另存成片。
+便捷包包含补丁版 PhotoCraft、独立核心和 Codex Image 回传脚本。首次启动从校验通过的官方 ZIP 接入 CLI。用户可从「自然美型 → 快速修图 → 一键试修」生成光色候选，查看全图和局部对照，再另存成片。
+
+切到「整图高 P」可导入原片、草图和方案 JSON，准备好裁片与提示词，再用已授权的 Image 生成候选。选回候选后，检查保护区和对照图再导出。
+
+升级前退出旧版，备份数据目录。把新版解压到旧版旁边，可复用已下载的 PhotoCraft v0.23.1 官方 ZIP。[保留的 0.12.0 版本](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.12.0-pc0.23.1)可用于回退。
 
 - [`natural_shaping/`](natural_shaping/) 提供文件处理核心及命令协议。
 - [`modules/natural-shaping-ui/`](modules/natural-shaping-ui/) 实现原生菜单、工作流和交互预览。

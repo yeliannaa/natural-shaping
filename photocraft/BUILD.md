@@ -1,6 +1,6 @@
 # 构建 PhotoCraft 自然美型便捷包
 
-Windows v0.12.0 对应的 PhotoCraft 源码固定在 `45066c48292e92229ada3459a83453439514c83d`。该版的独立核心和界面代码见[源码快照](https://github.com/yeliannaa/natural-shaping/tree/photocraft-build-source-v0.12.0)。旧版 Windows ZIP 可从[发行页](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.12.0-pc0.23.1)获取。源代码补丁和版本校验值位于 [`integration/`](integration/)。
+Windows 0.13.0 使用 PhotoCraft v0.23.1，上游提交固定为 `45066c48292e92229ada3459a83453439514c83d`。[本版集成源码](https://github.com/yeliannaa/natural-shaping/tree/33721a0a9e63a0ae945c95cdc08a0ca3c0a8c03d/photocraft)与[发行附件](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.13.0-pc0.23.1)对应。补丁和上游校验值位于 [`integration/`](integration/)。如需重现旧版，可查看 [0.12.0 源码快照](https://github.com/yeliannaa/natural-shaping/tree/photocraft-build-source-v0.12.0)和[旧发行页](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.12.0-pc0.23.1)。
 
 ## 单独验证开发版核心
 
@@ -37,11 +37,11 @@ cargo test --locked --manifest-path $ui --lib frozen_candidate_highp_switch_prot
 
 ## 构建完整宿主
 
-在上述环境中准备 Git 和官方 PhotoCraft ZIP，解压后将实际的 `photocraft-cli.exe` 路径传给脚本。
+检出本仓库时请保留 `.gitattributes`，以便 Git 按 LF 换行签出补丁。使用 Rust 1.95.0 和 Windows x64 MSVC 工具链。在上述环境中准备 Git 和官方 PhotoCraft ZIP，解压后将实际的 `photocraft-cli.exe` 路径传给脚本。
 
 ```powershell
 git clone --branch v0.23.1 --depth 1 https://github.com/storytold/photocraft.git vendor/photocraft
-.\scripts\build.ps1 -Python $py -HostConfig integration/photocraft-v0.23.1.json `
+.\scripts\build.ps1 -Python $py -Release -HostConfig integration/photocraft-v0.23.1.json `
   -PhotoCraftCli 'path/to/official/photocraft-cli.exe' `
   -LicenseDirectory 'path/to/official/portable-directory' `
   -Destination 'dist/PhotoCraft-Natural-Shaping-local'

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="在 Windows 体验自然美型的一键试修，查看真人 Cos 和手办的按钮式修前修后对照。">
-  <title>PhotoCraft 一键试修 · 自然美型</title>
+  <title>PhotoCraft 0.13.0 使用指南 · 自然美型</title>
   <link rel="canonical" href="https://yeliannaa.github.io/natural-shaping/photocraft.html">
   <link rel="stylesheet" href="site.css">
 </head>
@@ -12,18 +12,26 @@
   <a class="skip-link" href="#main">跳到正文</a>
   <header class="nav"><div class="container nav-inner">
     <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">N</span><span class="brand-name">自然美型</span></a>
-    <nav class="nav-links" aria-label="主导航"><a href="https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.12.0-pc0.23.1">下载 Windows 便捷包</a></nav>
+    <nav class="nav-links" aria-label="主导航"><a href="https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.13.0-pc0.23.1">下载 Windows 便捷包</a></nav>
   </div></header>
   <main id="main" class="container">
-    <section class="section" aria-labelledby="start"><h1 id="start">PhotoCraft 一键试修</h1>
-      <p class="lead">选一张照片，点一次生成首版，切换修前修后再决定是否保存。</p>
+    <section class="section" aria-labelledby="start"><h1 id="start">PhotoCraft 自然美型 0.13.0</h1>
+      <p class="lead">先试一键调光，或按已确认的草图准备整图高 P。核对修前修后差异，再另存成片。</p>
+      <p>升级前退出旧版，备份 <code>natural-shaping-user-data</code> 或自定义数据目录。新版和旧版请分目录解压，可复用已下载的官方 ZIP。<a href="https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.12.0-pc0.23.1">回退到 0.12.0</a></p>
       <ol>
-        <li>下载 <a href="https://github.com/storytold/photocraft/releases/download/v0.23.1/photocraft-0.23.1-windows-x64-portable.zip">PhotoCraft v0.23.1 官方 Windows x64 ZIP</a>，并解压<a href="https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.12.0-pc0.23.1">自然美型便捷包</a>。</li>
+        <li>下载 <a href="https://github.com/storytold/photocraft/releases/download/v0.23.1/photocraft-0.23.1-windows-x64-portable.zip">PhotoCraft v0.23.1 官方 Windows x64 ZIP</a>，并解压<a href="https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.13.0-pc0.23.1">自然美型 0.13.0 便捷包</a>。</li>
         <li>双击便捷包里的 <code>开始试修.cmd</code>，选中官方 ZIP。校验成功后会打开 PhotoCraft。</li>
-        <li>登录 Codex。在「自然美型 → 一键试修」选择 JPEG 或 PNG，点「生成预览」。提示词可留空。满意后另存 PNG。</li>
+        <li>登录 Codex。在「自然美型 → 快速修图 → 一键试修」选择 JPEG 或 PNG，点「生成预览」。提示词可留空。满意后另存 PNG。</li>
       </ol>
       <p>首张照片建议使用 2400 万像素以内、96 MB 以内的 JPEG。当前为桌面公开预览，便捷包内主程序与核心未签名。</p>
-      <figure><a href="demos/photocraft/menu.png"><img src="demos/photocraft/menu.png" loading="lazy" alt="PhotoCraft 自然美型工作台和一键试修入口"></a><figcaption>PhotoCraft 实际窗口</figcaption></figure>
+      <h2>按草图做整图高 P</h2>
+      <ol>
+        <li>打开「自然美型 → 快速修图」，选「整图高 P」。载入原片、草图和<a href="https://github.com/yeliannaa/natural-shaping/blob/33721a0a9e63a0ae945c95cdc08a0ca3c0a8c03d/photocraft/skills/photocraft-natural-shaping/references/workflows.md#整图高-p-与局部复核">已确认方案 JSON</a>，点「准备整图高 P」。</li>
+        <li>将裁好的干净图和复制的提示词交给已授权的 Image。准备步骤只在本机裁图。生成完成后选回整图候选，可附灰度蒙版。</li>
+        <li>点「按保护区回贴并检查差异」。看整图构图，再核对五官、手部、发丝与保护区边缘。确认后点「另存成片」。</li>
+      </ol>
+      <p>一键试修会把缩略图交给 Codex 分析，需要 Image 局部处理时还会发送相应裁片。请先确认素材的处理权限。</p>
+      <figure><a href="demos/photocraft/menu.png"><img src="demos/photocraft/menu.png" loading="lazy" alt="PhotoCraft 自然美型工作台和一键试修入口"></a><figcaption>旧版一键试修界面示例，0.13.0 从「快速修图」进入</figcaption></figure>
     </section>
     <section class="section" aria-labelledby="demos"><h2 id="demos">按钮式前后对照</h2>
       <p>打开全图或局部，点「对照看图」即可切换。</p>
