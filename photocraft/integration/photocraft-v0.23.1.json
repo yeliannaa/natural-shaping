@@ -2,7 +2,7 @@
   "repository": "https://github.com/storytold/photocraft.git",
   "tag": "v0.23.1",
   "commit": "45066c48292e92229ada3459a83453439514c83d",
-  "module_version": "0.13.0",
+  "module_version": "0.13.1",
   "integration_patch": "photocraft-v0.23.1.patch",
   "core_protocol": 1,
   "official": {
