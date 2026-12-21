@@ -1,12 +1,18 @@
-# 自然美型 · Cos 人像精修
+# 自然美型 · Cosplay 照片后期与漫展修图
 
-用 Codex 在照片上画出取景、修饰方向和保护区。选定草图后，可以保留原妆做自然精修，也可以用 Image 重新设计妆面、比例和光线，再用 PhotoCraft 处理局部。
+**natural-shaping** 是为真人 Cos 照片设计的 AI 修图工具。以封面左图为例，对 Codex 说「压暗石墙，提亮脸，保留笑容，别裁掉光环」。它会先在原片上标出取景和保护区，等你确认草图后再用 Image 精修。
 
-[**作品对照**](https://yeliannaa.github.io/natural-shaping/) · [**草图怎么画**](#修前草图) · [**技术分工**](#技术分工) · [**安装 Skill**](#安装与使用) · [**Windows 工作台**](https://yeliannaa.github.io/natural-shaping/photocraft.html)
+[**作品**](https://yeliannaa.github.io/natural-shaping/) · [**草图**](#修前草图) · [**技术分工**](#技术分工) · [**安装 Skill**](#安装与使用) · [**Windows 版**](https://yeliannaa.github.io/natural-shaping/photocraft.html)
 
 [![新约能天使、迷迭香、女仆装阿米娅站姿与坐姿、夕的五张高 P 成片](docs/assets/arknights/cover.jpg)](https://yeliannaa.github.io/natural-shaping/arknights.html)
 
 [新约能天使](https://yeliannaa.github.io/natural-shaping/arknights.html#exusiai) · [迷迭香](https://yeliannaa.github.io/natural-shaping/arknights.html#rosmontis) · [阿米娅回身](https://yeliannaa.github.io/natural-shaping/arknights.html#amiya-01) · [阿米娅侧坐](https://yeliannaa.github.io/natural-shaping/arknights.html#amiya-02) · [夕](https://yeliannaa.github.io/natural-shaping/arknights.html#dusk)　｜　[修前输入与署名](docs/arknights.md)
+
+## 这张照片想怎么修？
+
+- **自然精修**　保留原妆和神态，细修肤质，提亮暗处的脸。[看自然档示例](https://yeliannaa.github.io/natural-shaping/first-photo.html#request-title)
+- **高 P**　用 Image 调整妆面、身形比例和光线。选片时对照原片，看眼型和笑容是否还像本人。[看新约能天使的对照](https://yeliannaa.github.io/natural-shaping/arknights.html#exusiai)
+- **局部返修**　在 Windows 版 PhotoCraft 里局部调色。比如只[降低红牌的饱和度](https://yeliannaa.github.io/natural-shaping/principles.html#process)，避开手指和白色图案。
 
 ## 从草图到成片
 
@@ -127,14 +133,16 @@
 
 ## 安装与使用
 
-**用 Codex 精修**　[下载 Skill 2026.12.15](https://github.com/yeliannaa/natural-shaping/releases/download/skill-2026.12.15/natural-shaping-skill-20261215.zip)，按[发行页](https://github.com/yeliannaa/natural-shaping/releases/tag/skill-2026.12.15)核对 SHA-256。解压后把 `natural-shaping` 文件夹完整放进项目的 `.agents/skills/`。在项目中开新对话，附原片并发送下面这句话。
+**用 Codex 精修**　Skill 负责审图、画草图、写提示词和验收。生成或补全照片需要可用的 Image 或已配置的本地模型。
+
+[下载 Skill 2026.12.15](https://github.com/yeliannaa/natural-shaping/releases/download/skill-2026.12.15/natural-shaping-skill-20261215.zip)，按[发行页](https://github.com/yeliannaa/natural-shaping/releases/tag/skill-2026.12.15)核对 SHA-256。解压后把 `natural-shaping` 文件夹完整放进项目的 `.agents/skills/`。在项目中开新对话，附原片并发送下面这句话。
 
 > $natural-shaping 做一版高 P。把脸从暗处提亮，保留眼型和握杖的手。法杖贴边时先画出扩图和裁切范围，等我选好再修。另存到成片目录。
 
 [安装命令与返修示例](https://yeliannaa.github.io/natural-shaping/first-photo.html) · [工具依赖](natural-shaping/references/portability.md) · [Skill 入口](natural-shaping/SKILL.md)
 
-**用 Windows 试光色**　下载 [工作台 0.13.1 预览版](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.13.1-pc0.23.1) 和 [官方 PhotoCraft 0.23.1](https://github.com/storytold/photocraft/releases/tag/v0.23.1)。只解压工作台，运行 `开始试修.cmd`，选择官方 ZIP。升级先备份用户数据。[看实机步骤](https://yeliannaa.github.io/natural-shaping/photocraft.html) · [构建与回退](photocraft/README.md)
+**用 Windows 试光色**　一键试修需要登录 Codex。下载 [工作台 0.13.1 预览版](https://github.com/yeliannaa/natural-shaping/releases/tag/desktop-v0.13.1-pc0.23.1) 和 [官方 PhotoCraft 0.23.1](https://github.com/storytold/photocraft/releases/tag/v0.23.1)。只解压工作台，运行 `开始试修.cmd`，选择官方 ZIP。升级先备份用户数据。[看实机步骤](https://yeliannaa.github.io/natural-shaping/photocraft.html) · [构建与回退](photocraft/README.md)
 
-一键试修需要登录 Codex。使用云端前确认照片及裁片的发送权限。实际改图需要可用的编辑工具。
+使用云端工具前，请确认可以发送这张照片及所选裁片。
 
 [12 张成片与认可范围](natural-shaping/assets/examples/README.md) · [审美参考](natural-shaping/references/aesthetic-reference/README.md) · [高 P 实测参数](natural-shaping/references/highp-controls.md) · [校验与维护](docs/README.md)
